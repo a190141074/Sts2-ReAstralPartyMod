@@ -101,7 +101,7 @@ public class MainFile
             var assemblyPath = typeof(MainFile).Assembly.Location;
             var modDirectory = Path.GetDirectoryName(assemblyPath) ?? string.Empty;
             var pckPath = Path.Combine(modDirectory, $"{ModId}.pck");
-            var manifestPath = Path.Combine(modDirectory, $"{ModId}.json");
+            var manifestPath = Path.GetFullPath(Path.Combine(modDirectory, "..", "..", $"{ModId}.json"));
 
             Logger.Info(
                 $"{ModId} artifacts | build={buildMarker} | dll={assemblyPath} | dll_sha256={ComputeSha256(assemblyPath)}");

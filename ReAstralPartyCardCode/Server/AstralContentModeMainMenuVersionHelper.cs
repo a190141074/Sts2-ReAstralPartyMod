@@ -48,17 +48,27 @@ internal static class AstralContentModeMainMenuVersionHelper
         try
         {
             var assemblyPath = typeof(MainFile).Assembly.Location;
-            var modDirectory = Path.GetDirectoryName(assemblyPath);
-            if (string.IsNullOrWhiteSpace(modDirectory))
+            var directoryPath = Path.GetDirectoryName(assemblyPath);
+            if (string.IsNullOrWhiteSpace(directoryPath))
                 return null;
 
-            var candidates = new[]
+            for (var directory = new DirectoryInfo(directoryPath); directory is not null; directory = directory.Parent)
             {
-                Path.Combine(modDirectory, "ReAstralPartyMod.json"),
-                Path.Combine(Directory.GetParent(modDirectory)?.FullName ?? modDirectory, "ReAstralPartyMod.json")
-            };
+                var manifestPath = Path.Combine(directory.FullName, "ReAstralPartyMod.json");
+                if (!File.Exists(manifestPath))
+                    continue;
 
-            return candidates.FirstOrDefault(File.Exists);
+                using var stream = File.OpenRead(manifestPath);
+                using var document = JsonDocument.Parse(stream);
+                var root = document.RootElement;
+                if (!root.TryGetProperty("id", out var idElement)
+                    || !string.Equals(idElement.GetString(), MainFile.ModId, StringComparison.Ordinal))
+                    continue;
+
+                return manifestPath;
+            }
+
+            return null;
         }
         catch
         {

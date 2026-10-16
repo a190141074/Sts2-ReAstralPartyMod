@@ -14,8 +14,8 @@
 		<Sts2Dir>D:\Steam\steamapps\common\Slay the Spire 2</Sts2Dir>
 		<Sts2DataDir>$(Sts2Dir)\data_sts2_windows_x86_64</Sts2DataDir>
 		<GodotExportPreset>Windows Desktop</GodotExportPreset>
-		<ModOutputDir>$(Sts2Dir)\mods\$(MSBuildProjectName)\</ModOutputDir>
-		<PckOutputPath>$(ModOutputDir)$(MSBuildProjectName).pck</PckOutputPath>
+		<ModOutputDir>$(MSBuildProjectDirectory)\_build_out\ReAstralPartyMod\</ModOutputDir>
+		<PckOutputPath>$(ModOutputDir)lib\0.107.1\$(MSBuildProjectName).pck</PckOutputPath>
 		<!-- RitsuLib 0.6.2 moved game-version variants from lib to compat. Keep the
 		     former path first so older Workshop installations remain buildable. -->
 		<RitsuLibDir Condition="'$(RitsuLibDir)' == '' and Exists('D:\Steam\steamapps\workshop\content\2868840\3747602295\lib\0.107.1\STS2-RitsuLib.dll')">D:\Steam\steamapps\workshop\content\2868840\3747602295\lib\0.107.1</RitsuLibDir>
@@ -696,7 +696,7 @@
 
 	<Target Name="ExportModPck" AfterTargets="Build" Condition="'$(RunPckExport)' == 'true' and '$(STS2_SKIP_PCK_EXPORT)' != '1' and Exists('$(GodotEditorPath)')">
 		<Message Text="Exporting mod pck to $(PckOutputPath)..." Importance="high"/>
-		<MakeDir Directories="$(ModOutputDir)"/>
+		<MakeDir Directories="$(ModOutputDir);$(MSBuildProjectDirectory)\_build_out\ReAstralPartyMod\lib\0.107.1"/>
 		<Exec
 				WorkingDirectory="$(MSBuildProjectDirectory)"
 				Command="&quot;$(GodotEditorPath)&quot; --headless --path &quot;$(MSBuildProjectDirectory)&quot; --import"
@@ -716,16 +716,15 @@
 				IgnoreStandardErrorWarningFormat="true"/>
 	</Target>
 
+	<Target Name="StageCurrentVariant" AfterTargets="Build" DependsOnTargets="ExportModPck">
+		<MakeDir Directories="$(ModOutputDir)lib\0.107.1"/>
+		<Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ModOutputDir)lib\0.107.1\"/>
+		<WriteLinesToFile File="$(ModOutputDir)lib\0.107.1\compat-target.txt" Lines="0.107.1" Overwrite="true" Encoding="UTF-8"/>
+		<Copy SourceFiles="$(MSBuildProjectDirectory)\ReAstralPartyMod.json" DestinationFolder="$(ModOutputDir)"/>
+	</Target>
+
 	<Target Name="WarnMissingGodot" AfterTargets="Build" Condition="'$(RunPckExport)' == 'true' and '$(STS2_SKIP_PCK_EXPORT)' != '1' and !Exists('$(GodotEditorPath)')">
 		<Warning Text="Godot executable not found at $(GodotEditorPath). Skipped PCK export."/>
 	</Target>
 
-	<!-- 自动复制 dll 和 json -->
-	<Target Name="CopyModArtifacts" AfterTargets="Build" DependsOnTargets="ExportModPck">
-		<Message Text="Copying mod to Slay the Spire 2 mods folder..." Importance="high"/>
-		<MakeDir Directories="$(ModOutputDir)"/>
-		<Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ModOutputDir)\"/>
-		<Copy SourceFiles="$(MSBuildProjectName).json" DestinationFolder="$(ModOutputDir)\"/>
-		<Copy Condition="Exists('$(PckOutputPath)')" SourceFiles="$(PckOutputPath)" DestinationFolder="$(ModOutputDir)\"/>
-	</Target>
 </Project>
