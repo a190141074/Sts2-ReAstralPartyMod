@@ -16,7 +16,6 @@ public sealed partial class AstralContentModeMainMenuButtonPatch : IPatchMethod
     private const string GroupNodeName = "AstralContentModeMainMenuButtonGroup";
     private const string ButtonNodeName = "AstralContentModeMainMenuButton";
     private const string VersionLabelNodeName = "AstralContentModeMainMenuButtonVersion";
-    private const string VisibilitySyncNodeName = "AstralContentModeMainMenuButtonVisibilitySync";
     private const string IconPath = "res://ReAstralPartyMod/images/ui/global_switching_settings.png";
     private const string HsvShaderPath = "res://shaders/hsv.gdshader";
     private const float ButtonSize = 64f;
@@ -66,7 +65,6 @@ public sealed partial class AstralContentModeMainMenuButtonPatch : IPatchMethod
             SyncPlacement(existing, anchorControl);
             ApplyReleaseInfoTypography(existing, mainMenu);
             RefreshVersionLabel(existing);
-            EnsureVisibilitySynchronizer(existing, mainMenu);
             return existing;
         }
 
@@ -88,24 +86,7 @@ public sealed partial class AstralContentModeMainMenuButtonPatch : IPatchMethod
         RitsuGodotTreeCompat.AddChildSafely(mainMenu, group);
         SyncPlacement(group, anchorControl);
         ApplyReleaseInfoTypography(group, mainMenu);
-        EnsureVisibilitySynchronizer(group, mainMenu);
         return group;
-    }
-
-    private static void EnsureVisibilitySynchronizer(Control group, NMainMenu mainMenu)
-    {
-        if (group.GetNodeOrNull<AstralContentModeMainMenuVisibilitySync>(VisibilitySyncNodeName) is { } existing)
-        {
-            existing.Configure(mainMenu, group);
-            return;
-        }
-
-        var sync = new AstralContentModeMainMenuVisibilitySync
-        {
-            Name = VisibilitySyncNodeName
-        };
-        sync.Configure(mainMenu, group);
-        group.AddChild(sync);
     }
 
     private static void SyncPlacement(Control group, Control anchorControl)
@@ -220,29 +201,6 @@ public sealed partial class AstralContentModeMainMenuButtonPatch : IPatchMethod
     private static void RefreshVersionLabel(Label label)
     {
         label.Text = $"模式切换\nv{AstralContentModeMainMenuVersionHelper.GetModVersion()}";
-    }
-
-    internal sealed partial class AstralContentModeMainMenuVisibilitySync : Node
-    {
-        private Control? _group;
-        private NMainMenu? _mainMenu;
-
-        public void Configure(NMainMenu mainMenu, Control group)
-        {
-            _mainMenu = mainMenu;
-            _group = group;
-        }
-
-        public override void _Process(double delta)
-        {
-            if (_mainMenu == null || _group == null || !IsInstanceValid(_mainMenu) || !IsInstanceValid(_group))
-            {
-                QueueFree();
-                return;
-            }
-
-            SyncState(_mainMenu, _group);
-        }
     }
 
     internal sealed partial class AstralContentModeMainMenuButton : NButton

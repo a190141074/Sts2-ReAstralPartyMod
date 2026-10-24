@@ -2,6 +2,7 @@ using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Saves.Runs;
 using ReAstralPartyMod.ReAstralPartyCardCode.Distortion;
+using ReAstralPartyMod.ReAstralPartyCardCode.Modifiers;
 using ReAstralPartyMod.ReAstralPartyCardCode.Online;
 using ReAstralPartyMod.ReAstralPartyCardCode.Utils;
 using STS2RitsuLib.Patching.Models;
@@ -34,6 +35,7 @@ public sealed class ReAstralPartyRunSettingsLoadPatch : IPatchMethod
         AstralDlcOverrideSync.Register();
         FinalArenaDistortionComponentSync.Register();
         await ReAstralPartyRunSettingsSync.EnsureSyncedAsync(runState);
+        AstralRelicStoreFirstEventModifierInstaller.EnsureInstalledForLoadedRun(runState);
 
         var netRole = LobbyGameplayNetRoleHelper.GetCurrentRole();
         if (netRole == LobbyGameplayNetRole.Client)

@@ -83,6 +83,14 @@
 - 修改位置：同文件的 `RestoreOriginalOptionsOrFinish`。原错误/风险：复用缓存恢复链时，外部 Seven Curses Neow 页可能被补入本模组额外选项。依据：原重建分支对 `ExternalSevenCursesPage` 明确使用缓存原页；普通 Neow 页才调用 `EnsureSelectedCustomOptionPresent`。修正：缓存恢复时保留同一判别，普通 Neow 补回已选自定义选项，外部页和其他 Ancient 原样恢复。下次修改前自检：逐项对照普通 Neow、外部 Seven Curses 页和替代 Ancient 的缓存与恢复结果。
 - 修改位置：同文件的重建辅助链。原错误/风险：切换为缓存恢复后，`RebuildInitialOptionsOrFallback`、临时修改 `RunState.Modifiers` 的反射链和重复的缓存恢复函数成为孤儿代码，保留会让后续维护误走旧路径。依据：仓库调用搜索显示这些方法仅服务于被替换的完成后重建入口。修正：删除失去调用方的辅助代码，保留原有 UI 刷新和远程选择前恢复入口。下次修改前自检：搜索所有 `SetInitialEventState(false)`、`RunState.Modifiers` 反射写入及恢复函数调用点，确认没有从人格选择收尾重新引入选项生成。
 
+### ReAstralParty 筹码商店与集成战略事件冲突：2026-10-25 兼容源码未按执行顺序复刻
+
+- 修改位置：`AstralRelicStoreFirstEventModifier`、`AstralRelicStoreEventPoolPatch`、地图节点和事件池 helper。原错误：用户已给出 IntegratedStrategyEvents 源码，我仍先按旧的“替换抽到的事件”思路扩展实现，再拼出一套地图选择、事件池、图标和安装链；没有在编码前梳理对方对 `RoomSet.EnsureNextEventIsValid` 的低优先级 Prefix、短路返回、`eventsVisited % events.Count` 当前槽位及 `SwapToOrCreateAtIndex` 的实际关系。由此造成重复探索、覆盖对方已选事件的风险，并在中途才发现 `RoomSet` 命名空间和安装调用链错误。
+- 依据：用户提供的 `IntegratedStrategyMapGenerationPatch.cs` 中 `IntegratedStrategyFirstEventPatch.Prefix` 在指定事件节点改写当前事件槽并返回 `false`；`IntegratedStrategySecretMapNodeController.cs` 的秘境 Prefix 也会短路同一目标，并明确把树洞事件优先、二层开场分支顺延到首个非秘境节点。其事件回放 helper 使用 `SwapToOrCreateAtIndex` 保留/交换事件池成员。当前仓库的 `AstralRelicStoreEventPoolPatch` 是同一 `EnsureNextEventIsValid` 的 Postfix，简单替换当前项会在前置 Prefix 已选择事件后再次覆盖该项。线程记录还显示曾将 `RoomSet` 放入错误命名空间、遗漏 Modifier 安装调用点，并在前一轮构建失败后没有立即读取完整诊断；本轮针对当前工作树的构建通过，但不构成联机行为证明。
+- 修正：将跨 Mod 兼容分析固定为“先读取被点名实现的入口和 helper，画出同一 Hook 的执行顺序与状态变化，再选我方最窄挂点”；事件池实现必须明确当前槽位如何处理、冲突节点如何顺延、临时地图如何排除、状态在哪一端生成并如何保存/恢复。只在当前 runtime/API 证据确有缺口时查反编译，不以扩大搜索代替对现成代码的理解。
+- 下次修改前自检：1) 打开用户指定源码的实际 LiteralPath，确认没有因 PowerShell `[]` 通配符读错或漏读文件；2) 列出同一方法上的全部前缀/后缀、优先级和 `return false` 路径；3) 对照被调用的完整 helper，确认事件池索引、交换/插入语义和回放行为；4) 搜索本仓库所有注册点、安装点、读档点与旧替换入口；5) 写出最小调用链后才编辑；6) 构建失败后先取完整首错再修，不继续盲目扩查。
+- 验证边界：本轮 `dotnet build ReAstralPartyMod.csproj --no-restore` 通过，0 警告、0 错误，并导出到 `_build_out`；`git diff --check` 通过。主客机一致性、树洞/第二层开场冲突、图标实际显示和读档行为仍需双人实机验证，不能标为已解决。
+
 - 不要把一个人格的时序特例写成所有人格的通用规则；先看最近 working relic 和基类。
 - “编译通过”只证明语法/类型成立，不证明 hook 被安装、状态被同步、DLL/PCK 被游戏加载或
   玩家看到了正确行为。每次结论要标明 source/static、build/export、runtime log、in-game
@@ -96,6 +104,14 @@
 - `STS2_WineFox-main` 只能作为结构案例，必须抽取模式后贴合当前仓库；不要因为目录、命名或旧版本相似就整段照抄。
 - 需要高频实机复现时，再读取 `STS2-DevMode` 的 README/docs/manual/scripts；它只用于验证和调试，不能取代运行时 XML、源码和日志证据。
 
+### ReAstralParty 筹码商店兼容任务与交付失败：2026-10-25
+
+- 修改位置：筹码商店地图节点、`IntegratedStrategyEvents` 兼容入口、loader bundle、游戏 mods 安装目录，以及 `AstralContentModeMainMenuButtonPatch`。本轮失败不是单一图标问题：用户已给出清楚的实现计划和对方 Mod 源码，但实现长时间没有完成；过程中偏离已提供源码去做不必要的拆包/探索；构建产物复制到游戏目录时漏同步根目录 `re-astral-party-variants.manifest`，使 loader 因 DLL/PCK 哈希不匹配拒绝业务变体；之后还把 RitsuLib 主菜单按钮误当成星引擎自己的按钮。不能用最后修好清单或发现程序集能加载，掩盖前面没有交付玩法和 UI 验收的事实。
+- 需求硬边界：每幕（Act）随机一个地图事件节点显示筹码商店并进入后打开筹码商店；同幕可有第二层收割/开场剧情和商店，除非随机重合，否则第二层应有两个节点。集成战略的第二层开局剧情保留，商店顺延到后续普通事件节点。只借鉴对方的地图节点选择/事件池处理，不要继承其正确选项后跳转到新小地图的流程；那是本需求明确不需要的行为。关闭设置时不标记节点、不换事件、不换图标。联机优先，不能让第二层收割剧情和筹码商店互相覆盖。
+- 原实现错误与依据：此前经验项已经记录同一 `EnsureNextEventIsValid` Hook 上 IntegratedStrategy 的低优先级 Prefix、短路返回、`eventsVisited % events.Count` 当前槽位以及 `SwapToOrCreateAtIndex`；这次进一步确认应先按用户给的实际入口/helper顺序画调用链，不需要为理解已提供源码而扩大到整套游戏反编译。安装目录根清单是 loader 选择 DLL/PCK 的哈希索引，必须与实际变体配套。最新本机 `godot.log` 显示修正后的 loader 选择 `lib/0.107.1` 并校验两项哈希，业务程序集初始化、AutoRegister 503 项成功、gameplay patch 79 项 applied；这只能证明当前安装能加载和注册。用户截图及反馈表明 RitsuLib 的按钮在画面中，星引擎自己的按钮仍未得到可见证明；百科页面也没有实机核验。日志里的补丁应用和内容注册不能代替节点截图、百科浏览，更不能证明筹码商店流程或双人同步。
+- 正确工作顺序：1) 从两份指定 skill、source-map、用户提供的 IntegratedStrategy 源码和仓库同类地图/事件流程开始；先写出 Hook 次序、短路路径、池槽位变更和地图跳转边界。只有当前运行时签名/API 确实缺证时才查最小范围原生资料，不能先做无关拆包。2) 按已确认的需求直接实现，不重新设计成额外小地图/剧情分支；搜索所有注册、安装、事件替换、图标更新、持久化和客户端路径。3) 修改后构建；若通过 bundle 流程，先修复或绕过 `BuildModBundle.ps1 -ValidateOnly` 中 `$rootManifest` 仅在非 ValidateOnly 分支赋值却被后续校验读取的问题，不能把失败的 ValidateOnly 当作通过。完整复制 loader、源 manifest、选中变体和根变体清单；逐一比对游戏目录哈希。4) 全新启动后确认加载路径、选中变体、业务 initializer、内容注册数和 patch 结果。5) 分开验收星引擎自己的按钮（按 `AstralContentModeMainMenuButton` 节点及 `res://ReAstralPartyMod/images/ui/global_switching_settings.png` 确认，不能把 `RitsuLibMainMenuModSettings` 下的按钮算作本 Mod）、百科实际可见内容、地图节点/入店结果以及双人一致性。没有实际截图、百科页面和双人日志就明确列为未验收。
+- 下次修改前自检：1) 先复述本轮用户确认的边界，特别是“剧情保留、商店顺延、不可跳入新小地图”；2) 优先完整读取用户给出的入口和 helper，限制调查范围；3) 检查工作区 diff 与安装 bundle，确认所有生成索引和哈希成套更新；4) 确认自己创建的 UI 节点/图标资源，不根据相邻位置或视觉相似归属；5) 准备具体验收步骤并持续执行，不以计划、长时间探索、构建通过或补充说明代替交付；6) 只有新证据支持时才报告修复，分别标记 source、build/export、runtime log、实机/联机层。
+- 验证边界：当前证据仅确认安装变体哈希通过、业务 Mod 初始化、503 项注册和 gameplay patch 应用。筹码商店路线、开局剧情顺延、商店 icon、星引擎主菜单按钮、百科内容可见、双人坐标/event ID/checksum 均没有本轮运行证据；不得声称这些已经修复。
 ## Verification gate
 
 完成前必须回答：

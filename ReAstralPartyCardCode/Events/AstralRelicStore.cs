@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.Events;
 using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Acts;
+using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Runs;
 using ReAstralPartyMod.ReAstralPartyCardCode.Relics;
@@ -45,6 +46,11 @@ public sealed class AstralRelicStore : AstralPartyEventModel
                 static () => new AstralRelicStoreRunData(),
                 new RunSavedDataOptions { WritePolicy = RunSavedDataWritePolicy.WhenNonDefault });
         }
+
+        RitsuLibFramework.SubscribeLifecycle<MapGeneratedEvent>(static evt =>
+        {
+            AstralRelicStoreMapHelper.ModifyGeneratedMap(evt.RunState, evt.Map, evt.ActIndex);
+        }, false);
 
         _registered = true;
     }
@@ -234,9 +240,54 @@ public sealed class AstralRelicStore : AstralPartyEventModel
             : new AstralRelicStoreRunData();
         return data;
     }
+
+    internal static bool TryGetStoreNode(RunState runState, int actIndex, out MapCoord coord)
+    {
+        Register();
+        if (_runData.TryGet(runState, out var data)
+            && data != null
+            && data.StoreNodesByAct.TryGetValue(actIndex, out var saved)
+            && saved != null)
+        {
+            coord = new MapCoord { col = saved.Col, row = saved.Row };
+            return true;
+        }
+
+        coord = default;
+        return false;
+    }
+
+    internal static void SetStoreNode(RunState runState, int actIndex, MapCoord coord)
+    {
+        Register();
+        var data = Get(runState);
+        data.StoreNodesByAct[actIndex] = new AstralRelicStoreMapNodeData
+        {
+            Col = coord.col,
+            Row = coord.row
+        };
+        _runData.Set(runState, data);
+    }
+
+    internal static void RemoveStoreNode(RunState runState, int actIndex)
+    {
+        Register();
+        var data = Get(runState);
+        if (!data.StoreNodesByAct.Remove(actIndex))
+            return;
+
+        _runData.Set(runState, data);
+    }
 }
 
 public sealed class AstralRelicStoreRunData
 {
     public List<string> ConsumedActKeys { get; set; } = [];
+    public Dictionary<int, AstralRelicStoreMapNodeData> StoreNodesByAct { get; set; } = [];
+}
+
+public sealed class AstralRelicStoreMapNodeData
+{
+    public int Col { get; set; }
+    public int Row { get; set; }
 }

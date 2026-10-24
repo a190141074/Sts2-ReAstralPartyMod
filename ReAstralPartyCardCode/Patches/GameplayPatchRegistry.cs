@@ -25,6 +25,7 @@ using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 using MegaCrit.Sts2.Core.Nodes.Screens.RelicCollection;
 using MegaCrit.Sts2.Core.Nodes.Screens.TreasureRoomRelic;
 using MegaCrit.Sts2.Core.Rewards;
+using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Saves;
 using MegaCrit.Sts2.Core.Saves.Runs;
@@ -451,12 +452,12 @@ internal static class GameplayStaticPatchCatalog
                 "Gameplay patch: guard persona relic max-hand-size modifiers when hook-listener enumeration misses them",
                 [typeof(Player), typeof(int)]),
             new ModPatchInfo(
-                "astral_relic_store_event_override_patch",
-                typeof(ActModel),
-                nameof(ActModel.PullNextEvent),
-                typeof(AstralRelicStoreEventOverridePatch),
+                "astral_relic_store_event_pool_patch",
+                typeof(RoomSet),
+                nameof(RoomSet.EnsureNextEventIsValid),
+                typeof(AstralRelicStoreEventPoolPatch),
                 false,
-                "Gameplay patch: force the first actual second-act event pull to become Astral Relic Store",
+                "Gameplay patch: replace only the selected map node event-pool slot while preserving vanilla event pulls",
                 [typeof(RunState)]),
             new ModPatchInfo(
                 "relic_grab_bag_populate_series_filter_patch",
@@ -610,6 +611,16 @@ internal static class GameplayDynamicPatchCatalog
             isCritical: false,
             description: "UI patch: keep Junk Bot custom quest icon aligned with native marked-icon refresh",
             patchId: "junk_bot_quest_icon_marked_visibility");
+        builder.AddMethod(
+            typeof(NNormalMapPoint),
+            "UpdateIcon",
+            Type.EmptyTypes,
+            postfix: DynamicPatchBuilder.FromMethod(
+                typeof(AstralRelicStoreMapIconPatch),
+                nameof(AstralRelicStoreMapIconPatch.Postfix)),
+            isCritical: false,
+            description: "UI patch: display the Astral Relic Store icon on its selected ordinary event node",
+            patchId: "astral_relic_store_map_icon");
         builder.AddMethod(
             typeof(MegaCrit.Sts2.Core.Nodes.Screens.RunHistoryScreen.NMapPointHistoryEntry),
             nameof(MegaCrit.Sts2.Core.Nodes.Screens.RunHistoryScreen.NMapPointHistoryEntry.SetPlayer),

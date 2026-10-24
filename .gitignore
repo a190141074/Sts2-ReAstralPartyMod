@@ -49,3 +49,5 @@ ReAstralPartyMod/images/card_portraits/*_beta*.png
 .codex
 .claude
 .agents
+/_build_out/.gdignore
+/build-last.log
