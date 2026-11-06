@@ -132,6 +132,8 @@
   "RE_ASTRAL_PARTY_MOD_RELIC_PERSON_PROPRIETRESS_DOPPELGANGER.description": "· 每[blue]2[/blue]回合开始时，将[blue]1[/blue]张[gold]远程商店[/gold]加入手中。\n· 每个地图阶段开始时，获得[blue]10[/blue][gold]永恒星光[/gold]，最多[blue]3[/blue]次；其他情况下获得[gold]永恒星光[/gold]时，只会获得一半。\n· 在商店花费金币时，返还[blue]30%[/blue]；每花费[blue]30[/blue]金币，+[blue]1%[/blue]基础伤害，最多[blue]200%[/blue]。",
   "RE_ASTRAL_PARTY_MOD_RELIC_PERSON_PROPRIETRESS_DOPPELGANGER.flavor": "她连空气里的差价都能闻出来。",
   "RE_ASTRAL_PARTY_MOD_RELIC_PERSON_MOUSY_LIAN.title": "【人格：鼠鼠】",
+  "RE_ASTRAL_PARTY_MOD_RELIC_PERSON_MOUSY_LIAN_BETA.title": "【人格：鼠鼠β】",
+  "RE_ASTRAL_PARTY_MOD_RELIC_PERSON_MOUSY_LIAN_BETA.description": "· 获得强大的[gold]游戏指令[/gold]作为助力\n· 按【Tab】展开/收起游戏指令菜单",
   "RE_ASTRAL_PARTY_MOD_RELIC_PERSON_MOUSY_LIAN.description": "· 每[blue]3[/blue]回合开始时，将[blue]1[/blue]张[gold]鼠鼠救我[/gold]加入手中。",
   "RE_ASTRAL_PARTY_MOD_RELIC_PERSON_MOUSY_LIAN.flavor": "鼠！",
   "RE_ASTRAL_PARTY_MOD_RELIC_PERSON_BLUE_WHALE.title": "【人格：大虎鲸】",

@@ -7,6 +7,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using ReAstralPartyMod.ReAstralPartyCardCode.Events;
+using ReAstralPartyMod.ReAstralPartyCardCode.Online;
 using ReAstralPartyMod.ReAstralPartyCardCode.Settings;
 
 namespace ReAstralPartyMod.ReAstralPartyCardCode.Utils;
@@ -58,6 +59,7 @@ internal static class AstralRelicStoreMapHelper
 
         AstralRelicStore.SetStoreNode(state, actIndex, node.coord);
         CacheStoreNode(state, actIndex, node.coord);
+        AstralRelicStoreMapSync.BroadcastNode(state, actIndex, node.coord);
         MainFile.Logger.Info(
             $"AstralRelicStore map node selected | act={state.Acts[actIndex].Id.Entry} | actIndex={actIndex} | coord=({node.coord.col},{node.coord.row}) | pointType={node.PointType}");
         return map;
@@ -84,13 +86,10 @@ internal static class AstralRelicStoreMapHelper
             || IsIntegratedStrategySecretNode(runState))
             return;
 
-        // RoomSet.EnsureNextEventIsValid has no PlayerChoiceContext. Only the
-        // host/singleplayer may mutate its shared event pool; clients consume
-        // the event selected and synchronized by the authoritative run state.
-        if (!CanAuthoritativelyChooseNode())
-            return;
-
-        if (IsIntegratedStrategySecondActOpeningNode(runState))
+        // The host selects and syncs the map coordinate. Each peer then maps
+        // that same coordinate to the store in its local event pool. Only the
+        // host may move the node when IntegratedStrategy reserves its opening.
+        if (CanAuthoritativelyChooseNode() && IsIntegratedStrategySecondActOpeningNode(runState))
         {
             DeferStoreNode(runState, runState.CurrentMapPoint);
             MainFile.Logger.Info(

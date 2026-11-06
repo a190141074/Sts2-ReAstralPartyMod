@@ -132,6 +132,8 @@
   "RE_ASTRAL_PARTY_MOD_RELIC_PERSON_PROPRIETRESS_DOPPELGANGER.description": "Every [blue]2[/blue] turns, add [blue]1[/blue] [card]Remote Store[/card] to your hand.\nAt the start of each map act, gain [blue]10[/blue] [gold]Eternal Starlight[/gold], up to [blue]3[/blue] times. All other [gold]Eternal Starlight[/gold] gains are halved.\nWhen you spend Gold in a shop, refund [blue]30%[/blue]. For every [blue]30[/blue] Gold spent, gain [blue]1%[/blue] base damage, up to [blue]200%[/blue].",
   "RE_ASTRAL_PARTY_MOD_RELIC_PERSON_PROPRIETRESS_DOPPELGANGER.flavor": "She can smell margin in the air.",
   "RE_ASTRAL_PARTY_MOD_RELIC_PERSON_MOUSY_LIAN.title": "[Persona: Mousy Lian]",
+  "RE_ASTRAL_PARTY_MOD_RELIC_PERSON_MOUSY_LIAN_BETA.title": "[Persona: Mousy β]",
+  "RE_ASTRAL_PARTY_MOD_RELIC_PERSON_MOUSY_LIAN_BETA.description": "· Gain powerful [gold]game commands[/gold] to aid you\n· Press [Tab] to open/close the game command menu",
   "RE_ASTRAL_PARTY_MOD_RELIC_PERSON_MOUSY_LIAN.description": "Every [blue]3[/blue]rd turn, add [blue]1[/blue] [card]Mousy Save Me[/card] to your hand. Combat end also reduces this relic's cooldown by [blue]1[/blue] turn.",
   "RE_ASTRAL_PARTY_MOD_RELIC_PERSON_MOUSY_LIAN.flavor": "A tiny rescue can still change the whole fight.",
   "RE_ASTRAL_PARTY_MOD_RELIC_PERSON_BLUE_WHALE.title": "[Persona: Blue Whale]",

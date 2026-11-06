@@ -35,6 +35,7 @@ public sealed class ReAstralPartyRunSettingsStartPatch : IPatchMethod
             return;
 
         AstralDlcOverrideSync.Register();
+        AstralRelicStoreMapSync.Register();
         FinalArenaDistortionComponentSync.Register();
         await ReAstralPartyRunSettingsSync.EnsureSyncedAsync(runState);
         AstralRelicStoreFirstEventModifierInstaller.EnsureInstalledForNewRun(runState);

@@ -503,6 +503,7 @@ internal static class GameplayStaticPatchCatalog
         patcher.RegisterPatch<CardRewardAlternativeStokovPaelsWingCompatPatch>();
         patcher.RegisterPatch<DevConsoleCommandNotificationPatch>();
         patcher.RegisterPatch<DevConsoleUltimateChargeCommandPatch>();
+        patcher.RegisterPatch<MousyBetaHandSelectionRecoveryPatch>();
         patcher.RegisterPatch<ExtremeModeTurnLimitPatch>();
         patcher.RegisterPatch<RealmOfDeathDurationTickPatch>();
         patcher.RegisterPatch<FallenHeavenlyKingDeckRemovalPatch>();

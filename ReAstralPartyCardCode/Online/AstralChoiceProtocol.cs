@@ -14,6 +14,7 @@ internal enum AstralChoiceKind
     EventRandomResolution = 5,
     RefreshableProphecySelection = 6,
     SunsetGlowElementSelection = 7,
+    MousyBetaEnchantmentSelection = 8,
     StartingPersonaSelectionUpdate = 100,
     StartingPersonaSelectionCommit = 101,
     RunSettingsSnapshot = 200

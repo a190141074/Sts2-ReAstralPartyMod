@@ -73,6 +73,7 @@ public class MainFile
             "res://ReAstralPartyMod/images/ui/astral_event_card_pool.png");
         NeowOptionInjectionHelper.Register();
         CombatEntryDiagnostics.Register();
+        ReAstralPartyCardCode.UI.MousyBeta.MousyBetaUiController.Register();
         GameplayPatchRegistry.RegisterAndApply();
         AstralTelemetry.Initialize();
         AstralChoiceProtocol.LogStartupDiagnostics();
