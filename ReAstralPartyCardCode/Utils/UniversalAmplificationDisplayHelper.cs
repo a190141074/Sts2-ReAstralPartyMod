@@ -32,6 +32,8 @@ internal static class UniversalAmplificationDisplayHelper
 
         if (player.GetRelic<TokenPurpleBasicScope>() != null)
             total += 2m;
+        if (player.GetRelic<TokenColorfulBoxingGloveReal>() != null)
+            total += TokenColorfulBoxingGloveReal.AttackAmplification;
         if (player.GetRelic<TokenGoldArtKnifeSharp>() != null &&
             ArtKnifeActivationHelper.IsActivationSatisfied(creature))
             total += creature.GetPowerAmount<EffectsHealPower>();

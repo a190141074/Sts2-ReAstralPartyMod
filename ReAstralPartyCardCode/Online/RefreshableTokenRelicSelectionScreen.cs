@@ -30,6 +30,7 @@ public sealed partial class RefreshableTokenRelicSelectionScreen : Control, IOve
     private const string CommonRelicBasePath = "res://ReAstralPartyMod/images/ui/relic_base_blue.png";
     private const string UncommonRelicBasePath = "res://ReAstralPartyMod/images/ui/relic_base_purple.png";
     private const string RareRelicBasePath = "res://ReAstralPartyMod/images/ui/relic_base_gold.png";
+    private const string AncientTokenBasePath = "res://ReAstralPartyMod/images/ui/relic_real_colorful.png";
     private const string OptionBackgroundPath = "res://ReAstralPartyMod/images/ui/relic_background.png";
 
     private readonly TaskCompletionSource<RefreshableTokenRelicSelectionResult> _completionSource =
@@ -769,6 +770,9 @@ public sealed partial class RefreshableTokenRelicSelectionScreen : Control, IOve
 
     private static Texture2D? GetRelicBaseTexture(RelicModel relic)
     {
+        if (TokenRelicRegistry.IsAncientTokenRelic(relic))
+            return GD.Load<Texture2D>(AncientTokenBasePath);
+
         return relic.Rarity switch
         {
             RelicRarity.Common => GD.Load<Texture2D>(CommonRelicBasePath),

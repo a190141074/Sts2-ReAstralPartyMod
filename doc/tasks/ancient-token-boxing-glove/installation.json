@@ -1,0 +1,77 @@
+{
+  "installedAt": "2026-11-08T02:58:58.4189370+08:00",
+  "source": "B:\\Documents\\re-astral-party-mod\\_build_out\\ReAstralPartyMod",
+  "destination": "D:\\Steam\\steamapps\\common\\Slay the Spire 2\\mods\\ReAstralPartyMod",
+  "backup": "B:\\Documents\\re-astral-party-mod\\_build_out\\install-backups\\20261108-025852\\ReAstralPartyMod",
+  "previousVersion": "0.6.87",
+  "version": "0.6.89",
+  "gameVersion": "v0.107.1",
+  "focusedChecks": 59,
+  "files": [
+    {
+      "file": "re-astral-party-variants.manifest",
+      "bytes": 647,
+      "sha256": "257F04855212CD8AED38BEED53A8BDD8052BEC4F02FF2CDBAF0B14D19BCFF612",
+      "previousSha256": "321F2B7C0FCC70CB5390171698D5FE955326824168CBD20DBB5DA506C175601B",
+      "changed": true
+    },
+    {
+      "file": "ReAstralPartyMod.dll",
+      "bytes": 23040,
+      "sha256": "1B7EC0FECC4DCE407BAB83D396FEDCB804F54A21EA8350C8CB672FB22899F213",
+      "previousSha256": "1B7EC0FECC4DCE407BAB83D396FEDCB804F54A21EA8350C8CB672FB22899F213",
+      "changed": false
+    },
+    {
+      "file": "ReAstralPartyMod.json",
+      "bytes": 398,
+      "sha256": "6D8FB7BBF92A8049F9CDB02B39CDD53D861ABAC0A38A33234DB838CC9F6F0574",
+      "previousSha256": "CD85ABA447D5718D3D81E91BC45BFC9D0CC0F8903FB031ACCA18BDDF7CB95F77",
+      "changed": true
+    },
+    {
+      "file": "lib/0.107.1/compat-target.txt",
+      "bytes": 12,
+      "sha256": "3C793C89C08311720CB9A32915B7D7F5F8456BD7F8762E5EC28A679589BE9634",
+      "previousSha256": "3C793C89C08311720CB9A32915B7D7F5F8456BD7F8762E5EC28A679589BE9634",
+      "changed": false
+    },
+    {
+      "file": "lib/0.107.1/ReAstralPartyMod.dll",
+      "bytes": 3392000,
+      "sha256": "7C16589481D7FCEFAA1814691F359D3D675437D1A92677DFF41309825223779E",
+      "previousSha256": "5A97A02E28927EB1E0FDDCD903BB1A0DB036C87F89FA5121CE8979F7C3A402DF",
+      "changed": true
+    },
+    {
+      "file": "lib/0.107.1/ReAstralPartyMod.pck",
+      "bytes": 123615804,
+      "sha256": "44E108CDAEC828155B3FC8625E8FE7C17ED6A237951CDB3EA51FA39145913CF8",
+      "previousSha256": "22DC1172BBF6A3099FA370D49C108E0A81E8D9FCF65FF543EA3D1DA552D86BD1",
+      "changed": true
+    },
+    {
+      "file": "lib/0.111.0/compat-target.txt",
+      "bytes": 9,
+      "sha256": "371A279FC35D2D124BBD9AA0D10773E7E7135906E7D73980D4B03FCD74C24C24",
+      "previousSha256": "371A279FC35D2D124BBD9AA0D10773E7E7135906E7D73980D4B03FCD74C24C24",
+      "changed": false
+    },
+    {
+      "file": "lib/0.111.0/ReAstralPartyMod.dll",
+      "bytes": 3155968,
+      "sha256": "0F11C2870311D2E950D95523148CAB4D71A66959C628D3B4CCA344DBA1EF4CE3",
+      "previousSha256": "0F11C2870311D2E950D95523148CAB4D71A66959C628D3B4CCA344DBA1EF4CE3",
+      "changed": false
+    },
+    {
+      "file": "lib/0.111.0/ReAstralPartyMod.pck",
+      "bytes": 73467196,
+      "sha256": "8D50929BB6B38C18F5CDD24B4FD03BF1CF2212935A1823A56A8A82CC13102933",
+      "previousSha256": "8D50929BB6B38C18F5CDD24B4FD03BF1CF2212935A1823A56A8A82CC13102933",
+      "changed": false
+    }
+  ],
+  "liveGameStarted": false,
+  "liveMultiplayerVerified": false
+}

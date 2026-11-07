@@ -531,6 +531,8 @@
 		<Content Include="ReAstralPartyMod\images\relic\token_gold_big_stew_bowl.png"/>
 		<Content Include="ReAstralPartyMod\images\relic\token_gold_big_stew_bowl.png.import"/>
 		<Content Include="ReAstralPartyMod\images\relic\token_gold_boxing_glove_premium.png"/>
+		<Content Include="ReAstralPartyMod\images\relic\token_colorful_boxing_glove_real.png"/>
+		<Content Include="ReAstralPartyMod\images\ui\relic_real_colorful.png"/>
 		<Content Include="ReAstralPartyMod\images\relic\token_gold_boxing_glove_premium.png.import"/>
 		<Content Include="ReAstralPartyMod\images\relic\token_gold_buffer_shield.png"/>
 		<Content Include="ReAstralPartyMod\images\relic\token_gold_buffer_shield.png.import"/>

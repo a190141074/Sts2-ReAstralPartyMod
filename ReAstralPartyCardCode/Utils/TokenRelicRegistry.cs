@@ -12,6 +12,7 @@ public static class TokenRelicRegistry
 {
     private static readonly Type[] TokenRelicTypes =
     [
+        typeof(TokenColorfulBoxingGloveReal),
         typeof(TokenBlueAtm),
         typeof(TokenBlueBankCardGeneral),
         typeof(TokenBlueBattleBookBasic),
@@ -190,8 +191,22 @@ public static class TokenRelicRegistry
     {
         var id = relic.CanonicalInstance?.Id ?? relic.Id;
         return !ExcludedFromRandomTokenPools.Contains(id)
+               && !IsAncientTokenRelic(relic)
                && !ExclusiveRelicUnlockHelper.IsExclusiveSourceRelic(relic);
     }
+
+    /// <summary>先古筹码属于筹码分类，但只允许专用选择和突破入口生成。</summary>
+    public static bool IsAncientTokenRelic(RelicModel relic) =>
+        relic.Rarity == RelicRarity.Ancient && IsTokenRelic(relic);
+
+    /// <summary>返回当前局允许的先古筹码，不经过普通随机筹码池的品质隔离过滤。</summary>
+    public static IReadOnlyList<RelicModel> GetAvailableAncientTokenRelics(IRunState? runState) =>
+        GetCanonicalTokenRelics()
+            .Where(IsAncientTokenRelic)
+            .Where(relic => IsRelicAvailableForRun(runState, relic))
+            .Where(relic => AstralRelicAvailabilityHelper.IsRelicEnabledForRun(runState, relic))
+            .OrderBy(relic => relic.Id.Entry, StringComparer.Ordinal)
+            .ToList();
 
     public static bool IsSeriesTokenRelic(RelicModel relic)
     {

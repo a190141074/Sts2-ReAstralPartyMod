@@ -15,6 +15,7 @@ public static class TokenBreakthroughHelper
     [
         (typeof(TokenBlueBoxingGloveGeneral), typeof(TokenPurpleBoxingGloveIntermediate)),
         (typeof(TokenPurpleBoxingGloveIntermediate), typeof(TokenGoldBoxingGlovePremium)),
+        (typeof(TokenGoldBoxingGlovePremium), typeof(TokenColorfulBoxingGloveReal)),
         (typeof(TokenBlueMotorcycleHelmetGeneral), typeof(TokenPurpleMotorcycleHelmetIntermediate)),
         (typeof(TokenPurpleMotorcycleHelmetIntermediate), typeof(TokenGoldMotorcycleHelmetPremium)),
         (typeof(TokenBlueSpeedRollerGeneral), typeof(TokenPurpleSpeedRollerIntermediate)),
@@ -74,7 +75,8 @@ public static class TokenBreakthroughHelper
                                                         || !TokenRelicRegistry.IsRelicAvailableForRun(owner.RunState,
                                                             target))
                 continue;
-            choices.Add(new TokenBreakthroughCandidate(source, Canonical(target), QualityFactor(source)));
+            choices.Add(new TokenBreakthroughCandidate(source, Canonical(target),
+                TokenRelicRegistry.IsAncientTokenRelic(target) ? 5m : QualityFactor(source)));
         }
 
         var selected = choices.OrderBy(c => Stable(owner, completedCount, slot, c.Source.Id.Entry, c.Target.Id.Entry))
@@ -122,6 +124,33 @@ public static class TokenBreakthroughHelper
         return (int)Math.Round(100m * (1m + 0.1m * completedCount) * candidate.QualityFactor,
             MidpointRounding.AwayFromZero);
     }
+
+    /// <summary>先保留一个先古筹码升级，再补普通候选；源遗物和目标遗物均不重复。</summary>
+    public static List<TokenBreakthroughCandidate> SelectOptions(
+        IReadOnlyList<TokenBreakthroughCandidate> tokenCandidates,
+        IReadOnlyList<TokenBreakthroughCandidate> normalCandidates)
+    {
+        var result = new List<TokenBreakthroughCandidate>(3);
+        var ancient = tokenCandidates.FirstOrDefault(candidate => TokenRelicRegistry.IsAncientTokenRelic(candidate.Target));
+        if (ancient.Target != null)
+            result.Add(ancient);
+
+        foreach (var candidate in normalCandidates.Concat(tokenCandidates))
+        {
+            if (TokenRelicRegistry.IsAncientTokenRelic(candidate.Target)
+                || result.Any(existing => existing.Source.Id == candidate.Source.Id || existing.Target.Id == candidate.Target.Id))
+                continue;
+            result.Add(candidate);
+            if (result.Count == 3)
+                break;
+        }
+
+        return result;
+    }
+
+    /// <summary>有先古升级时允许不足三个候选，普通突破仍沿用原来的三选项条件。</summary>
+    public static bool CanOpenOptions(IReadOnlyList<TokenBreakthroughCandidate> candidates) =>
+        candidates.Count == 3 || candidates.Any(candidate => TokenRelicRegistry.IsAncientTokenRelic(candidate.Target));
 
     private static decimal QualityFactor(RelicModel source)
     {

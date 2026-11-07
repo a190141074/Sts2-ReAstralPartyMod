@@ -10,6 +10,7 @@ using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.Random;
+using MegaCrit.Sts2.Core.Saves.Runs;
 
 namespace ReAstralPartyMod.ReAstralPartyCardCode.Relics;
 
@@ -17,6 +18,8 @@ public abstract class RandomTokenPackRelicBase : AstralPartyRelicModel
 {
     private const int RewardChoiceCount = 3;
     private const int DefaultRerolls = 1;
+
+    [SavedProperty] public int AstralParty_TokenPackSelectionOrdinal { get; set; }
 
     protected abstract int CommonWeight { get; }
     protected abstract int UncommonWeight { get; }
@@ -29,6 +32,7 @@ public abstract class RandomTokenPackRelicBase : AstralPartyRelicModel
         if (Owner == null)
             return;
 
+        AstralParty_TokenPackSelectionOrdinal++;
         var rewardOptions = BuildRewardOptions(Owner);
         if (rewardOptions.Count == 0)
             return;
@@ -41,7 +45,7 @@ public abstract class RandomTokenPackRelicBase : AstralPartyRelicModel
             DefaultRerolls,
             selectionTitle,
             "剩余刷新次数：",
-            "筹码概率：蓝 60% / 紫 30% / 金 10%",
+            new LocString("relics", $"{Id.Entry}.selectionScreenHint").GetFormattedText(),
             $"{Id.Entry}.pack-choice",
             RerollRewardOptions,
             RebuildRewardOptionsFromHistory);
@@ -58,7 +62,8 @@ public abstract class RandomTokenPackRelicBase : AstralPartyRelicModel
             RewardChoiceCount,
             RollRewardRarity,
             TokenRewardSelectionHelper.GetDefaultRaritySelectionOrder,
-            GetCandidates);
+            GetCandidates,
+            GetAncientRewardContext());
     }
 
     private IReadOnlyList<RelicModel> RerollRewardOptions(
@@ -73,7 +78,8 @@ public abstract class RandomTokenPackRelicBase : AstralPartyRelicModel
             historicalIds,
             RollRewardRarity,
             TokenRewardSelectionHelper.GetDefaultRaritySelectionOrder,
-            GetCandidates);
+            GetCandidates,
+            GetAncientRewardContext());
     }
 
     private IReadOnlyList<RelicModel> RebuildRewardOptionsFromHistory(IReadOnlyList<int> rerollHistory)
@@ -84,8 +90,13 @@ public abstract class RandomTokenPackRelicBase : AstralPartyRelicModel
             rerollHistory,
             RollRewardRarity,
             TokenRewardSelectionHelper.GetDefaultRaritySelectionOrder,
-            GetCandidates);
+            GetCandidates,
+            GetAncientRewardContext());
     }
+
+    /// <summary>卡包实例位置与持久化选择序号共同区分同层的多次开包，回放期间保持不变。</summary>
+    private AncientTokenRewardContext GetAncientRewardContext() =>
+        new(Id.Entry, AstralParty_TokenPackSelectionOrdinal, Owner!.Relics.ToList().IndexOf(this));
 
     private RelicRarity RollRewardRarity(Player owner, int slotIndex, int rerollOrdinal)
     {

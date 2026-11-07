@@ -13,10 +13,11 @@ public static class TokenRewardRerollHelper
         int optionCount,
         Func<Player, int, int, RelicRarity> rollRarity,
         Func<RelicRarity, IEnumerable<RelicRarity>> getRaritySelectionOrder,
-        Func<Player, RelicRarity, bool, IReadOnlySet<ModelId>, List<RelicModel>> getCandidates)
+        Func<Player, RelicRarity, bool, IReadOnlySet<ModelId>, List<RelicModel>> getCandidates,
+        AncientTokenRewardContext? ancientContext = null)
     {
         return BuildOptions(owner, optionCount, 0, new HashSet<ModelId>(), rollRarity, getRaritySelectionOrder,
-            getCandidates);
+            getCandidates, ancientContext);
     }
 
     public static List<RelicModel> RerollOptions(
@@ -26,7 +27,8 @@ public static class TokenRewardRerollHelper
         IReadOnlySet<ModelId> historicalIds,
         Func<Player, int, int, RelicRarity> rollRarity,
         Func<RelicRarity, IEnumerable<RelicRarity>> getRaritySelectionOrder,
-        Func<Player, RelicRarity, bool, IReadOnlySet<ModelId>, List<RelicModel>> getCandidates)
+        Func<Player, RelicRarity, bool, IReadOnlySet<ModelId>, List<RelicModel>> getCandidates,
+        AncientTokenRewardContext? ancientContext = null)
     {
         return BuildOptions(
             owner,
@@ -35,7 +37,7 @@ public static class TokenRewardRerollHelper
             historicalIds,
             rollRarity,
             getRaritySelectionOrder,
-            getCandidates);
+            getCandidates, ancientContext);
     }
 
     public static List<RelicModel> RebuildOptionsFromHistory(
@@ -44,10 +46,11 @@ public static class TokenRewardRerollHelper
         IReadOnlyList<int> rerollHistory,
         Func<Player, int, int, RelicRarity> rollRarity,
         Func<RelicRarity, IEnumerable<RelicRarity>> getRaritySelectionOrder,
-        Func<Player, RelicRarity, bool, IReadOnlySet<ModelId>, List<RelicModel>> getCandidates)
+        Func<Player, RelicRarity, bool, IReadOnlySet<ModelId>, List<RelicModel>> getCandidates,
+        AncientTokenRewardContext? ancientContext = null)
     {
         var options = BuildOptions(owner, optionCount, 0, new HashSet<ModelId>(), rollRarity, getRaritySelectionOrder,
-            getCandidates);
+            getCandidates, ancientContext);
         var seenIds = options
             .Select(TokenRewardSelectionHelper.GetCanonicalId)
             .ToHashSet();
@@ -63,7 +66,7 @@ public static class TokenRewardRerollHelper
                 seenIds,
                 rollRarity,
                 getRaritySelectionOrder,
-                getCandidates);
+                getCandidates, ancientContext);
             if (options.Count == 0)
                 break;
 
@@ -81,9 +84,11 @@ public static class TokenRewardRerollHelper
         IReadOnlySet<ModelId> seenIds,
         Func<Player, int, int, RelicRarity> rollRarity,
         Func<RelicRarity, IEnumerable<RelicRarity>> getRaritySelectionOrder,
-        Func<Player, RelicRarity, bool, IReadOnlySet<ModelId>, List<RelicModel>> getCandidates)
+        Func<Player, RelicRarity, bool, IReadOnlySet<ModelId>, List<RelicModel>> getCandidates,
+        AncientTokenRewardContext? ancientContext = null)
     {
-        if (slotIndex < 0 || slotIndex >= currentOptions.Count)
+        // 界面记录的是整页刷新序号，不是候选下标；第四次及以后也必须重建。
+        if (slotIndex < 0)
             return currentOptions.ToList();
 
         var updated = BuildOptions(
@@ -93,7 +98,7 @@ public static class TokenRewardRerollHelper
             seenIds,
             rollRarity,
             getRaritySelectionOrder,
-            getCandidates);
+            getCandidates, ancientContext);
         return updated.Count == 0 ? currentOptions.ToList() : updated;
     }
 
@@ -104,10 +109,11 @@ public static class TokenRewardRerollHelper
         Func<Player, int, int, RelicRarity> rollRarity,
         Func<RelicRarity, IEnumerable<RelicRarity>> getRaritySelectionOrder,
         Func<Player, RelicRarity, bool, IReadOnlySet<ModelId>, List<RelicModel>> getCandidates,
-        IReadOnlySet<ModelId> initialSeenIds)
+        IReadOnlySet<ModelId> initialSeenIds,
+        AncientTokenRewardContext? ancientContext = null)
     {
         var options = BuildOptions(owner, optionCount, 0, initialSeenIds, rollRarity, getRaritySelectionOrder,
-            getCandidates);
+            getCandidates, ancientContext);
         var seenIds = options
             .Select(TokenRewardSelectionHelper.GetCanonicalId)
             .ToHashSet();
@@ -124,7 +130,7 @@ public static class TokenRewardRerollHelper
                 seenIds,
                 rollRarity,
                 getRaritySelectionOrder,
-                getCandidates);
+                getCandidates, ancientContext);
             if (options.Count == 0)
                 break;
 
@@ -141,7 +147,8 @@ public static class TokenRewardRerollHelper
         IReadOnlySet<ModelId> historicalIds,
         Func<Player, int, int, RelicRarity> rollRarity,
         Func<RelicRarity, IEnumerable<RelicRarity>> getRaritySelectionOrder,
-        Func<Player, RelicRarity, bool, IReadOnlySet<ModelId>, List<RelicModel>> getCandidates)
+        Func<Player, RelicRarity, bool, IReadOnlySet<ModelId>, List<RelicModel>> getCandidates,
+        AncientTokenRewardContext? ancientContext = null)
     {
         if (optionCount <= 0)
             return [];
@@ -157,7 +164,7 @@ public static class TokenRewardRerollHelper
                 seenIds,
                 rollRarity,
                 getRaritySelectionOrder,
-                getCandidates);
+                getCandidates, ancientContext);
             if (reward == null)
                 break;
 
@@ -175,8 +182,13 @@ public static class TokenRewardRerollHelper
         IReadOnlySet<ModelId> selectedIds,
         Func<Player, int, int, RelicRarity> rollRarity,
         Func<RelicRarity, IEnumerable<RelicRarity>> getRaritySelectionOrder,
-        Func<Player, RelicRarity, bool, IReadOnlySet<ModelId>, List<RelicModel>> getCandidates)
+        Func<Player, RelicRarity, bool, IReadOnlySet<ModelId>, List<RelicModel>> getCandidates,
+        AncientTokenRewardContext? ancientContext = null)
     {
+        if (ancientContext is { } context &&
+            AncientTokenRewardHelper.TryPick(owner, context, slotIndex, rerollOrdinal, selectedIds) is { } ancient)
+            return ancient;
+
         var rolledRarity = rollRarity(owner, slotIndex, rerollOrdinal);
 
         foreach (var rarity in getRaritySelectionOrder(rolledRarity))

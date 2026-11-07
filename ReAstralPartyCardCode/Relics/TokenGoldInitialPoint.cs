@@ -97,7 +97,7 @@ public class TokenGoldInitialPoint : AstralPartyRelicModel
                 AstralParty_TokenGoldInitialPointRemainingRerolls,
                 selectionTitle,
                 "剩余刷新次数：",
-                "筹码概率：按当前升星阶段",
+                new LocString("relics", $"{Id.Entry}.selectionScreenHint").GetFormattedText(),
                 $"{Id.Entry}.ascension-choice",
                 RerollAscensionRewardOptions,
                 RebuildAscensionRewardOptionsFromHistory);
@@ -167,7 +167,8 @@ public class TokenGoldInitialPoint : AstralPartyRelicModel
             AscensionChoiceCount,
             RollAscensionRewardRarity,
             TokenRewardSelectionHelper.GetDefaultRaritySelectionOrder,
-            GetCandidates);
+            GetCandidates,
+            new AncientTokenRewardContext(Id.Entry, AstralParty_TokenGoldInitialPointAscensionCount));
     }
 
     private IReadOnlyList<RelicModel> RerollAscensionRewardOptions(
@@ -182,7 +183,8 @@ public class TokenGoldInitialPoint : AstralPartyRelicModel
             historicalIds,
             RollAscensionRewardRarity,
             TokenRewardSelectionHelper.GetDefaultRaritySelectionOrder,
-            GetCandidates);
+            GetCandidates,
+            new AncientTokenRewardContext(Id.Entry, AstralParty_TokenGoldInitialPointAscensionCount));
     }
 
     private IReadOnlyList<RelicModel> RebuildAscensionRewardOptionsFromHistory(IReadOnlyList<int> rerollHistory)
@@ -193,7 +195,8 @@ public class TokenGoldInitialPoint : AstralPartyRelicModel
             rerollHistory,
             RollAscensionRewardRarity,
             TokenRewardSelectionHelper.GetDefaultRaritySelectionOrder,
-            GetCandidates);
+            GetCandidates,
+            new AncientTokenRewardContext(Id.Entry, AstralParty_TokenGoldInitialPointAscensionCount));
     }
 
     private RelicRarity RollAscensionRewardRarity(Player owner, int slotIndex, int rerollOrdinal)

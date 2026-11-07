@@ -26,7 +26,7 @@ public sealed class AstralTokenBreakthrough : AstralPartyEventModel
 
     protected override IReadOnlyList<EventOption> GenerateInitialOptions()
     {
-        var canBreakthrough = Owner != null && CreateCandidates(Owner, 0).Count == 3;
+        var canBreakthrough = Owner != null && TokenBreakthroughHelper.CanOpenOptions(CreateCandidates(Owner, GetCount(Owner)));
         return
         [
             new EventOption(this, canBreakthrough ? OpenBreakthrough : null, InitialOptionKey("BREAKTHROUGH")),
@@ -56,7 +56,7 @@ public sealed class AstralTokenBreakthrough : AstralPartyEventModel
             return [new EventOption(this, Finish, ModOptionKey("BREAKTHROUGH", "LEAVE"))];
 
         var candidates = CreateCandidates(Owner, count);
-        if (candidates.Count != 3)
+        if (!TokenBreakthroughHelper.CanOpenOptions(candidates))
             return [new EventOption(this, Finish, ModOptionKey("BREAKTHROUGH", "LEAVE"))];
         var options = candidates.Select((candidate, index) => CreateCandidateOption(candidate, count, index)).ToList();
         options.Add(new EventOption(this, Finish, ModOptionKey("BREAKTHROUGH", "LEAVE")));
@@ -87,18 +87,8 @@ public sealed class AstralTokenBreakthrough : AstralPartyEventModel
             return normalOptions;
         }
 
-        var candidates = TokenBreakthroughHelper.CreateCandidates(owner, count, 0).ToList();
-        foreach (var candidate in tokenCandidates)
-        {
-            if (candidates.Any(existing => existing.Source.Id == candidate.Source.Id
-                                           || existing.Target.Id == candidate.Target.Id))
-                continue;
-            candidates.Add(candidate);
-            if (candidates.Count == 3)
-                break;
-        }
-
-        return candidates;
+        return TokenBreakthroughHelper.SelectOptions(tokenCandidates,
+            TokenBreakthroughHelper.CreateCandidates(owner, count, 0));
     }
 
     private EventOption CreateCandidateOption(TokenBreakthroughCandidate candidate, int count, int slot)
@@ -134,7 +124,9 @@ public sealed class AstralTokenBreakthrough : AstralPartyEventModel
         var target = candidate.Target.CanonicalInstance ?? candidate.Target;
         var cost = TokenBreakthroughHelper.Cost(candidate, count);
         if (count >= MaxBreakthroughs || source == null || owner.Gold < cost ||
-            owner.Relics.Any(r => (r.CanonicalInstance ?? r).Id == targetId))
+            owner.Relics.Any(r => (r.CanonicalInstance ?? r).Id == targetId)
+            || !TokenRelicRegistry.IsRelicAvailableForRun(owner.RunState, target)
+            || PersonMultiplayerEffectHelper.IsRelicBannedForOwner(owner, target))
         {
             SetEventState(PageDescription("INVALID"), CreateBreakthroughOptions());
             return;
@@ -143,6 +135,11 @@ public sealed class AstralTokenBreakthrough : AstralPartyEventModel
         await PersonMultiplayerEffectHelper.LoseGoldDeterministic(cost, owner, GoldLossType.Spent);
         await RelicCmd.Remove(source);
         await PersonMultiplayerEffectHelper.ObtainRelicDeterministic(owner, target);
+        if (!owner.Relics.Any(relic => (relic.CanonicalInstance ?? relic).Id == targetId))
+        {
+            SetEventState(PageDescription("INVALID"), CreateBreakthroughOptions());
+            return;
+        }
         SetCount(owner, count + 1);
         if (count + 1 >= MaxBreakthroughs)
             SetEventState(PageDescription("COMPLETE"),

@@ -9,6 +9,8 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $requiredResources = @(
+    'ReAstralPartyMod/images/relic/token_colorful_boxing_glove_real.png',
+    'ReAstralPartyMod/images/ui/relic_real_colorful.png',
     'ReAstralPartyMod/images/ui/global_switching_settings.png',
     'ReAstralPartyMod/images/ui/person_choose.png',
     'ReAstralPartyMod/images/background/starting_person_pelic_selection_screen.png',

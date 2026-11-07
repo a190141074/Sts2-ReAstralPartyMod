@@ -21,6 +21,7 @@ public static class MascotGirlMimiTokenMemoryHelper
             .ToHashSet();
 
         return TokenRelicRegistry.GetCanonicalTokenRelics()
+            .Where(relic => !TokenRelicRegistry.IsAncientTokenRelic(relic))
             .Where(relic => !ownedRelicIds.Contains(relic.Id))
             .Where(relic =>
                 creature == null || TokenRelicBridgeHelper.GetExistingBridgePower(creature, relic.Id) == null)

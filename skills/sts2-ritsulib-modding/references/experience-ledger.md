@@ -112,6 +112,14 @@
 - 正确工作顺序：1) 从两份指定 skill、source-map、用户提供的 IntegratedStrategy 源码和仓库同类地图/事件流程开始；先写出 Hook 次序、短路路径、池槽位变更和地图跳转边界。只有当前运行时签名/API 确实缺证时才查最小范围原生资料，不能先做无关拆包。2) 按已确认的需求直接实现，不重新设计成额外小地图/剧情分支；搜索所有注册、安装、事件替换、图标更新、持久化和客户端路径。3) 修改后构建；若通过 bundle 流程，先修复或绕过 `BuildModBundle.ps1 -ValidateOnly` 中 `$rootManifest` 仅在非 ValidateOnly 分支赋值却被后续校验读取的问题，不能把失败的 ValidateOnly 当作通过。完整复制 loader、源 manifest、选中变体和根变体清单；逐一比对游戏目录哈希。4) 全新启动后确认加载路径、选中变体、业务 initializer、内容注册数和 patch 结果。5) 分开验收星引擎自己的按钮（按 `AstralContentModeMainMenuButton` 节点及 `res://ReAstralPartyMod/images/ui/global_switching_settings.png` 确认，不能把 `RitsuLibMainMenuModSettings` 下的按钮算作本 Mod）、百科实际可见内容、地图节点/入店结果以及双人一致性。没有实际截图、百科页面和双人日志就明确列为未验收。
 - 下次修改前自检：1) 先复述本轮用户确认的边界，特别是“剧情保留、商店顺延、不可跳入新小地图”；2) 优先完整读取用户给出的入口和 helper，限制调查范围；3) 检查工作区 diff 与安装 bundle，确认所有生成索引和哈希成套更新；4) 确认自己创建的 UI 节点/图标资源，不根据相邻位置或视觉相似归属；5) 准备具体验收步骤并持续执行，不以计划、长时间探索、构建通过或补充说明代替交付；6) 只有新证据支持时才报告修复，分别标记 source、build/export、runtime log、实机/联机层。
 - 验证边界：当前证据仅确认安装变体哈希通过、业务 Mod 初始化、503 项注册和 gameplay patch 应用。筹码商店路线、开局剧情顺延、商店 icon、星引擎主菜单按钮、百科内容可见、双人坐标/event ID/checksum 均没有本轮运行证据；不得声称这些已经修复。
+### ReAstralParty 交付：2026-11-08 漏安装与任务文档散放
+
+- 修改位置：`doc/ancient-token-boxing-glove-delivery.md`、`_build_out/ReAstralPartyMod`、游戏 `mods/ReAstralPartyMod` 和仓库 skill。原错误：先古筹码任务在 0.6.87 构建、导出及 104 项隔离检查通过后直接交付，没有安装供用户测试；清单与验证记录又直接放进已有其他文档的 `doc` 根目录。用户已反复要求安装，不能把“尚未安装”列作结论后就结束任务。
+- 依据：关联聊天“新增先古筹码与真·拳击手套”（`01a1b727-feac-7041-a3f5-e92296ba34e9`）明确报告未安装；本轮核对发现源包 manifest 为 0.6.87，游戏安装 manifest 仍为 0.6.84。当前 `csproj` 的 `StageCurrentVariant` 只复制到 `_build_out`；同类 bundle 安装要求 loader、根 manifest、变体文件及根变体哈希索引成套更新。`doc` 根目录同时包含开发指南、术语文档和用户文件，不是任务记录的专用目录。
+- 修正：复用已经构建且与隔离检查 DLL 一致的 0.6.87 完整包；先备份被覆盖的安装文件，再同步 9 个包文件并逐项核对 SHA256、版本和变体索引。交付文档移至 `doc/tasks/ancient-token-boxing-glove/delivery.md`，安装证据写入同目录的 `installation.json`。仓库 skill 明确本项目的测试交付默认含安装、任务记录默认使用 `doc/tasks/<任务名>/`，并同步安装副本。
+- 下次修改前自检：1) 判断用户是否明确限制为只读、仅编译或隔离验证，否则可测试的内容交付须包含安装；2) 查当前构建目标是否写入游戏目录，不以 `RunPckExport` 或暂存成功代替安装；3) 核对实际游戏版本、包路径、备份、根变体清单及每个被安装文件的哈希；4) 先为任务记录选定 `doc/tasks` 子目录，再写清单和验证结果，后续复用且检查链接；5) 报告安装产物、运行时日志与实机结果各自的证据，不能把安装成功写成双人同步已验证。
+- 验证边界：本轮是安装补交付和文档/skill 更新，没有重新构建；已有最终构建与 104 项隔离检查日志经本轮读取确认。安装后的 manifest 为 0.6.87，9 个文件与源包哈希一致。完整房间切换、读档和双人 checksum 仍需实机测试；旧 0.111.0 变体仅按已有 bundle 同步，不宣称包含本次先古筹码功能。
+
 ## Verification gate
 
 完成前必须回答：
