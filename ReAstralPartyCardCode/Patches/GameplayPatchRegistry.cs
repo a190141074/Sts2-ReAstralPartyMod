@@ -508,6 +508,9 @@ internal static class GameplayStaticPatchCatalog
         patcher.RegisterPatch<MousyBetaHandSelectionRecoveryPatch>();
         patcher.RegisterPatch<ExtremeModeTurnLimitPatch>();
         patcher.RegisterPatch<AstralRelicStoreTransitionSyncPatch>();
+        patcher.RegisterPatch<NodePlatformMapRestorePatch>();
+        patcher.RegisterPatch<NodePlatformTravelBeginPatch>();
+        patcher.RegisterPatch<NodePlatformMapReleasePatch>();
         patcher.RegisterPatch<RealmOfDeathDurationTickPatch>();
         patcher.RegisterPatch<FallenHeavenlyKingDeckRemovalPatch>();
         patcher.RegisterPatch<ProphecySoulDevourRunDeckRemovalPatch>();

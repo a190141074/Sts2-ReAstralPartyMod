@@ -9,6 +9,14 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $requiredResources = @(
+    'ReAstralPartyMod/images/relic/token_build_fortune_tree.png',
+    'ReAstralPartyMod/images/relic/token_build_celestial_starfruit.png',
+    'ReAstralPartyMod/images/relic/token_build_fragrant_peacht.png',
+    'ReAstralPartyMod/images/relic/token_build_swiftshroom.png',
+    'ReAstralPartyMod/images/platform/platform_build_fortune_tree.png',
+    'ReAstralPartyMod/images/platform/platform_build_celestial_starfruit.png',
+    'ReAstralPartyMod/images/platform/platform_build_fragrant_peacht.png',
+    'ReAstralPartyMod/images/platform/platform_build_swiftshroom.png',
     'ReAstralPartyMod/images/relic/token_colorful_boxing_glove_real.png',
     'ReAstralPartyMod/images/ui/relic_real_colorful.png',
     'ReAstralPartyMod/images/ui/global_switching_settings.png',

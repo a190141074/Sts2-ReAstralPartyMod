@@ -1,0 +1,14 @@
+{
+  "checks": 68,
+  "result": "PASS",
+  "localizationLanguages": [
+    "zhs",
+    "eng",
+    "jpn"
+  ],
+  "requiredTextures": 8,
+  "maxProductionFileLines": 247,
+  "pureLogicChecks": 27,
+  "isolatedEngineChecks": 88,
+  "notes": "No live multiplayer checksum or mouse interaction coverage"
+}

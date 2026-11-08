@@ -185,6 +185,7 @@ internal static class AstralRelicStoreMapHelper
                             && !point.coord.Equals(openingPoint.coord)
                             && !visited.Contains(point.coord)
                             && !IsIntegratedStrategySecretNodeAt(runState, point.coord))
+            .Where(point => ReAstralPartyCardCode.MapPlatforms.NodePlatformState.At(runState, point.coord) == null)
             .OrderBy(static point => point.coord.row)
             .ThenBy(static point => point.coord.col)
             .ToArray();
@@ -245,7 +246,7 @@ internal static class AstralRelicStoreMapHelper
                    "IntegratedStrategyEvents.Map.IntegratedStrategyFirstEventPatch") != null;
     }
 
-    private static bool IsIntegratedStrategyTemporaryMap(IRunState runState, ActMap? map)
+    internal static bool IsIntegratedStrategyTemporaryMap(IRunState runState, ActMap? map)
     {
         if (map == null)
             return false;
@@ -279,7 +280,7 @@ internal static class AstralRelicStoreMapHelper
                && IsIntegratedStrategySecretNodeAt(runState, runState.CurrentMapCoord.Value);
     }
 
-    private static bool IsIntegratedStrategySecretNodeAt(RunState runState, MapCoord coord)
+    internal static bool IsIntegratedStrategySecretNodeAt(RunState runState, MapCoord coord)
     {
         var controller = AccessTools.TypeByName(
             "IntegratedStrategyEvents.Map.IntegratedStrategySecretMapNodeController");

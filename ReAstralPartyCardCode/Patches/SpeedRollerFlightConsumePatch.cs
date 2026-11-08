@@ -20,6 +20,11 @@ public static class SpeedRollerFlightConsumePatch
         if (DestinationField?.GetValue(__instance) is not MapCoord destination)
             return;
 
+        // 疾行菇已经开放的横排不再消耗轮滑飞行次数。
+        if (player.RunState is MegaCrit.Sts2.Core.Runs.RunState run
+            && ReAstralPartyCardCode.MapPlatforms.NodePlatformCompatibility.AllowsFreeTravel(run, destination))
+            return;
+
         foreach (var relic in player.Relics)
         {
             if (relic is not SpeedRollerRelicBase speedRoller)

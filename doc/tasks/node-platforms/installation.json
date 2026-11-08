@@ -1,0 +1,95 @@
+{
+  "version": "0.6.97",
+  "installedAt": "2026-11-09T01:15:33.2679154+08:00",
+  "gameVersion": "0.107.1",
+  "source": "B:\\Documents\\re-astral-party-mod\\_build_out\\ReAstralPartyMod",
+  "destination": "D:/Steam/steamapps/common/Slay the Spire 2/mods/ReAstralPartyMod",
+  "backup": "B:\\Documents\\re-astral-party-mod\\_build_out\\test-artifacts\\node-platforms\\install-backup-20261109-011527",
+  "betaVariant": "0.111.0 preserved without this feature",
+  "before": [
+    {
+      "path": "ReAstralPartyMod.dll",
+      "sha256": "49d237c9d419db16feee66c64a1e53718d32aba89f6893ff45fd06baa754a599"
+    },
+    {
+      "path": "ReAstralPartyMod.json",
+      "sha256": "c6b1166642d0ac22911efec695dfedc383198969f9f32ba84e4facaa284d9790"
+    },
+    {
+      "path": "re-astral-party-variants.manifest",
+      "sha256": "dd82bf3f15928da6aad34428bedc7d1db9054c33f953e8f980a9f135ab2cf91d"
+    },
+    {
+      "path": "lib/0.107.1/ReAstralPartyMod.dll",
+      "sha256": "f39b997ae0677695b0c7d64f8f6f67471bfefea5c397ba262796144b814ac617"
+    },
+    {
+      "path": "lib/0.107.1/ReAstralPartyMod.pck",
+      "sha256": "677fb20004eaf4e0364da6bb1da5d3b79990f2ac46650b29d62e187e3ef4f3e6"
+    },
+    {
+      "path": "lib/0.107.1/compat-target.txt",
+      "sha256": "3c793c89c08311720cb9a32915b7d7f5f8456bd7f8762e5ec28a679589be9634"
+    },
+    {
+      "path": "lib/0.111.0/ReAstralPartyMod.dll",
+      "sha256": "0f11c2870311d2e950d95523148cab4d71a66959c628d3b4cca344dba1ef4ce3"
+    },
+    {
+      "path": "lib/0.111.0/ReAstralPartyMod.pck",
+      "sha256": "8d50929bb6b38c18f5cdd24b4fd03bf1cf2212935a1823a56a8a82cc13102933"
+    },
+    {
+      "path": "lib/0.111.0/compat-target.txt",
+      "sha256": "371a279fc35d2d124bbd9aa0d10773e7e7135906e7d73980d4b03fcd74c24c24"
+    }
+  ],
+  "after": [
+    {
+      "path": "ReAstralPartyMod.dll",
+      "sha256": "49d237c9d419db16feee66c64a1e53718d32aba89f6893ff45fd06baa754a599",
+      "bytes": 23040
+    },
+    {
+      "path": "ReAstralPartyMod.json",
+      "sha256": "4d5dc9c54fc952045e68c40b9f3218778d10b548b5d75969b5b9b57f73df77f8",
+      "bytes": 398
+    },
+    {
+      "path": "re-astral-party-variants.manifest",
+      "sha256": "e9b14a1c425c53111e11b74375e83cb66b3668c851fda1cd181cdbed121674ff",
+      "bytes": 645
+    },
+    {
+      "path": "lib/0.107.1/ReAstralPartyMod.dll",
+      "sha256": "5553fda50dbf81b135ad0fe3d71f2bef169b805ec80cd01e9558397e70f15d95",
+      "bytes": 3506176
+    },
+    {
+      "path": "lib/0.107.1/ReAstralPartyMod.pck",
+      "sha256": "c1d76efc0be518ef0f937e8c1b83a3db1b21b3e6a4924fe10ef037baeb6cc1f0",
+      "bytes": 123846924
+    },
+    {
+      "path": "lib/0.107.1/compat-target.txt",
+      "sha256": "3c793c89c08311720cb9a32915b7d7f5f8456bd7f8762e5ec28a679589be9634",
+      "bytes": 12
+    },
+    {
+      "path": "lib/0.111.0/ReAstralPartyMod.dll",
+      "sha256": "0f11c2870311d2e950d95523148cab4d71a66959c628d3b4cca344dba1ef4ce3",
+      "bytes": 3155968
+    },
+    {
+      "path": "lib/0.111.0/ReAstralPartyMod.pck",
+      "sha256": "8d50929bb6b38c18f5cdd24b4fd03bf1cf2212935a1823a56a8a82cc13102933",
+      "bytes": 73467196
+    },
+    {
+      "path": "lib/0.111.0/compat-target.txt",
+      "sha256": "371a279fc35d2d124bbd9aa0d10773e7e7135906e7d73980d4b03fcd74c24c24",
+      "bytes": 9
+    }
+  ],
+  "result": "all 9 files and variant index hashes match"
+}

@@ -48,6 +48,7 @@ public class MainFile
         FallenHeavenlyKingDeckHelper.Register();
         HkHeavenlyKingFallIncidentHelper.Register();
         AstralRelicStore.Register();
+        ReAstralPartyCardCode.MapPlatforms.NodePlatformSystem.Register();
         AstralSamuraiPrawn.Register();
         RoyalPrerogativePower.RegisterRightClickBinding();
 
