@@ -54,14 +54,14 @@ doc/MousyBetaImplementation.md              当前交付和历史证据记录。
 - DLL：`67EA6D53D6CD41F1DF211BF2CA8CB6EC1BD6EECA93A9633DEDC1D0766D1AFF90`。
 - PCK：`EA96B9434E0B3C874DF96984CF05BF71CEF76B37F819186E26082F90210637D7`。
 
-验证日志位于 `_build_out/mousy-beta-ui-build-0.6.73.log`、`_build_out/mousy-beta-ui-checks.log`、`_build_out/mousy-beta-godot-repair.log`、`_build_out/mousy-beta-repair-pck.log` 和 `_build_out/mousy-beta-ui-bundle.log`。最终隔离日志无引擎错误或节点警告，缓存按需加载信息不代表缺失资源。
+验证日志位于 `_build_out/test-artifacts/mousy-beta/diagnostics/mousy-beta-ui-build-0.6.73.log`、`_build_out/test-artifacts/mousy-beta/diagnostics/mousy-beta-ui-checks.log`、`_build_out/test-artifacts/mousy-beta/diagnostics/mousy-beta-godot-repair.log`、`_build_out/test-artifacts/mousy-beta/diagnostics/mousy-beta-repair-pck.log` 和 `_build_out/test-artifacts/mousy-beta/diagnostics/mousy-beta-ui-bundle.log`。最终隔离日志无引擎错误或节点警告，缓存按需加载信息不代表缺失资源。
 
 ### 本轮已授权安装
 
 已覆盖 `D:/Steam/steamapps/common/Slay the Spire 2/mods/ReAstralPartyMod`，安装版本0.6.73。覆盖前完整备份17个文件并逐一校验，随后复制9个加载器、版本、清单和两组业务配套文件；所有安装文件与源安装包SHA256一致，两组变体清单也与安装DLL/PCK一致。
 
 - 备份：`_build_verify/MousyBetaUiGameBackup-20261106-220913-7280dd`。
-- 安装证据：`_build_out/mousy-beta-ui-install.json`。
+- 安装证据：`_build_out/test-artifacts/mousy-beta/diagnostics/mousy-beta-ui-install.json`。
 - 没有启动、操作或关闭游戏，没有实机或双人验收；正在运行的游戏是否重新加载当前产物未验证。
 
 ## 0.6.70完整性修复（历史记录）
@@ -173,11 +173,11 @@ doc/MousyBetaImplementation.md                本交付记录。
 
 ```text
 _build_out/ReAstralPartyMod/                         完整安装包，已按后续明确授权安装。
-_build_out/mousy-beta-repair-export-0.6.70.log        最终主项目构建导出日志。
-_build_out/mousy-beta-repair-checks.log              257项及228项聚焦检查结果。
-_build_out/mousy-beta-godot-repair.log               独立无窗口引擎检查日志。
-_build_out/mousy-beta-repair-pck.log                 PCK目录与文本校验。
-_build_out/mousy-beta-repair-bundle.log              安装包及变体清单校验。
+_build_out/test-artifacts/mousy-beta/diagnostics/mousy-beta-repair-export-0.6.70.log        最终主项目构建导出日志。
+_build_out/test-artifacts/mousy-beta/diagnostics/mousy-beta-repair-checks.log              257项及228项聚焦检查结果。
+_build_out/test-artifacts/mousy-beta/diagnostics/mousy-beta-godot-repair.log               独立无窗口引擎检查日志。
+_build_out/test-artifacts/mousy-beta/diagnostics/mousy-beta-repair-pck.log                 PCK目录与文本校验。
+_build_out/test-artifacts/mousy-beta/diagnostics/mousy-beta-repair-bundle.log              安装包及变体清单校验。
 ```
 
 0.107.1业务产物SHA256：
@@ -193,7 +193,7 @@ _build_out/mousy-beta-repair-bundle.log              安装包及变体清单校
 
 - 安装位置：`D:/Steam/steamapps/common/Slay the Spire 2/mods/ReAstralPartyMod`。
 - 备份位置：`_build_verify/MousyBetaGameBackup-20261106-211741-e276f8`。
-- 安装证据：`_build_out/mousy-beta-repair-install.json`。
+- 安装证据：`_build_out/test-artifacts/mousy-beta/diagnostics/mousy-beta-repair-install.json`。
 - 没有启动、操作、关闭或重启游戏；安装文件校验不代表当前游戏进程已经重新加载，也不代表实机或双人验收通过。
 
 ## 待授权的实机验收

@@ -52,9 +52,11 @@ script = ExtResource("1")
 if ($LASTEXITCODE -ne 0) { throw '鼠鼠β隔离检查项目构建失败。' }
 $env:MOUSY_BETA_TEST_ROOT = $repairRoot
 $env:MOUSY_BETA_GAME_PCK = Join-Path $Sts2Dir 'SlayTheSpire2.pck'
-& $GodotEditor --headless --path $repairHarness --log-file (Join-Path $repairRoot '_build_out\mousy-beta-godot-repair.log')
+$repairLogDirectory = Join-Path $repairRoot '_build_out\test-artifacts\mousy-beta\latest'
+New-Item -ItemType Directory -Path $repairLogDirectory -Force | Out-Null
+$repairGodotLog = Join-Path $repairLogDirectory 'mousy-beta-godot-repair.log'
+& $GodotEditor --headless --path $repairHarness --log-file $repairGodotLog
 if ($LASTEXITCODE -ne 0) { throw '鼠鼠β无窗口 Godot 检查失败。' }
-$repairGodotLog = Join-Path $repairRoot '_build_out\mousy-beta-godot-repair.log'
 if (Select-String -LiteralPath $repairGodotLog -Pattern '^ERROR:|MOUSY_BETA_GODOT_FAIL' -Quiet) {
     throw '鼠鼠β隔离引擎日志含错误，不能以检查退出码为通过依据。'
 }

@@ -64,12 +64,12 @@ ReAstralPartyMod.json                   本次主构建前0.6.76递增为0.6.77�
 
 构建、检查、完整包和安装日志：
 
-- `_build_out/mousy-ui-adjust-build.log`
-- `_build_out/mousy-ui-adjust-checks.log`
-- `_build_out/mousy-beta-godot-repair.log`
-- `_build_out/mousy-beta-repair-pck.log`
-- `_build_out/mousy-ui-adjust-bundle.log`
-- `_build_out/mousy-ui-adjust-install.json`
+- `_build_out/test-artifacts/mousy-beta/diagnostics/mousy-ui-adjust-build.log`
+- `_build_out/test-artifacts/mousy-beta/diagnostics/mousy-ui-adjust-checks.log`
+- `_build_out/test-artifacts/mousy-beta/diagnostics/mousy-beta-godot-repair.log`
+- `_build_out/test-artifacts/mousy-beta/diagnostics/mousy-beta-repair-pck.log`
+- `_build_out/test-artifacts/mousy-beta/diagnostics/mousy-ui-adjust-bundle.log`
+- `_build_out/test-artifacts/mousy-beta/diagnostics/mousy-ui-adjust-install.json`
 
 备份：`B:\Documents\re-astral-party-mod\_build_verify\MousyUiAdjustGameBackup-20261106-235335-59bf94`。
 

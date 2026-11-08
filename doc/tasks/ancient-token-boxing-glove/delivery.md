@@ -45,7 +45,7 @@
 
 隔离检查中的“再次开场”是在同一测试战斗对象清理后重新调用 Hook；完整房间切换与读档生命周期仍需实机验证。多先古候选测试使用重复候选验证单页限额；当前内容只有真拳套这一种先古筹码，未来新增第二种时应补充两个不同先古目标的用例。
 
-日志位于 [构建日志](B:/Documents/re-astral-party-mod/_build_out/ancient-token-build-0.6.87.log)、[隔离检查日志](B:/Documents/re-astral-party-mod/_build_out/ancient-token-checks-0.6.87.log) 和 [Godot 日志](B:/Documents/re-astral-party-mod/_build_out/ancient-token-godot-checks-0.6.87.log)。
+日志位于 [构建日志](B:/Documents/re-astral-party-mod/_build_out/test-artifacts/ancient-token-boxing-glove/diagnostics/ancient-token-build-0.6.87.log)、[隔离检查日志](B:/Documents/re-astral-party-mod/_build_out/test-artifacts/ancient-token-boxing-glove/diagnostics/ancient-token-checks-0.6.87.log) 和 [Godot 日志](B:/Documents/re-astral-party-mod/_build_out/test-artifacts/ancient-token-boxing-glove/diagnostics/ancient-token-godot-checks-0.6.87.log)。
 
 ## 产物
 

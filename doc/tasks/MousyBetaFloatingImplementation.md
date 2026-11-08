@@ -82,7 +82,7 @@ ReAstralPartyMod.json                           每次主项目构建主动递�
 
 浮动检查覆盖默认位置、点击、阈值内移动、拖动松开不切换、重复松开不重复保存、0.5倍缩放坐标、窗口边角、能量球/结束回合避让、长文本尺寸、Tab重复/修饰键/输入许可、收起中止和节点释放。配置检查覆盖独立数据JSON往返；实际重启后的磁盘恢复仍需实机确认。
 
-构建、聚焦、PCK及隔离日志位于 `_build_out/mousy-floating-build.log`、`mousy-floating-checks.log`、`mousy-beta-repair-pck.log`、`mousy-beta-godot-repair.log`。最终安装证据写入 `_build_out/mousy-floating-install.json`。
+构建、聚焦、PCK及隔离日志位于 `_build_out/test-artifacts/mousy-beta/diagnostics/mousy-floating-build.log`、`mousy-floating-checks.log`、`mousy-beta-repair-pck.log`、`mousy-beta-godot-repair.log`。最终安装证据写入 `_build_out/test-artifacts/mousy-beta/diagnostics/mousy-floating-install.json`。
 
 当前0.107.1变体包含本轮改动；既有0.111.0变体保留原产物，不宣称已迁移本轮功能。
 

@@ -28,6 +28,7 @@ public sealed class ReAstralPartyRunSettingsLoadPatch : IPatchMethod
     private static async Task RunAfterLoadRun(Task originalTask, RunState runState)
     {
         await originalTask;
+        AstralRelicStoreMapSync.CompleteLoad();
         if (!AstralNetPhaseGuard.Guard(AstralNetPhase.MapOrRoom, "run settings load sync"))
             return;
 

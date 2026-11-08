@@ -57,7 +57,7 @@ public class MainFile
         AstralCardTags.RegisterAll();
         StokovStarterBundleHelper.RegisterAll();
         SavedPropertyGovernance.LogGovernanceSummary(assembly);
-        SavedPropertyCacheBootstrap.ScheduleVerification(assembly);
+        SavedPropertyCacheBootstrap.Register(assembly);
         ModTypeDiscoveryHub.RegisterModAssembly(ModId, assembly);
         var contentRegistry = RitsuLibFramework.GetContentRegistry(ModId);
         contentRegistry.RegisterCardHandOutline<CardModel>(

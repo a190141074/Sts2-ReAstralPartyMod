@@ -47,15 +47,17 @@ if ($LASTEXITCODE -ne 0) { throw '先古筹码隔离检查项目构建失败。'
 $env:ANCIENT_TOKEN_TEST_ROOT = $ancientRoot
 $env:ANCIENT_TOKEN_GAME_PCK = Join-Path $Sts2Dir 'SlayTheSpire2.pck'
 $ancientPreviousCombatOnly = $env:ANCIENT_TOKEN_COMBAT_ONLY
+$ancientLogDirectory = Join-Path $ancientRoot '_build_out\test-artifacts\ancient-token-boxing-glove\latest'
+New-Item -ItemType Directory -Path $ancientLogDirectory -Force | Out-Null
+$ancientGodotLog = Join-Path $ancientLogDirectory 'ancient-token-godot-checks.log'
 try {
     $env:ANCIENT_TOKEN_COMBAT_ONLY = if ($CombatOnly) { '1' } else { '0' }
-    & $GodotEditor --headless --path $ancientHarness --log-file (Join-Path $ancientRoot '_build_out\ancient-token-godot-checks.log')
+    & $GodotEditor --headless --path $ancientHarness --log-file $ancientGodotLog
 }
 finally {
     $env:ANCIENT_TOKEN_COMBAT_ONLY = $ancientPreviousCombatOnly
 }
 if ($LASTEXITCODE -ne 0) { throw '先古筹码无窗口 Godot 检查失败。' }
-$ancientGodotLog = Join-Path $ancientRoot '_build_out\ancient-token-godot-checks.log'
 if (Select-String -LiteralPath $ancientGodotLog -Pattern '^ERROR:|ANCIENT_TOKEN_GODOT_FAIL' -Quiet) {
     throw '先古筹码隔离引擎日志含错误，不能以检查退出码为通过依据。'
 }

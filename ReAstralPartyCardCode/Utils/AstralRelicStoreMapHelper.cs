@@ -1,5 +1,4 @@
 using System.Reflection;
-using System.Runtime.CompilerServices;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Map;
@@ -7,7 +6,6 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using ReAstralPartyMod.ReAstralPartyCardCode.Events;
-using ReAstralPartyMod.ReAstralPartyCardCode.Online;
 using ReAstralPartyMod.ReAstralPartyCardCode.Settings;
 
 namespace ReAstralPartyMod.ReAstralPartyCardCode.Utils;
@@ -16,7 +14,6 @@ internal static class AstralRelicStoreMapHelper
 {
     private const string RngName = "astral_relic_store_map_nodes";
     private const string DeferredRngName = "astral_relic_store_deferred_map_node";
-    private static readonly ConditionalWeakTable<RunState, StoreNodeCache> LocalStoreNodes = new();
 
     public static ActMap ModifyGeneratedMap(IRunState runState, ActMap map, int actIndex)
     {
@@ -29,7 +26,6 @@ internal static class AstralRelicStoreMapHelper
             && map.GetPoint(savedCoord) is { PointType: MapPointType.Unknown } savedPoint
             && !IsIntegratedStrategySecretNodeAt(state, savedCoord))
         {
-            CacheStoreNode(state, actIndex, savedCoord);
             MainFile.Logger.Info(
                 $"AstralRelicStore map node restored | act={state.Acts[actIndex].Id.Entry} | actIndex={actIndex} | coord=({savedPoint.coord.col},{savedPoint.coord.row}) | pointType={savedPoint.PointType}");
             return map;
@@ -58,8 +54,6 @@ internal static class AstralRelicStoreMapHelper
         }
 
         AstralRelicStore.SetStoreNode(state, actIndex, node.coord);
-        CacheStoreNode(state, actIndex, node.coord);
-        AstralRelicStoreMapSync.BroadcastNode(state, actIndex, node.coord);
         MainFile.Logger.Info(
             $"AstralRelicStore map node selected | act={state.Acts[actIndex].Id.Entry} | actIndex={actIndex} | coord=({node.coord.col},{node.coord.row}) | pointType={node.PointType}");
         return map;
@@ -86,16 +80,9 @@ internal static class AstralRelicStoreMapHelper
             || IsIntegratedStrategySecretNode(runState))
             return;
 
-        // The host selects and syncs the map coordinate. Each peer then maps
-        // that same coordinate to the store in its local event pool. Only the
-        // host may move the node when IntegratedStrategy reserves its opening.
-        if (CanAuthoritativelyChooseNode() && IsIntegratedStrategySecondActOpeningNode(runState))
-        {
-            DeferStoreNode(runState, runState.CurrentMapPoint);
-            MainFile.Logger.Info(
-                $"AstralRelicStore deferred after IntegratedStrategy opening node | actIndex={runState.CurrentActIndex} | coord=({runState.CurrentMapCoord?.col},{runState.CurrentMapCoord?.row})");
+        // 所有端都保留集成战略的开场剧情；节点顺延已经在入房前完成并确认。
+        if (IsIntegratedStrategySecondActOpeningNode(runState))
             return;
-        }
 
         if (AstralRelicStore.HasBeenConsumedThisAct(runState)
             || roomSet.events.Count == 0)
@@ -119,9 +106,7 @@ internal static class AstralRelicStoreMapHelper
             || point.PointType != MapPointType.Unknown)
             return false;
 
-        // Map points refresh independently and UpdateIcon is called for every
-        // point. Filter by the persisted coordinate before doing optional-mod
-        // reflection checks; otherwise map entry repeats those checks per node.
+        // 先按保存坐标筛选，避免每个地图图标刷新都进行可选模组的反射查询。
         if (AstralRelicStore.TryGetStoreNode(state, state.CurrentActIndex, out var savedCoord))
         {
             if (!savedCoord.Equals(point.coord))
@@ -131,12 +116,7 @@ internal static class AstralRelicStoreMapHelper
                    && !IsIntegratedStrategySecretNodeAt(state, savedCoord);
         }
 
-        if (!CanAuthoritativelyChooseNode() || IsIntegratedStrategyTemporaryMap(state, state.Map))
-            return false;
-
-        return TryResolveStoreNode(state, state.CurrentActIndex, state.Map, out var coord)
-               && coord.Equals(point.coord)
-               && !IsIntegratedStrategySecretNodeAt(state, coord);
+        return false;
     }
 
     private static MapPoint? SelectNode(
@@ -162,42 +142,35 @@ internal static class AstralRelicStoreMapHelper
 
     private static bool TryResolveStoreNode(RunState runState, int actIndex, ActMap map, out MapCoord coord)
     {
-        // Always prefer the persisted run value: the host can move an Act 2
-        // collision off the forced opening node while clients still hold a
-        // local map cache from the earlier map refresh.
+        // 查询只读取已经同步的保存坐标，不在 UI 或房间类型查询中补选节点。
         if (AstralRelicStore.TryGetStoreNode(runState, actIndex, out coord)
             && map.GetPoint(coord) is { PointType: MapPointType.Unknown }
             && !IsIntegratedStrategySecretNodeAt(runState, coord))
         {
-            CacheStoreNode(runState, actIndex, coord);
             return true;
         }
 
-        // UI and room-type queries can run on every peer. A peer without the
-        // host's saved coordinate must wait for run-data synchronization; it
-        // must never invent a local choice, even with a deterministic seed.
-        if (!CanAuthoritativelyChooseNode())
-        {
-            coord = default;
-            return false;
-        }
-
-        var selected = SelectNode(runState, map, actIndex, null);
-        if (selected == null)
-        {
-            coord = default;
-            return false;
-        }
-
-        coord = selected.coord;
-        CacheStoreNode(runState, actIndex, coord);
-        AstralRelicStore.SetStoreNode(runState, actIndex, coord);
-        return true;
+        coord = default;
+        return false;
     }
 
-    private static void CacheStoreNode(RunState runState, int actIndex, MapCoord coord)
+    /// <summary>在抽取事件之前由主机处理开场剧情冲突，随后由同步关口广播最终坐标。</summary>
+    public static void PrepareBeforeRoom(RunState runState)
     {
-        LocalStoreNodes.GetOrCreateValue(runState).CoordsByAct[actIndex] = coord;
+        if (!CanAuthoritativelyChooseNode()
+            || !IsStoreNode(runState, runState.CurrentMapPoint)
+            || AstralRelicStore.HasBeenConsumedThisAct(runState)
+            || !IsIntegratedStrategySecondActOpeningNode(runState))
+            return;
+        DeferStoreNode(runState, runState.CurrentMapPoint);
+    }
+
+    /// <summary>验证当前普通地图的商店坐标；临时地图保留原地图状态，不将其坐标用于临时层。</summary>
+    internal static bool IsValidStoreCoord(RunState runState, MapCoord coord)
+    {
+        return IsIntegratedStrategyTemporaryMap(runState, runState.Map)
+            || (runState.Map.GetPoint(coord) is { PointType: MapPointType.Unknown }
+                && !IsIntegratedStrategySecretNodeAt(runState, coord));
     }
 
     private static void DeferStoreNode(RunState runState, MapPoint? openingPoint)
@@ -227,16 +200,9 @@ internal static class AstralRelicStoreMapHelper
         var rng = new MegaCrit.Sts2.Core.Random.Rng(
             runState.Rng.Seed + (uint)StringHelper.GetDeterministicHashCode(DeferredRngName) + (uint)runState.CurrentActIndex);
         var deferred = candidates[rng.NextInt(candidates.Length)];
-        CacheStoreNode(runState, runState.CurrentActIndex, deferred.coord);
-        if (CanAuthoritativelyChooseNode())
-            AstralRelicStore.SetStoreNode(runState, runState.CurrentActIndex, deferred.coord);
+        AstralRelicStore.SetStoreNode(runState, runState.CurrentActIndex, deferred.coord);
         MainFile.Logger.Info(
             $"AstralRelicStore map node deferred | actIndex={runState.CurrentActIndex} | from=({openingPoint.coord.col},{openingPoint.coord.row}) | to=({deferred.coord.col},{deferred.coord.row})");
-    }
-
-    private sealed class StoreNodeCache
-    {
-        public Dictionary<int, MapCoord> CoordsByAct { get; } = [];
     }
 
     private static bool CanAuthoritativelyChooseNode()
@@ -260,8 +226,9 @@ internal static class AstralRelicStoreMapHelper
             null,
             [typeof(RunState)],
             null);
-        if (shouldForce?.Invoke(null, [runState]) is true)
-            return true;
+        // 当前兼容 API 的 false 也是明确结论，只有缺少该 API 才使用旧版历史兜底。
+        if (shouldForce != null)
+            return shouldForce.Invoke(null, [runState]) is true;
 
         if (runState.MapPointHistory.Count <= runState.CurrentActIndex)
             return true;

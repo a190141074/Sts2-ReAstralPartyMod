@@ -61,6 +61,8 @@ public static class GameplayPatchRegistry
     private static ModPatcher CreateRequiredPatcher()
     {
         var patcher = RitsuLibFramework.CreatePatcher(MainFile.ModId, "gameplay-patches", "gameplay patches");
+        patcher.RegisterPatch<SavedPropertyNetworkEncodingGuardPatch>();
+        patcher.RegisterPatch<SavedPropertyManualSortCompatibilityPatch>();
         patcher.RegisterPatch<MainMenuLoadedToastPatch>();
         patcher.RegisterPatches<GameplayStaticPatches>();
         patcher.ApplyDynamic(GameplayDynamicPatches.CreateBuilder(), true);
@@ -505,6 +507,7 @@ internal static class GameplayStaticPatchCatalog
         patcher.RegisterPatch<DevConsoleUltimateChargeCommandPatch>();
         patcher.RegisterPatch<MousyBetaHandSelectionRecoveryPatch>();
         patcher.RegisterPatch<ExtremeModeTurnLimitPatch>();
+        patcher.RegisterPatch<AstralRelicStoreTransitionSyncPatch>();
         patcher.RegisterPatch<RealmOfDeathDurationTickPatch>();
         patcher.RegisterPatch<FallenHeavenlyKingDeckRemovalPatch>();
         patcher.RegisterPatch<ProphecySoulDevourRunDeckRemovalPatch>();

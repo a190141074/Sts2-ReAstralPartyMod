@@ -20,6 +20,7 @@ Thumbs.db
 bin/
 obj/
 objtmp/
+# 构建产物、安装备份和集中测试档案（_build_out/test-artifacts/）仅保留在本机。
 _build_out/*
 !_build_out/.gdignore
 _deploy_test/

@@ -16,6 +16,8 @@ using ReAstralPartyMod.ReAstralPartyCardCode.Utils;
 using STS2RitsuLib.Interop.AutoRegistration;
 using STS2RitsuLib;
 using STS2RitsuLib.RunData;
+using ReAstralPartyMod.ReAstralPartyCardCode.Online;
+using ReAstralPartyMod.ReAstralPartyCardCode.Settings;
 
 namespace ReAstralPartyMod.ReAstralPartyCardCode.Events;
 
@@ -51,6 +53,9 @@ public sealed class AstralRelicStore : AstralPartyEventModel
         {
             AstralRelicStoreMapHelper.ModifyGeneratedMap(evt.RunState, evt.Map, evt.ActIndex);
         }, false);
+
+        RitsuLibFramework.SubscribeLifecycle<RunStartedEvent>(static _ => AstralRelicStoreMapSync.Register(), false);
+        RitsuLibFramework.SubscribeLifecycle<RunLoadedEvent>(static _ => AstralRelicStoreMapSync.RegisterForLoadedRun(), false);
 
         _registered = true;
     }
@@ -219,6 +224,7 @@ public sealed class AstralRelicStore : AstralPartyEventModel
         {
             data.ConsumedActKeys.Add(key);
             _runData.Set((RunState)runState, data);
+            AstralRelicStoreMapSync.NotifyStateChanged((RunState)runState);
         }
     }
 
@@ -259,24 +265,70 @@ public sealed class AstralRelicStore : AstralPartyEventModel
 
     internal static void SetStoreNode(RunState runState, int actIndex, MapCoord coord)
     {
+        if (LobbyGameplayNetRoleHelper.GetCurrentRole() is not (LobbyGameplayNetRole.Host or LobbyGameplayNetRole.Singleplayer))
+            throw new InvalidOperationException("只有主机或单机可以选择筹码商店节点。");
         Register();
         var data = Get(runState);
+        if (data.StoreNodesByAct.TryGetValue(actIndex, out var previous)
+            && previous.Col == coord.col && previous.Row == coord.row)
+            return;
         data.StoreNodesByAct[actIndex] = new AstralRelicStoreMapNodeData
         {
             Col = coord.col,
             Row = coord.row
         };
         _runData.Set(runState, data);
+        AstralRelicStoreMapSync.NotifyStateChanged(runState);
     }
 
     internal static void RemoveStoreNode(RunState runState, int actIndex)
     {
+        if (LobbyGameplayNetRoleHelper.GetCurrentRole() is not (LobbyGameplayNetRole.Host or LobbyGameplayNetRole.Singleplayer))
+            throw new InvalidOperationException("只有主机或单机可以移除筹码商店节点。");
         Register();
         var data = Get(runState);
         if (!data.StoreNodesByAct.Remove(actIndex))
             return;
 
         _runData.Set(runState, data);
+        AstralRelicStoreMapSync.NotifyStateChanged(runState);
+    }
+
+    /// <summary>复制当前保存状态供一轮确认使用，不共享可修改的集合。</summary>
+    internal static AstralRelicStoreSyncState CaptureSyncState(RunState runState)
+    {
+        var data = Get(runState);
+        return new(ReAstralPartyModSettingsManager.GetEnableStartingAstralRelicStore(runState),
+            data.StoreNodesByAct.OrderBy(static pair => pair.Key)
+                .Select(static pair => new AstralRelicStoreNodeSnapshot(pair.Key, pair.Value.Col, pair.Value.Row)).ToArray(),
+            data.ConsumedActKeys.ToArray());
+    }
+
+    /// <summary>客机将已验证的主机快照整体写入原保存槽位，清除主机已删除的旧节点。</summary>
+    internal static void ApplySyncState(RunState runState, AstralRelicStoreSyncState state)
+    {
+        var nodes = new Dictionary<int, AstralRelicStoreMapNodeData>();
+        foreach (var node in state.Nodes)
+        {
+            var coord = new MapCoord { col = node.Col, row = node.Row };
+            if (node.ActIndex < 0 || node.ActIndex >= runState.Acts.Count
+                || !nodes.TryAdd(node.ActIndex, new() { Col = node.Col, Row = node.Row })
+                || (node.ActIndex == runState.CurrentActIndex
+                    && !AstralRelicStoreMapHelper.IsValidStoreCoord(runState, coord)))
+                throw new InvalidOperationException("主客机筹码商店地图节点不一致，已停止本次房间流程。");
+        }
+        if (state.ConsumedActKeys.Any(key => !key.StartsWith(runState.Rng.StringSeed + "|act:", StringComparison.Ordinal)))
+            throw new InvalidOperationException("筹码商店快照属于其他游戏局。");
+        if (!ReAstralPartyModSettingsManager.TryGetRunSnapshot(runState, out var settings))
+            throw new InvalidOperationException("筹码商店同步前未建立局内设置快照。");
+        var updatedSettings = settings.Clone();
+        updatedSettings.EnableStartingAstralRelicStore = state.Enabled;
+        ReAstralPartyModSettingsManager.StoreRunSettingsSnapshot(runState, updatedSettings);
+        _runData.Set(runState, new AstralRelicStoreRunData
+        {
+            StoreNodesByAct = nodes,
+            ConsumedActKeys = state.ConsumedActKeys.ToList()
+        });
     }
 }
 

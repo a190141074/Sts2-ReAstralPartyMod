@@ -7,9 +7,7 @@ namespace ReAstralPartyMod.ReAstralPartyCardCode.Patches;
 
 public static class AstralRelicStoreEventPoolPatch
 {
-    // Run after IntegratedStrategyEvents' prefixes. Its forced-node prefixes
-    // keep their short-circuit behavior; this postfix only handles our own
-    // saved ordinary node and leaves EnsureNextEventIsValid's normal flow intact.
+    // 集成战略的 Prefix 先处理剧情或秘境；本后缀只处理已确认的普通商店节点。
     public static void Postfix(RoomSet __instance, RunState runState)
     {
         AstralRelicStoreMapHelper.TryHandleStoreEventPoolPostfix(__instance, runState);

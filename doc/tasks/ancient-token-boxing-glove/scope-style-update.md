@@ -28,7 +28,7 @@
 
 安装及备份路径、全部文件哈希见 [安装记录](installation.json)；[0.6.87 历史安装记录](installation-0.6.87.json) 单独保留。本机游戏为 `v0.107.1`；旧 0.111.0 变体沿用已有包，不宣称包含本次修改。
 
-日志：[构建](B:/Documents/re-astral-party-mod/_build_out/scope-style-boxing-glove-build.log)、[聚焦检查](B:/Documents/re-astral-party-mod/_build_out/scope-style-boxing-glove-checks.log)、[Godot](B:/Documents/re-astral-party-mod/_build_out/scope-style-boxing-glove-godot-checks.log)。
+日志：[构建](B:/Documents/re-astral-party-mod/_build_out/test-artifacts/ancient-token-boxing-glove/diagnostics/scope-style-boxing-glove-build.log)、[聚焦检查](B:/Documents/re-astral-party-mod/_build_out/test-artifacts/ancient-token-boxing-glove/diagnostics/scope-style-boxing-glove-checks.log)、[Godot](B:/Documents/re-astral-party-mod/_build_out/test-artifacts/ancient-token-boxing-glove/diagnostics/scope-style-boxing-glove-godot-checks.log)。
 
 当前安装的 0.107.1 变体：
 

@@ -78,6 +78,8 @@
 
 	<ItemGroup>
 		<Compile Remove="doc\**\*.cs"/>
+		<!-- 本地测试档案中的辅助源码不能进入 Mod 运行程序集。 -->
+		<Compile Remove="_build_out\test-artifacts\**\*.cs"/>
 		<Compile Remove="_build_verify\**\*.cs"/>
 	</ItemGroup>
 

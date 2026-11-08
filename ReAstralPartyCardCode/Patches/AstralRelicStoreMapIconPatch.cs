@@ -1,4 +1,5 @@
 using Godot;
+using HarmonyLib;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 using MegaCrit.Sts2.Core.Runs;
 using ReAstralPartyMod.ReAstralPartyCardCode.Utils;
@@ -13,6 +14,17 @@ public static class AstralRelicStoreMapIconPatch
     private static bool _loadLogged;
     private static bool _textureLoadAttempted;
     private static Texture2D? _texture;
+
+    /// <summary>同步或顺延后重走原图标更新，不重建地图、不清空投票，也不推进随机流。</summary>
+    internal static void RefreshMapIcons()
+    {
+        var screen = MegaCrit.Sts2.Core.Nodes.Screens.Map.NMapScreen.Instance;
+        if (screen == null)
+            return;
+        var update = AccessTools.Method(typeof(NNormalMapPoint), "UpdateIcon");
+        foreach (var node in screen.FindChildren("*", "", true, false).OfType<NNormalMapPoint>())
+            update.Invoke(node, null);
+    }
 
     public static void Postfix(NNormalMapPoint __instance)
     {
