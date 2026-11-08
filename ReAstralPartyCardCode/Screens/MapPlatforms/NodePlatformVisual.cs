@@ -1,5 +1,6 @@
 // 用途：在原生地图图标后显示地块，使用独立补间和联合悬停区；只读玩法状态。
 using Godot;
+using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Nodes.HoverTips;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
@@ -13,11 +14,20 @@ public partial class NodePlatformVisual : Control
     private NNormalMapPoint? _point;
     private TextureRect _image = null!;
     private Tween? _tween;
-    private string? _platformId;
+    private NodePlatformDefinition? _definition;
+    private TextureRect? _icon;
+    private RunState? _run;
     private float _offset = 0.5f;
     private bool _hovered;
     private Control? _tipOwner;
     private NHoverTipSet? _tip;
+
+    /// <summary>仅在场景树内订阅显示变更；重新入树时从当前权威状态恢复。</summary>
+    public override void _EnterTree()
+    {
+        NodePlatformState.MapChanged += StateChanged;
+        if (_image != null) RefreshState();
+    }
 
     public override void _Ready()
     {
@@ -25,24 +35,50 @@ public partial class NodePlatformVisual : Control
         _image = new TextureRect { Name = "PlatformImage", MouseFilter = MouseFilterEnum.Ignore,
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered };
         AddChild(_image);
+        RefreshState();
     }
 
-    public void Bind(NNormalMapPoint point) => _point = point;
+    /// <summary>兼容 RitsuLib 在添加子节点前或后绑定，空地块节点不启用逐帧处理。</summary>
+    public void Bind(NNormalMapPoint point)
+    {
+        _point = point;
+        if (_image != null && IsInsideTree()) RefreshState();
+    }
+
+    private void StateChanged(RunState run, MapCoord? coord)
+    {
+        if (run == RunManager.Instance.DebugOnlyGetState() && _point != null
+            && (coord == null || coord == _point.Point.coord)) RefreshState();
+    }
+
+    /// <summary>只缓存由权威状态派生的显示引用；建造和恢复通知负责使其重新读取。</summary>
+    private void RefreshState()
+    {
+        HideContent();
+        _definition = null;
+        _icon = null;
+        _run = RunManager.Instance.DebugOnlyGetState();
+        SetProcess(false);
+        if (_point == null || _run == null) return;
+        var placement = NodePlatformState.At(_run, _point.Point.coord);
+        // 无地块时不触发兼容探测、资源加载或鼠标查询。
+        if (placement == null || NodePlatformRegistry.Find(placement.PlatformId) is not { } definition
+            || !NodePlatformCompatibility.IsSupportedMap(_run)) return;
+        _icon = _point.GetNodeOrNull<TextureRect>("%Icon");
+        if (_icon == null) return;
+        _definition = definition;
+        _image.Texture = GD.Load<Texture2D>(definition.TexturePath);
+        SetProcess(true);
+    }
 
     public override void _Process(double delta)
     {
         if (_point == null || !_point.IsVisibleInTree() || NMapScreen.Instance is not { IsOpen: true, IsTraveling: false }
-            || RunManager.Instance.DebugOnlyGetState() is not { } run
+            || RunManager.Instance.DebugOnlyGetState() is not { } run || run != _run
             || !NodePlatformCompatibility.IsSupportedMap(run)) { HideContent(); return; }
-        var placement = NodePlatformState.At(run, _point.Point.coord);
-        var definition = placement == null ? null : NodePlatformRegistry.Find(placement.PlatformId);
-        var icon = _point.GetNodeOrNull<TextureRect>("%Icon");
+        var definition = _definition;
+        var icon = _icon;
         if (definition == null || icon == null) { HideContent(); return; }
-        if (_platformId != definition.Id)
-        {
-            _platformId = definition.Id;
-            _image.Texture = GD.Load<Texture2D>(definition.TexturePath);
-        }
         _image.Visible = true;
         Size = _point.Size;
         var transform = _point.GetGlobalTransform().AffineInverse() * icon.GetGlobalTransform();
@@ -94,5 +130,12 @@ public partial class NodePlatformVisual : Control
         ClearTip();
     }
 
-    public override void _ExitTree() { _tween?.Kill(); ClearTip(); }
+    /// <summary>解除订阅并释放提示与补间，避免旧地图响应后续跑局的通知。</summary>
+    public override void _ExitTree()
+    {
+        NodePlatformState.MapChanged -= StateChanged;
+        SetProcess(false);
+        HideContent();
+        _tween?.Kill();
+    }
 }

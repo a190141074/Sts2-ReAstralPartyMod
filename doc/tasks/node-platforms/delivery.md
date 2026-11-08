@@ -1,5 +1,7 @@
 # 建筑筹码与节点—地块：交付记录
 
+后续修复：打开地图严重卡顿已在 0.6.98 修复并安装，见 [性能修复记录](performance-fix.md)。以下保留 0.6.97 原始实现的交付证据。
+
 版本：0.6.97。目标游戏：本机 release_info.json 的 v0.107.1。实现保留四组 token_build_* / platform_build_* ID 和 fragrant_peacht 拼写。
 
 ## 已实现

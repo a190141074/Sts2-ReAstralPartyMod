@@ -17,7 +17,7 @@ public static class NodePlatformCompatibility
         || point.Quests.Count > 0 || AstralRelicStoreMapHelper.IsStoreNode(run, point)
         || AstralRelicStoreMapHelper.IsIntegratedStrategySecretNodeAt(run, point.coord)
         || (run.CurrentActIndex == 1 && point.PointType == MapPointType.Unknown && point.coord.row <= 1
-            && HarmonyLib.AccessTools.TypeByName("IntegratedStrategyEvents.Map.IntegratedStrategyFirstEventPatch") != null);
+            && AstralRelicStoreMapHelper.IsIntegratedStrategyInstalled());
 
     public static bool CanBuild(RunState run, BuildingTokenRelicBase? token, MapCoord destination)
     {

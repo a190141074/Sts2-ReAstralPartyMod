@@ -1,3 +1,4 @@
+// 用途：维护筹码商店节点与外部地图兼容；兼容接口在首次局内调用时解析，不能逐帧扫描程序集。
 using System.Reflection;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Helpers;
@@ -14,6 +15,18 @@ internal static class AstralRelicStoreMapHelper
 {
     private const string RngName = "astral_relic_store_map_nodes";
     private const string DeferredRngName = "astral_relic_store_deferred_map_node";
+
+    // Mod 在进入跑局前已完成加载；缺失接口也缓存，地图是否临时等动态结果仍逐次查询。
+    private static readonly Lazy<Type?> FirstEventPatch = new(() => AccessTools.TypeByName(
+        "IntegratedStrategyEvents.Map.IntegratedStrategyFirstEventPatch"));
+    private static readonly Lazy<MethodInfo?> SecondActOpeningMethod = new(() => FirstEventPatch.Value?.GetMethod(
+        "ShouldForceSecondActOpeningEvent", BindingFlags.Public | BindingFlags.Static, null, [typeof(RunState)], null));
+    private static readonly Lazy<MethodInfo?> TemporaryMapMethod = new(() => AccessTools.TypeByName(
+        "IntegratedStrategyEvents.TreeHoles.IntegratedStrategyTreeHoleController")?.GetMethod(
+        "IsTemporaryMap", BindingFlags.Public | BindingFlags.Static, null, [typeof(IRunState), typeof(ActMap)], null));
+    private static readonly Lazy<MethodInfo?> SecretNodeMethod = new(() => AccessTools.TypeByName(
+        "IntegratedStrategyEvents.Map.IntegratedStrategySecretMapNodeController")?.GetMethod(
+        "IsSecretNode", BindingFlags.NonPublic | BindingFlags.Static, null, [typeof(RunState), typeof(MapPoint)], null));
 
     public static ActMap ModifyGeneratedMap(IRunState runState, ActMap map, int actIndex)
     {
@@ -219,14 +232,7 @@ internal static class AstralRelicStoreMapHelper
             || IsIntegratedStrategySecretNode(runState))
             return false;
 
-        var firstEventPatch = AccessTools.TypeByName(
-            "IntegratedStrategyEvents.Map.IntegratedStrategyFirstEventPatch");
-        var shouldForce = firstEventPatch?.GetMethod(
-            "ShouldForceSecondActOpeningEvent",
-            BindingFlags.Public | BindingFlags.Static,
-            null,
-            [typeof(RunState)],
-            null);
+        var shouldForce = SecondActOpeningMethod.Value;
         // 当前兼容 API 的 false 也是明确结论，只有缺少该 API 才使用旧版历史兜底。
         if (shouldForce != null)
             return shouldForce.Invoke(null, [runState]) is true;
@@ -240,25 +246,15 @@ internal static class AstralRelicStoreMapHelper
             && entry.Rooms.Any(static room => room.RoomType == RoomType.Event && room.ModelId != null));
     }
 
-    private static bool IsIntegratedStrategyInstalled()
-    {
-        return AccessTools.TypeByName(
-                   "IntegratedStrategyEvents.Map.IntegratedStrategyFirstEventPatch") != null;
-    }
+    /// <summary>返回已加载的集成战略接口是否存在；缺失结果在本次进程内同样缓存。</summary>
+    internal static bool IsIntegratedStrategyInstalled() => FirstEventPatch.Value != null;
 
     internal static bool IsIntegratedStrategyTemporaryMap(IRunState runState, ActMap? map)
     {
         if (map == null)
             return false;
 
-        var controller = AccessTools.TypeByName(
-            "IntegratedStrategyEvents.TreeHoles.IntegratedStrategyTreeHoleController");
-        var method = controller?.GetMethod(
-            "IsTemporaryMap",
-            BindingFlags.Public | BindingFlags.Static,
-            null,
-            [typeof(IRunState), typeof(ActMap)],
-            null);
+        var method = TemporaryMapMethod.Value;
         if (method == null)
             return false;
 
@@ -282,14 +278,7 @@ internal static class AstralRelicStoreMapHelper
 
     internal static bool IsIntegratedStrategySecretNodeAt(RunState runState, MapCoord coord)
     {
-        var controller = AccessTools.TypeByName(
-            "IntegratedStrategyEvents.Map.IntegratedStrategySecretMapNodeController");
-        var method = controller?.GetMethod(
-            "IsSecretNode",
-            BindingFlags.NonPublic | BindingFlags.Static,
-            null,
-            [typeof(RunState), typeof(MapPoint)],
-            null);
+        var method = SecretNodeMethod.Value;
         if (method == null)
             return false;
 
