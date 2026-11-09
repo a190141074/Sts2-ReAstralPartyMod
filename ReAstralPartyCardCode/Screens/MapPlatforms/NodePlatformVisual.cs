@@ -83,9 +83,12 @@ public partial class NodePlatformVisual : Control
         Size = _point.Size;
         var transform = _point.GetGlobalTransform().AffineInverse() * icon.GetGlobalTransform();
         var center = transform * (icon.Size * 0.5f);
-        var size = new Vector2(icon.Size.X * transform.X.Length(), icon.Size.Y * transform.Y.Length());
+        var iconSize = new Vector2(icon.Size.X * transform.X.Length(), icon.Size.Y * transform.Y.Length());
+        var size = iconSize * 0.5f;
         _image.Size = size;
-        _image.Position = center - size * 0.5f - new Vector2(size.X * _offset, 0);
+        // 以节点左边缘为基准，缩小后仍保持半露出与完全展开的位置关系。
+        var shift = iconSize.X * 0.5f + size.X * (_offset - 0.5f);
+        _image.Position = center - size * 0.5f - new Vector2(shift, 0);
         var mouse = GetGlobalMousePosition();
         var hovered = !BuildingTokenMapController.CapturesMapInput
             && (icon.GetGlobalRect().HasPoint(mouse) || _image.GetGlobalRect().HasPoint(mouse));
@@ -101,13 +104,11 @@ public partial class NodePlatformVisual : Control
         if (hovered && (_tip == null || !GodotObject.IsInstanceValid(_tip) || _tip.IsQueuedForDeletion()))
         {
             ClearTip();
-            // 原生地图历史提示保留在节点所属的一侧，地块提示放在另一侧，避免互相覆盖。
+            // 地块提示默认放在节点右侧，避开左侧展开的地块图片。
             // 每次创建独立 owner，随提示一起释放原生 TreeExiting 订阅。
             _tipOwner = new Control { MouseFilter = MouseFilterEnum.Ignore, Size = _point.Size };
             AddChild(_tipOwner);
-            var alignment = HoverTip.GetHoverTipAlignment(_point) == HoverTipAlignment.Left
-                ? HoverTipAlignment.Right : HoverTipAlignment.Left;
-            _tip = NHoverTipSet.CreateAndShow(_tipOwner, definition.HoverTips, alignment);
+            _tip = NHoverTipSet.CreateAndShow(_tipOwner, definition.HoverTips, HoverTipAlignment.Right);
             _tip?.SetFollowOwner();
         }
     }

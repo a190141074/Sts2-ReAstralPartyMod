@@ -2,6 +2,15 @@
 
 后续修复：打开地图严重卡顿已在 0.6.98 修复并安装，见 [性能修复记录](performance-fix.md)。以下保留 0.6.97 原始实现的交付证据。
 
+## 0.6.100 地块尺寸与提示位置调整
+
+- 地块图片的宽、高均缩小到原显示尺寸的 50%；以节点左边缘计算位移，保持收起时露出一半、悬停时完整展开。联合悬停范围直接使用缩小后的图片矩形。
+- 地块 tip 默认使用 `HoverTipAlignment.Right`，避开左侧地块；保留原节点提示及原生屏幕边缘纠正。不改动建造、奖励、存档和联机状态。
+- 本轮受影响文件：`ReAstralPartyCardCode/Screens/MapPlatforms/NodePlatformVisual.cs`（尺寸、位移和提示方向）、`ReAstralPartyMod.json`（版本）、本说明。局部结构为 `Screens/MapPlatforms/NodePlatformVisual.cs` 与 `doc/tasks/node-platforms/delivery.md`；临时验证日志和安装记录仍在已忽略的 `_build_out/test-artifacts/node-platforms/`。
+- 先完成仅尺寸的 0.6.99 构建，收到提示位置补充后再次构建为 0.6.100；只安装最终版。业务与 loader 编译零警告、零错误，PCK 19 项资源校验及 bundle 校验通过，`git diff --check` 通过。沿用本地夹具的 21 项显示／生命周期回归通过，空节点仍不运行逐帧处理；没有新增正式测试文件。
+- 完整 9 文件 bundle 已备份、安装并逐项比对 SHA256。游戏目录版本为 0.6.100，目标游戏 v0.107.1；0.111.0 变体保持原内容。记录：`_build_out/test-artifacts/node-platforms/visual-installation-0.6.100.json`；构建日志 `build-visual-scale-tip-0.6.100.log`；隔离回归日志 `visual-scale-tip-check-0.6.100.log`。
+- 以上为源码、编译、隔离引擎及安装证据；本轮没有启动真实游戏确认缩放后的视觉比例、右侧提示布局或双人实机行为。
+
 版本：0.6.97。目标游戏：本机 release_info.json 的 v0.107.1。实现保留四组 token_build_* / platform_build_* ID 和 fragrant_peacht 拼写。
 
 ## 已实现
