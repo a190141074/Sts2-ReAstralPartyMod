@@ -21,7 +21,7 @@
 | 【人格：超天酱】  | Person Kawaii Angel                | `PersonKawaiiAngel`               |
 | 【人格：玲玲】   | Person Ling Ling                   | `PersonLingLing`                  |
 | 【人格：米米】   | Person Mascot Girl Mimi            | `PersonMascotGirlMimi`            |
-| 【人格：午夜闪光】 | Person Midnight Flash              | `PersonMidnightFlash`             |
+| 【人格：摩托】 | Person Midnight Flash              | `PersonMidnightFlash`             |
 | 【人格：鼠鼠】   | Person Mousy Lian                  | `PersonMousyLian`                 |
 | 【人格：糖糖】   | Person Needy Girl                  | `PersonNeedyGirl`                 |
 | 【人格：忍者】   | Person Ninja                       | `PersonNinja`                     |
@@ -350,6 +350,7 @@
 | 真正的我       | True Me                            | `SkillTrueMe`                        |
 | 十二香梦       | Twelve Fragrant Dream              | `SkillTwelveFragrantDream`           |
 | 无可阻挡       | Unstoppable                        | `SkillUnstoppable`                   |
+| 蓄势待发 | Ready to Strike | `StatusReadyToStrike` |
 | 嘬你一口       | Vampire Bite                       | `SkillVampireBite`                   |
 | 弱点解析       | Weakness Analysis                  | `SkillWeaknessAnalysis`              |
 | 防御         | Weakness Analysis Choose Defense   | `SkillWeaknessAnalysisChooseDefense` |
@@ -439,7 +440,7 @@
 | 问题学生     | Problem Student Power                     | `ProblemStudentPower`                 |
 | 怒火       | Rage Of Fire Power                        | `RageOfFirePower`                     |
 | 雨泽       | Rain Grace Power                          | `RainGracePower`                      |
-| 蓄势待发     | Ready To Strike Power                     | `ReadyToStrikePower`                  |
+| 无可阻挡 | Unstoppable | `ReadyToStrikePower` |
 | 轮回绝境     | Realm Of Death Power                      | `RealmOfDeathPower`                   |
 | 幻影·逆鳞    | Reversed Scales Holographic Power         | `ReversedScalesHolographicPower`      |
 | 幻影·逆鳞    | Reversed Scales Power                     | `ReversedScalesPower`                 |

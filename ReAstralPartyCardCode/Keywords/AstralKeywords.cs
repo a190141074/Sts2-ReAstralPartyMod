@@ -27,6 +27,7 @@ public static class AstralKeywords
         AstralDragonPalaceSeriesStem,
         AstralGhostAlleySetStem,
         AstralFinalArenaSeriesStem,
+        AstralAutumnwoodMirageSeriesStem,
         AstralCollectionStem,
         AstralUniqueStem,
         AstralUniqueMaterialStem,
@@ -62,6 +63,7 @@ public static class AstralKeywords
     public const string AstralDragonPalaceSeriesStem = "ASTRAL_DRAGON_PALACE_SERIES";
     public const string AstralGhostAlleySetStem = "ASTRAL_GHOST_ALLEY_SET";
     public const string AstralFinalArenaSeriesStem = "ASTRAL_FINAL_ARENA_SERIES";
+    public const string AstralAutumnwoodMirageSeriesStem = "ASTRAL_AUTUMNWOOD_MIRAGE_SERIES";
     public const string AstralCollectionStem = "ASTRAL_COLLECTION";
     public const string AstralUniqueStem = "ASTRAL_UNIQUE";
     public const string AstralUniqueMaterialStem = "ASTRAL_UNIQUE_MATERIAL";
@@ -94,6 +96,7 @@ public static class AstralKeywords
     public static string AstralDragonPalaceSeriesId => GetId(AstralDragonPalaceSeriesStem);
     public static string AstralGhostAlleySetId => GetId(AstralGhostAlleySetStem);
     public static string AstralFinalArenaSeriesId => GetId(AstralFinalArenaSeriesStem);
+    public static string AstralAutumnwoodMirageSeriesId => GetId(AstralAutumnwoodMirageSeriesStem);
     public static string AstralCollectionId => GetId(AstralCollectionStem);
     public static string AstralUniqueId => GetId(AstralUniqueStem);
     public static string AstralUniqueMaterialId => GetId(AstralUniqueMaterialStem);

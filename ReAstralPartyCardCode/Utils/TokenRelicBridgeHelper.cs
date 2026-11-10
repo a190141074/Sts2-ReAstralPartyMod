@@ -142,6 +142,13 @@ public static class TokenRelicBridgeHelper
 
     public static bool CanBridgeTokenRelic(RelicModel relic, out string reason)
     {
+        // 秋游书属于全队一次性任务，不能通过临时筹码能力或记忆选择获得副本。
+        if (relic is TokenMapEventsAutumnwoodMirage)
+        {
+            reason = "quest token is only granted by its expansion";
+            return false;
+        }
+
         if (!TokenRelicRegistry.IsTokenRelic(relic))
         {
             reason = "not a registered token relic";

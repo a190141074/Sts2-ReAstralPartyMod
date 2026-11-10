@@ -26,5 +26,8 @@
   "node_platform.node.RestSite": "休憩所",
   "node_platform.node.Treasure": "宝箱",
   "node_platform.extra_rest_heal": "[gold]最大HP[/gold]がさらに[blue]6[/blue]増加する。",
-  "node_platform.pending_timeout": "建築結果がまだ届いていません。マップとチップの数を確認してください。"
+  "node_platform.pending_timeout": "建築結果がまだ届いていません。マップとチップの数を確認してください。",
+  "autumnwood_mirage.quest": "任務1：チーム全体でエリートユニットを累計3体倒す",
+  "autumnwood_mirage.completed": "達成済み",
+  "autumnwood_mirage.progress": "進捗：[blue]{Progress}/3[/blue]\n報酬：戦闘終了後、[gold]ランダムな建築チップ[/gold]を[blue]1[/blue]枚獲得する。"
 }

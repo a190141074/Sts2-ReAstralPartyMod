@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Multiplayer.Game;
@@ -40,6 +40,8 @@ public sealed class ReAstralPartyRunSettingsSnapshot
 
     public TokenSeriesMode TokenSeriesMode { get; set; } = TokenSeriesMode.RandomTwo;
     public bool EnableMechTideMode { get; set; }
+    public List<string> PinnedTokenSeriesIds { get; set; } = [];
+    public string PinnedDistortionComponentId { get; set; } = string.Empty;
 
     public bool EnablePureAngelMode { get; set; } = true;
 
@@ -107,6 +109,8 @@ public sealed class ReAstralPartyRunSettingsSnapshot
             StartingPersonMode = StartingPersonMode,
             TokenSeriesMode = TokenSeriesMode,
             EnableMechTideMode = EnableMechTideMode,
+            PinnedTokenSeriesIds = GameplaySelectionRules.NormalizeSeries(PinnedTokenSeriesIds),
+            PinnedDistortionComponentId = GameplaySelectionRules.NormalizeComponent(PinnedDistortionComponentId),
             EnablePureAngelMode = EnablePureAngelMode,
             BannedRelicIdsSerialized = [.. BannedRelicIdsSerialized]
         };
@@ -187,6 +191,8 @@ internal static class ReAstralPartyRunSettingsSync
         snapshot.StartingPersonMode = lobbySnapshot.StartingPersonMode;
         snapshot.TokenSeriesMode = lobbySnapshot.TokenSeriesMode;
         snapshot.EnableMechTideMode = lobbySnapshot.EnableMechTideMode;
+        snapshot.PinnedTokenSeriesIds = GameplaySelectionRules.NormalizeSeries(lobbySnapshot.PinnedTokenSeriesIds);
+        snapshot.PinnedDistortionComponentId = GameplaySelectionRules.NormalizeComponent(lobbySnapshot.PinnedDistortionComponentId);
         snapshot.EnableExtremeMode = lobbySnapshot.EnableExtremeMode;
         snapshot.BannedRelicIdsSerialized =
             [
@@ -222,6 +228,8 @@ internal static class ReAstralPartyRunSettingsSync
             StartingPersonMode = ReAstralPartyModSettingsManager.ConfiguredStartingPersonaMode,
             TokenSeriesMode = ReAstralPartyModSettingsManager.TokenSeriesMode,
             EnableMechTideMode = ReAstralPartyModSettingsManager.EnableMechTideMode,
+            PinnedTokenSeriesIds = GameplaySelectionRules.NormalizeSeries(ReAstralPartyModSettingsManager.PinnedTokenSeriesIds),
+            PinnedDistortionComponentId = GameplaySelectionRules.NormalizeComponent(ReAstralPartyModSettingsManager.PinnedDistortionComponentId),
             EnablePureAngelMode = ReAstralPartyModSettingsManager.EnablePureAngelMode,
             BannedRelicIdsSerialized =
             [
@@ -304,8 +312,15 @@ internal static class ReAstralPartyRunSettingsSync
         if (!LobbyGameplaySettingsSync.TryGetSnapshot(out var lobbySnapshot))
             return false;
 
+        snapshot = CreateFromLobbySnapshot(lobbySnapshot);
+        return true;
+    }
+
+    /// <summary>复制同一份房主配置到开局暂存和本局快照，避免两条链漏传字段。</summary>
+    internal static ReAstralPartyRunSettingsSnapshot CreateFromLobbySnapshot(LobbyGameplaySettingsSnapshot lobbySnapshot)
+    {
         var settings = ReAstralPartyModSettingsManager.ReadLocalSettings();
-        snapshot = new ReAstralPartyRunSettingsSnapshot
+        return new ReAstralPartyRunSettingsSnapshot
         {
             CurrentContentMode = lobbySnapshot.CurrentContentMode,
             EnableExtremeMode = lobbySnapshot.EnableExtremeMode,
@@ -323,16 +338,15 @@ internal static class ReAstralPartyRunSettingsSync
             StartingPersonMode = lobbySnapshot.StartingPersonMode,
             TokenSeriesMode = lobbySnapshot.TokenSeriesMode,
             EnableMechTideMode = lobbySnapshot.EnableMechTideMode,
+            PinnedTokenSeriesIds = GameplaySelectionRules.NormalizeSeries(lobbySnapshot.PinnedTokenSeriesIds),
+            PinnedDistortionComponentId = GameplaySelectionRules.NormalizeComponent(lobbySnapshot.PinnedDistortionComponentId),
             EnablePureAngelMode = settings.EnablePureAngelMode,
             BannedRelicIdsSerialized =
             [
                 .. ReAstralPartyModSettingsManager.SanitizeSerializedBannedRelicIds(
-                    settings.BannedRelicIds.Count > 0
-                        ? settings.BannedRelicIds
-                        : settings.BannedPersonaRelicIds)
+                    lobbySnapshot.BannedRelicIdsSerialized)
             ]
         };
-        return true;
     }
 
     private static void LogSnapshotEstablished(RunState runState, string source)

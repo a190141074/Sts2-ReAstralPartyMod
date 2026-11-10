@@ -12,6 +12,7 @@ public static class TokenRelicRegistry
 {
     private static readonly Type[] TokenRelicTypes =
     [
+        typeof(TokenMapEventsAutumnwoodMirage),
         typeof(TokenColorfulBoxingGloveReal),
         typeof(TokenBlueAtm),
         typeof(TokenBlueBankCardGeneral),
@@ -122,6 +123,7 @@ public static class TokenRelicRegistry
 
     private static readonly HashSet<ModelId> ExcludedFromRandomTokenPools =
     [
+        ModelDb.GetId<TokenMapEventsAutumnwoodMirage>(),
         ModelDb.GetId<TokenEternalStarlight>(),
         ModelDb.GetId<TokenGoldInitialPoint>()
     ];

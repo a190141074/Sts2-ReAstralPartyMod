@@ -117,6 +117,8 @@ public sealed class ReAstralPartyModSettings
         public TokenSeriesMode TokenSeriesMode { get; set; } = TokenSeriesMode.RandomTwo;
 
         public bool EnableMechTideMode { get; set; }
+        public List<string> PinnedTokenSeriesIds { get; set; } = [];
+        public string PinnedDistortionComponentId { get; set; } = string.Empty;
 
         public AstralModeScopedGameplaySettings Clone()
         {
@@ -135,7 +137,9 @@ public sealed class ReAstralPartyModSettings
                 EnableAllVariantPersons = EnableAllVariantPersons,
                 StartingPersonMode = StartingPersonMode,
                 TokenSeriesMode = TokenSeriesMode,
-                EnableMechTideMode = EnableMechTideMode
+                EnableMechTideMode = EnableMechTideMode,
+                PinnedTokenSeriesIds = GameplaySelectionRules.NormalizeSeries(PinnedTokenSeriesIds),
+                PinnedDistortionComponentId = GameplaySelectionRules.NormalizeComponent(PinnedDistortionComponentId)
             };
         }
     }
@@ -290,10 +294,14 @@ public sealed class ReAstralPartyModSettings
 
     public TokenSeriesMode TokenSeriesMode { get; set; } = TokenSeriesMode.RandomTwo;
     public bool EnableMechTideMode { get; set; }
+    public List<string> PinnedTokenSeriesIds { get; set; } = [];
+    public string PinnedDistortionComponentId { get; set; } = string.Empty;
 
     public bool EnablePureAngelMode { get; set; } = true;
 
     public LobbyPanelStateModel LobbyPanelState { get; set; } = new();
+
+    public LobbyCardEntryState LobbyCardEntry { get; set; } = new();
 }
 
 public static partial class ReAstralPartyModSettingsManager
@@ -855,6 +863,7 @@ public static partial class ReAstralPartyModSettingsManager
         MainFile.Logger.Info($"{MainFile.ModId} registering settings pages.");
         RegisterSettingsPage();
         MainFile.Logger.Info($"{MainFile.ModId} settings pages registered.");
+        RegisterGameplaySelectionStaging();
         _registered = true;
         MainFile.Logger.Info($"{MainFile.ModId} mod settings registered.");
     }
@@ -1478,6 +1487,18 @@ public static partial class ReAstralPartyModSettingsManager
                     T("RE_ASTRAL_PARTY_MOD_SETTINGS.token_series_mode.description",
                         "Choose whether runs use two random expansions, all expansions, or no expansion series at all."),
                     ModSettingsChoicePresentation.Dropdown)
+                .AddButton("pinned_token_series",
+                    T("RE_ASTRAL_PARTY_MOD_SETTINGS.pinned_token_series.label", "Pinned expansions"),
+                    T("RE_ASTRAL_PARTY_MOD_SETTINGS.banned_personas.button", "Manage"),
+                    host => OpenDefaultSelection(false, host),
+                    description: T("RE_ASTRAL_PARTY_MOD_SETTINGS.pinned_token_series.description", "Pin up to two expansions."))
+                .AddButton("pinned_distortion_component",
+                    T("RE_ASTRAL_PARTY_MOD_SETTINGS.pinned_distortion_component.label", "Pinned distortion"),
+                    T("RE_ASTRAL_PARTY_MOD_SETTINGS.banned_personas.button", "Manage"),
+                    host => OpenDefaultSelection(true, host),
+                    description: T("RE_ASTRAL_PARTY_MOD_SETTINGS.pinned_distortion_component.description", "Pin one of the five components."))
+                .WithEntryEnabledWhen("pinned_token_series", () => GameplaySelectionRules.CanPinSeries(TokenSeriesMode, EnableMechTideMode))
+                .WithEntryEnabledWhen("pinned_distortion_component", () => GameplaySelectionRules.CanPinComponent(TokenSeriesMode, EnableMechTideMode, PinnedTokenSeriesIds))
                 .AddToggle(
                     "enable_mech_tide_mode",
                     T("RE_ASTRAL_PARTY_MOD_SETTINGS.enable_mech_tide_mode.label", "Enable Mech Tide Mode"),
@@ -2330,7 +2351,9 @@ public static partial class ReAstralPartyModSettingsManager
             EnableAllVariantPersons = settings.EnableAllVariantPersons,
             StartingPersonMode = ResolveStartingPersonaMode(settings),
             TokenSeriesMode = ResolveTokenSeriesModeCore(settings),
-            EnableMechTideMode = settings.EnableMechTideMode
+            EnableMechTideMode = settings.EnableMechTideMode,
+            PinnedTokenSeriesIds = GameplaySelectionRules.NormalizeSeries(settings.PinnedTokenSeriesIds),
+            PinnedDistortionComponentId = GameplaySelectionRules.NormalizeComponent(settings.PinnedDistortionComponentId)
         };
     }
 
@@ -2393,6 +2416,8 @@ public static partial class ReAstralPartyModSettingsManager
         settings.StartingPersonMode = modpack.StartingPersonMode;
         settings.TokenSeriesMode = modpack.TokenSeriesMode;
         settings.EnableMechTideMode = modpack.EnableMechTideMode;
+        settings.PinnedTokenSeriesIds = GameplaySelectionRules.NormalizeSeries(modpack.PinnedTokenSeriesIds);
+        settings.PinnedDistortionComponentId = GameplaySelectionRules.NormalizeComponent(modpack.PinnedDistortionComponentId);
     }
 
     private static bool NormalizeCurrentModeScopedSettings(ReAstralPartyModSettings settings)
@@ -2505,6 +2530,8 @@ public static partial class ReAstralPartyModSettingsManager
 
         public TokenSeriesMode TokenSeriesMode { get; init; } = TokenSeriesMode.RandomTwo;
         public bool EnableMechTideMode { get; init; }
+        public List<string> PinnedTokenSeriesIds { get; init; } = [];
+        public string PinnedDistortionComponentId { get; init; } = string.Empty;
 
         public bool EnablePureAngelMode { get; init; } = true;
 
@@ -2559,6 +2586,8 @@ public static partial class ReAstralPartyModSettingsManager
                 EnableNeowDiagnosticsNotifications = settings.EnableNeowDiagnosticsNotifications,
                 TokenSeriesMode = scoped.TokenSeriesMode,
                 EnableMechTideMode = scoped.EnableMechTideMode,
+                PinnedTokenSeriesIds = GameplaySelectionRules.NormalizeSeries(scoped.PinnedTokenSeriesIds),
+                PinnedDistortionComponentId = GameplaySelectionRules.NormalizeComponent(scoped.PinnedDistortionComponentId),
                 EnablePureAngelMode = settings.EnablePureAngelMode,
                 LobbyPanelState = new LobbyPanelStateSnapshot
                 {

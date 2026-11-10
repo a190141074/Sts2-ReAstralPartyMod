@@ -24,7 +24,9 @@ public enum AstralGameplaySettingKey
     JewelryRelics = 13,
     NeowExtraOption = 14,
     NeowExtraOptionSelectionMode = 15,
-    CollectorsCards = 18
+    CollectorsCards = 18,
+    PinnedTokenSeries = 19,
+    PinnedDistortionComponent = 20
 }
 
 public enum AstralModeAvailability
@@ -63,6 +65,12 @@ public static class AstralContentModeRegistry
 
     private static readonly AstralGameplaySettingDefinition[] SettingDefinitions =
     [
+        new(AstralGameplaySettingKey.PinnedTokenSeries, "pinned_token_series",
+            "RE_ASTRAL_PARTY_MOD_SETTINGS.pinned_token_series.label", "RE_ASTRAL_PARTY_MOD_SETTINGS.pinned_token_series.description",
+            AstralModeAvailability.Editable, AstralModeAvailability.Editable),
+        new(AstralGameplaySettingKey.PinnedDistortionComponent, "pinned_distortion_component",
+            "RE_ASTRAL_PARTY_MOD_SETTINGS.pinned_distortion_component.label", "RE_ASTRAL_PARTY_MOD_SETTINGS.pinned_distortion_component.description",
+            AstralModeAvailability.Editable, AstralModeAvailability.Editable),
         new(
             AstralGameplaySettingKey.StartingInitialPoint,
             "enable_starting_initial_point",

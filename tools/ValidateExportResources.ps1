@@ -20,6 +20,7 @@ $requiredResources = @(
     'ReAstralPartyMod/images/relic/token_colorful_boxing_glove_real.png',
     'ReAstralPartyMod/images/ui/relic_real_colorful.png',
     'ReAstralPartyMod/images/ui/global_switching_settings.png',
+    'ReAstralPartyMod/images/ui/ui_setting.png',
     'ReAstralPartyMod/images/ui/person_choose.png',
     'ReAstralPartyMod/images/background/starting_person_pelic_selection_screen.png',
     'ReAstralPartyMod/images/enchantments/mini_lulu_enchantment.png',
@@ -27,7 +28,11 @@ $requiredResources = @(
     'ReAstralPartyMod/images/enchantments/essence_eye_of_sun_enchantment.png',
     'ReAstralPartyMod/images/enchantments/essence_paranoid_enchantment.png',
     'ReAstralPartyMod/images/enchantments/essence_sacred_faith_enchantment.png',
-    'ReAstralPartyMod/images/enchantments/tetra_warforge_enchantment.png'
+    'ReAstralPartyMod/images/enchantments/tetra_warforge_enchantment.png',
+    'ReAstralPartyMod/images/relic/person_midnight_flash.png',
+    'ReAstralPartyMod/images/card_portraits/skill_unstoppable.png',
+    'ReAstralPartyMod/images/card_portraits/skill_mud_truck_crash.png',
+    'ReAstralPartyMod/images/powers/ready_to_strike_power.png'
 )
 
 if (-not (Test-Path -LiteralPath $PckPath -PathType Leaf)) {

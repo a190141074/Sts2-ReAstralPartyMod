@@ -42,6 +42,7 @@ public class MainFile
         RitsuLibFramework.EnsureGodotScriptsRegistered(assembly, Logger);
         ReAstralPartyModSettingsManager.Register();
         TokenSeriesAvailabilityHelper.Register();
+        ReAstralPartyCardCode.TokenSeries.AutumnwoodMirageState.Register();
         FinalArenaSeriesHelper.Register();
         IrrefusableCardHelper.Register();
         TerraprismaHelper.Register();

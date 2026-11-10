@@ -26,5 +26,8 @@
   "node_platform.node.RestSite": "休息处",
   "node_platform.node.Treasure": "宝箱",
   "node_platform.extra_rest_heal": "额外获得[blue]6[/blue]点[gold]生命上限[/gold]。",
-  "node_platform.pending_timeout": "尚未收到建造结果，请检查地图与筹码数量。"
+  "node_platform.pending_timeout": "尚未收到建造结果，请检查地图与筹码数量。",
+  "autumnwood_mirage.quest": "任务1：全队累计击倒3名精英单位",
+  "autumnwood_mirage.completed": "已完成",
+  "autumnwood_mirage.progress": "进度：[blue]{Progress}/3[/blue]\n奖励：战斗结束后获得[blue]1[/blue]枚[gold]随机建筑筹码[/gold]"
 }

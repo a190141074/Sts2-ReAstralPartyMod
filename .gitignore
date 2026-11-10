@@ -29,6 +29,9 @@ _mod_output/
 __pycache__/
 *.py[cod]
 
+# 本机任务清单、交付说明和验证记录默认不提交。
+/doc/tasks/
+
 # Godot 生成缓存
 .godot/imported/
 .godot/mono/temp/

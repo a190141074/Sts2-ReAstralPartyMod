@@ -31,7 +31,7 @@
 | 美咲 | Misaki | 太刀使 | Katana Master |
 | 娜蒂斯 | Nardis | 绿洲女王 | Oasis Queen |
 | 茉莉 | Jasmine | 家政机器人 | Robot Maid |
-| 星魅琉华 | Luka | 午夜闪光 | Midnight Flash |
+| 星魅琉华 | Luka | 摩托 | Midnight Flash |
 | 南希露 | Nancy Lu | 网络魅影 | Cyber Phantom |
 | 梅加斯 | Megas | 机械超人 | Mech Hero |
 | 姬梦朝 | Zhao | 风水师 | Fengshui Master |

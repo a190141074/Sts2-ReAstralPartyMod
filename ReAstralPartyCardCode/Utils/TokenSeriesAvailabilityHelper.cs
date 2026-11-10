@@ -26,10 +26,11 @@ public static class TokenSeriesAvailabilityHelper
         MagicAcademy,
         DragonPalace,
         GhostAlley,
-        FinalArena
+        FinalArena,
+        AutumnwoodMirage
     }
 
-    private static readonly TokenSeries[] AllSeries =
+    private static readonly TokenSeries[] LegacySeries =
     [
         TokenSeries.Dreamship,
         TokenSeries.SpiritFestival,
@@ -39,6 +40,8 @@ public static class TokenSeriesAvailabilityHelper
         TokenSeries.GhostAlley
     ];
 
+    private static readonly TokenSeries[] AllSeries = [.. LegacySeries, TokenSeries.AutumnwoodMirage];
+
     private static readonly Dictionary<TokenSeries, string> SeriesKeywordStemBySeries = new()
     {
         [TokenSeries.Dreamship] = "ASTRAL_DREAMSHIP_SERIES",
@@ -47,7 +50,8 @@ public static class TokenSeriesAvailabilityHelper
         [TokenSeries.MagicAcademy] = "ASTRAL_MAGIC_ACADEMY_SERIES",
         [TokenSeries.DragonPalace] = "ASTRAL_DRAGON_PALACE_SERIES",
         [TokenSeries.GhostAlley] = "ASTRAL_GHOST_ALLEY_SET",
-        [TokenSeries.FinalArena] = "ASTRAL_FINAL_ARENA_SERIES"
+        [TokenSeries.FinalArena] = "ASTRAL_FINAL_ARENA_SERIES",
+        [TokenSeries.AutumnwoodMirage] = "ASTRAL_AUTUMNWOOD_MIRAGE_SERIES"
     };
 
     // Run-data registration happens during the mod initializer, before the game invokes the
@@ -56,6 +60,7 @@ public static class TokenSeriesAvailabilityHelper
     private static readonly Lazy<IReadOnlyDictionary<TokenSeries, IReadOnlyList<ModelId>>> RelicIdsBySeriesCache =
         new(() => new Dictionary<TokenSeries, IReadOnlyList<ModelId>>
         {
+            [TokenSeries.AutumnwoodMirage] = [ModelDb.GetId<TokenMapEventsAutumnwoodMirage>()],
             [TokenSeries.Dreamship] =
             [
                 ModelDb.GetId<TokenBlueGiantAnchor>(),
@@ -117,6 +122,7 @@ public static class TokenSeriesAvailabilityHelper
     private static readonly Lazy<IReadOnlyDictionary<ModelId, string>> FallbackRelicTitlesCache =
         new(() => new Dictionary<ModelId, string>
         {
+            [ModelDb.GetId<TokenMapEventsAutumnwoodMirage>()] = "【秋游书】",
             [ModelDb.GetId<TokenBlueGiantAnchor>()] = "【大铁锚】",
             [ModelDb.GetId<TokenExclusiveDreamshipModel>()] = "【梦想号模型】",
             [ModelDb.GetId<TokenExclusiveTrident>()] = "【三叉戟】",
@@ -148,6 +154,11 @@ public static class TokenSeriesAvailabilityHelper
     private static readonly Dictionary<string, TokenSeries> SeriesAliases =
         new(StringComparer.OrdinalIgnoreCase)
         {
+            ["autumnwood_mirage"] = TokenSeries.AutumnwoodMirage,
+            ["autumnwoodmirage"] = TokenSeries.AutumnwoodMirage,
+            ["森秋幻境"] = TokenSeries.AutumnwoodMirage,
+            ["森林幻境"] = TokenSeries.AutumnwoodMirage,
+            ["series_autumnwood_mirage"] = TokenSeries.AutumnwoodMirage,
             ["dreamship"] = TokenSeries.Dreamship,
             ["dream_ship"] = TokenSeries.Dreamship,
             ["梦想号"] = TokenSeries.Dreamship,
@@ -196,6 +207,7 @@ public static class TokenSeriesAvailabilityHelper
                     });
         }
 
+        TokenSeriesSelectionState.Register();
         _registered = true;
     }
 
@@ -214,12 +226,17 @@ public static class TokenSeriesAvailabilityHelper
         if (TryGetManualOverrideState(runState, out state))
             return true;
 
+        if (TokenSeriesSelectionState.TryGet(runState, out state))
+            return true;
+
+        var candidates = TokenSeriesSelectionState.UsesCurrentPool(runState) ? AllSeries : LegacySeries;
+
         var tokenSeriesMode = ReAstralPartyModSettingsManager.GetTokenSeriesMode(runState);
 
         switch (tokenSeriesMode)
         {
             case TokenSeriesMode.All:
-                state = new TokenSeriesAvailabilityState(AllSeries).Normalize();
+                state = new TokenSeriesAvailabilityState(candidates).Normalize();
                 return true;
             case TokenSeriesMode.Disabled:
                 state = new TokenSeriesAvailabilityState([]);
@@ -230,16 +247,24 @@ public static class TokenSeriesAvailabilityHelper
         if (string.IsNullOrWhiteSpace(seed))
             return false;
 
+        var pinned = ReAstralPartyModSettingsManager.GetPinnedTokenSeriesIds(runState);
+        if (pinned.Count > 0)
+        {
+            // 指定名额允许决赛与普通拓展组合，不沿用控制台覆盖中排除决赛的规范化。
+            state = new TokenSeriesAvailabilityState(GameplaySelectionRules.CompletePinnedSeries(pinned, candidates, seed)).Normalize();
+            return true;
+        }
+
         var rolls = DeterministicSelectionHelper.PickDistinctIndices(
             2,
-            AllSeries.Length,
+            candidates.Length,
             MainFile.ModId,
             RunSelectionKey,
             seed);
         if (rolls.Count < 2)
             return false;
 
-        var rolledSeries = new[] { AllSeries[rolls[0]], AllSeries[rolls[1]] };
+        var rolledSeries = new[] { candidates[rolls[0]], candidates[rolls[1]] };
         state = NormalizeSeries(rolledSeries);
         return true;
     }
@@ -301,7 +326,8 @@ public static class TokenSeriesAvailabilityHelper
             "water_town",
             "magic_academy",
             "dragon_palace",
-            "ghost_alley"
+            "ghost_alley",
+            "autumnwood_mirage"
         ];
     }
 
@@ -358,8 +384,6 @@ public static class TokenSeriesAvailabilityHelper
             return true;
         if (!TryGetSeriesForRelic(relic, out var series))
             return false;
-        if (series == TokenSeries.FinalArena)
-            return runState != null && ReAstralPartyModSettingsManager.GetEnableMechTideMode(runState);
         if (!TryGetState(runState, out var state))
             return false;
 
@@ -443,7 +467,7 @@ public static class TokenSeriesAvailabilityHelper
         return normalized;
     }
 
-    private static string ResolveSeriesTitle(TokenSeries series)
+    internal static string ResolveSeriesTitle(TokenSeries series)
     {
         var key = $"{GetQualifiedKeywordId(series)}.title";
         var loc = LocString.GetIfExists("card_keywords", key) ?? new LocString("card_keywords", key);
@@ -460,6 +484,7 @@ public static class TokenSeriesAvailabilityHelper
             TokenSeries.DragonPalace => "【系列·龙宫游乐园】",
             TokenSeries.GhostAlley => "【系列·幽魂暗巷】",
             TokenSeries.FinalArena => "【系列·决赛大赛场】",
+            TokenSeries.AutumnwoodMirage => "【系列·森林幻境】",
             _ => series.ToString()
         };
     }

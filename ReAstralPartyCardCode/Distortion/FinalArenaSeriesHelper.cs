@@ -52,35 +52,6 @@ public static class FinalArenaSeriesHelper
     private const string DistortionComponentsKey = "final_arena_distortion_components";
     private const string HoverTipRoot = "RE_ASTRAL_PARTY_MOD_DISTORTION_COMPONENT";
 
-    private static readonly FinalArenaDistortionComponent[] RequiredAttentionComponents =
-    [
-        FinalArenaDistortionComponent.RefereeAttentionOne,
-        FinalArenaDistortionComponent.RefereeAttentionTwo
-    ];
-
-    private static readonly FinalArenaDistortionComponent[] OptionalComponents =
-    [
-        FinalArenaDistortionComponent.ThreeThousandAstrolabe,
-        FinalArenaDistortionComponent.ChaosFlood,
-        FinalArenaDistortionComponent.PirateKingsOrder,
-        FinalArenaDistortionComponent.Thundercloud,
-        FinalArenaDistortionComponent.Rainstorm,
-        FinalArenaDistortionComponent.Seasickness,
-        FinalArenaDistortionComponent.EnergyDisorder,
-        FinalArenaDistortionComponent.CopyCard,
-        FinalArenaDistortionComponent.WideAreaMark,
-        FinalArenaDistortionComponent.Robbery,
-        FinalArenaDistortionComponent.Gale,
-        FinalArenaDistortionComponent.Dexterity,
-        FinalArenaDistortionComponent.Overload,
-        FinalArenaDistortionComponent.Arbitrage,
-        FinalArenaDistortionComponent.PreciseSelection,
-        FinalArenaDistortionComponent.FlashOfInsight,
-        FinalArenaDistortionComponent.MysteriousTreasure,
-        FinalArenaDistortionComponent.UnexpectedWealth,
-        FinalArenaDistortionComponent.Baton
-    ];
-
     private static RunSavedData<FinalArenaSeriesRunData> _runData = null!;
     private static bool _registered;
     private static readonly ConditionalWeakTable<RunState, SemaphoreSlim> HumanAiDuelSyncGates = new();
@@ -466,35 +437,8 @@ public static class FinalArenaSeriesHelper
         _runData.Set(runState, runData);
     }
 
-    internal static int GetDifficulty(FinalArenaDistortionComponent component)
-    {
-        return component switch
-        {
-            FinalArenaDistortionComponent.HumanAiDuel => 0,
-            FinalArenaDistortionComponent.RefereeAttentionOne => -1,
-            FinalArenaDistortionComponent.RefereeAttentionTwo => -2,
-            FinalArenaDistortionComponent.ThreeThousandAstrolabe => -3,
-            FinalArenaDistortionComponent.ChaosFlood => 3,
-            FinalArenaDistortionComponent.PirateKingsOrder => -2,
-            FinalArenaDistortionComponent.Thundercloud => -2,
-            FinalArenaDistortionComponent.Rainstorm => -1,
-            FinalArenaDistortionComponent.Seasickness => -1,
-            FinalArenaDistortionComponent.EnergyDisorder => 0,
-            FinalArenaDistortionComponent.CopyCard => 0,
-            FinalArenaDistortionComponent.WideAreaMark => 0,
-            FinalArenaDistortionComponent.Robbery => 1,
-            FinalArenaDistortionComponent.Gale => 1,
-            FinalArenaDistortionComponent.Dexterity => 1,
-            FinalArenaDistortionComponent.Overload => 0,
-            FinalArenaDistortionComponent.Arbitrage => 1,
-            FinalArenaDistortionComponent.PreciseSelection => 1,
-            FinalArenaDistortionComponent.FlashOfInsight => 2,
-            FinalArenaDistortionComponent.MysteriousTreasure => 2,
-            FinalArenaDistortionComponent.UnexpectedWealth => 2,
-            FinalArenaDistortionComponent.Baton => 2,
-            _ => 0
-        };
-    }
+    internal static int GetDifficulty(FinalArenaDistortionComponent component) =>
+        FinalArenaComponentSelection.GetDifficulty(component);
 
     private static async Task ApplyOneTimeComponents(
         RunState runState,
@@ -836,66 +780,9 @@ public static class FinalArenaSeriesHelper
                state.OpenSeries.Contains(TokenSeriesAvailabilityHelper.TokenSeries.FinalArena);
     }
 
-    private static IReadOnlyList<FinalArenaDistortionComponent> GenerateComponents(
-        RunState runState,
-        string? seedSuffix = null)
-    {
-        var seed = string.IsNullOrWhiteSpace(seedSuffix)
-            ? runState.Rng.StringSeed
-            : $"{runState.Rng.StringSeed}:{seedSuffix}";
-        var attentionIndex = DeterministicMultiplayerChoiceHelper.RollDeterministically(
-            0,
-            RequiredAttentionComponents.Length,
-            MainFile.ModId,
-            DistortionComponentsKey,
-            seed,
-            "attention");
-        var attention = RequiredAttentionComponents[attentionIndex];
-
-        var validCombinations = BuildValidOptionalCombinations(attention)
-            .OrderBy(combo => DeterministicMultiplayerChoiceHelper.RollDeterministically(
-                0,
-                int.MaxValue,
-                MainFile.ModId,
-                DistortionComponentsKey,
-                seed,
-                "optional",
-                string.Join(",", combo.Select(static item => item.ToString()))))
-            .ThenBy(combo => string.Join(",", combo.Select(static item => item.ToString())), StringComparer.Ordinal)
-            .ToList();
-
-        if (validCombinations.Count == 0)
-            throw new InvalidOperationException("No valid Final Arena distortion component combination exists.");
-
-        return new[]
-            {
-                FinalArenaDistortionComponent.HumanAiDuel,
-                attention
-            }
-            .Concat(validCombinations[0])
-            .ToArray();
-    }
-
-    private static IEnumerable<IReadOnlyList<FinalArenaDistortionComponent>> BuildValidOptionalCombinations(
-        FinalArenaDistortionComponent attention)
-    {
-        for (var i = 0; i < OptionalComponents.Length - 2; i++)
-        for (var j = i + 1; j < OptionalComponents.Length - 1; j++)
-        for (var k = j + 1; k < OptionalComponents.Length; k++)
-        {
-            var combo = new[]
-            {
-                OptionalComponents[i],
-                OptionalComponents[j],
-                OptionalComponents[k]
-            };
-            var totalDifficulty = GetDifficulty(FinalArenaDistortionComponent.HumanAiDuel)
-                                  + GetDifficulty(attention)
-                                  + combo.Sum(GetDifficulty);
-            if (totalDifficulty is 0 or -1)
-                yield return combo;
-        }
-    }
+    private static IReadOnlyList<FinalArenaDistortionComponent> GenerateComponents(RunState runState, string? seedSuffix = null) =>
+        FinalArenaComponentSelection.Generate(runState.Rng.StringSeed,
+            string.IsNullOrWhiteSpace(seedSuffix) ? ReAstralPartyModSettingsManager.GetPinnedDistortionComponentId(runState) : null, seedSuffix);
 
     private static FinalArenaSeriesRunData GetOrCreateRunData(RunState runState)
     {

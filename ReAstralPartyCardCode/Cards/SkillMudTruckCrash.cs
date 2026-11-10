@@ -2,13 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using ReAstralPartyMod.ReAstralPartyCardCode.Powers;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Commands.Builders;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
-using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.CardPools;
@@ -19,19 +17,12 @@ namespace ReAstralPartyMod.ReAstralPartyCardCode.cards;
 [RegisterCard(typeof(PersonSkillCardPool))]
 public class SkillMudTruckCrash : AstralPartyCardModel
 {
-    private const decimal FractureAmount = 1m;
-
     public override IEnumerable<CardKeyword> CanonicalKeywords =>
         [CardKeyword.Ethereal, CardKeyword.Exhaust];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new DamageVar(7m, ValueProp.Move)
-    ];
-
-    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-    [
-        HoverTipFactory.FromPower<FracturePower>()
     ];
 
     public SkillMudTruckCrash() : base(0, CardType.Attack, CardRarity.Rare, TargetType.AnyEnemy)
@@ -54,9 +45,6 @@ public class SkillMudTruckCrash : AstralPartyCardModel
         await attackCmd.Execute(choiceContext);
         var primaryHits = attackCmd.Results.SelectMany(static hit => hit).ToList();
 
-        if (cardPlay.Target.IsAlive)
-            await PowerCmd.Apply<FracturePower>(cardPlay.Target, FractureAmount, Owner.Creature, this, false);
-
         var primaryHit = primaryHits.FirstOrDefault();
         if (primaryHit == null)
             return;
@@ -78,8 +66,5 @@ public class SkillMudTruckCrash : AstralPartyCardModel
             ValueProp.Unpowered | ValueProp.Move,
             Owner.Creature,
             this);
-
-        foreach (var splashTarget in splashTargets.Where(enemy => enemy.IsAlive))
-            await PowerCmd.Apply<FracturePower>(splashTarget, FractureAmount, Owner.Creature, this, false);
     }
 }

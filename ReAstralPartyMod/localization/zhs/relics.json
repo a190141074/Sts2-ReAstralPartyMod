@@ -200,7 +200,7 @@
   "RE_ASTRAL_PARTY_MOD_RELIC_PERSON_POISONED_APPLE.description": "· 每[blue]3[/blue]回合开始时，将[blue]1[/blue]张[gold]隐匿行动[/gold]加入手中。\n· 将[gold]隐匿调查[/gold]系列事件加入可选卡池；\n· 你的攻击牌对拥有[gold]标记[/gold]的敌人造成伤害时，伤害+[blue]3[/blue]。",
   "RE_ASTRAL_PARTY_MOD_RELIC_PERSON_POISONED_APPLE.flavor": "苹果有毒，线索也一样。",
   "RE_ASTRAL_PARTY_MOD_RELIC_PERSON_MIDNIGHT_FLASH.title": "【人格：摩托】",
-  "RE_ASTRAL_PARTY_MOD_RELIC_PERSON_MIDNIGHT_FLASH.description": "· 每[blue]3[/blue]回合开始时，将[blue]1[/blue]张[gold]无可阻挡[/gold]加入手中。\n· 当你在[gold]蓄势待发[/gold]状态下击杀敌人时，此人格遗物冷却-[blue]2[/blue]。",
+  "RE_ASTRAL_PARTY_MOD_RELIC_PERSON_MIDNIGHT_FLASH.description": "· 每[blue]3[/blue]回合开始时，将[blue]1[/blue]张[gold]无可阻挡[/gold]加入手中。\n· 战斗开始时，将[blue]1[/blue]张[gold]蓄势待发[/gold]加入你的抽牌堆。\n· 打出[gold]无可阻挡[/gold]时，你可以弃置[blue]1[/blue]张攻击牌，获得[blue]X[/blue]点临时[gold]力量[/gold]，最多[blue]5[/blue]点。X等于这张牌的耗能。",
   "RE_ASTRAL_PARTY_MOD_RELIC_PERSON_MIDNIGHT_FLASH.flavor": "一瞬的闪光，换来整回合的压制。",
   "RE_ASTRAL_PARTY_MOD_RELIC_PERSON_DOROTHY_HAZE.title": "【人格：多萝西】",
   "RE_ASTRAL_PARTY_MOD_RELIC_PERSON_DOROTHY_HAZE.description": "· 每[blue]2[/blue]回合开始时，将[blue]1[/blue]张[gold]真正的我[/gold]加入手中。\n· 回复生命时，获得[blue]1[/blue]层[gold]温暖[/gold]，每层提供[blue]1[/blue]点临时[green]敏捷[/green]，最多[blue]5[/blue]层。\n· 每回合开始时，若[gold]经过[/gold]当前玩家，双方回复[blue]1[/blue]点生命，并夺取目标[blue]1[/blue]星币。",
@@ -789,5 +789,7 @@
   "RE_ASTRAL_PARTY_MOD_RELIC_TOKEN_BUILD_FRAGRANT_PEACHT.flavor": "",
   "RE_ASTRAL_PARTY_MOD_RELIC_TOKEN_BUILD_SWIFTSHROOM.title": "建筑·疾行菇",
   "RE_ASTRAL_PARTY_MOD_RELIC_TOKEN_BUILD_SWIFTSHROOM.description": "指定一个节点添加地块：[gold]疾行菇[/gold]。",
-  "RE_ASTRAL_PARTY_MOD_RELIC_TOKEN_BUILD_SWIFTSHROOM.flavor": ""
+  "RE_ASTRAL_PARTY_MOD_RELIC_TOKEN_BUILD_SWIFTSHROOM.flavor": "",
+  "RE_ASTRAL_PARTY_MOD_RELIC_TOKEN_MAP_EVENTS_AUTUMNWOOD_MIRAGE.title": "【秋游书】",
+  "RE_ASTRAL_PARTY_MOD_RELIC_TOKEN_MAP_EVENTS_AUTUMNWOOD_MIRAGE.description": "任务型筹码，完成团队任务领取奖励。"
 }

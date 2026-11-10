@@ -86,9 +86,9 @@ public partial class NodePlatformVisual : Control
         var iconSize = new Vector2(icon.Size.X * transform.X.Length(), icon.Size.Y * transform.Y.Length());
         var size = iconSize * 0.5f;
         _image.Size = size;
-        // 以节点左边缘为基准，缩小后仍保持半露出与完全展开的位置关系。
+        // 保留原展开距离，并按地块自身宽度向右平移 30%。
         var shift = iconSize.X * 0.5f + size.X * (_offset - 0.5f);
-        _image.Position = center - size * 0.5f - new Vector2(shift, 0);
+        _image.Position = center - size * 0.5f - new Vector2(shift, 0) + new Vector2(size.X * 0.3f, 0);
         var mouse = GetGlobalMousePosition();
         var hovered = !BuildingTokenMapController.CapturesMapInput
             && (icon.GetGlobalRect().HasPoint(mouse) || _image.GetGlobalRect().HasPoint(mouse));

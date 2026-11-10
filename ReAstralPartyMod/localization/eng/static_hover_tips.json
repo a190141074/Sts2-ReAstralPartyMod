@@ -26,5 +26,8 @@
   "node_platform.node.RestSite": "Rest Site",
   "node_platform.node.Treasure": "Treasure",
   "node_platform.extra_rest_heal": "Gain an additional [blue]6[/blue] [gold]Max HP[/gold].",
-  "node_platform.pending_timeout": "Construction result has not arrived. Check the map and token count."
+  "node_platform.pending_timeout": "Construction result has not arrived. Check the map and token count.",
+  "autumnwood_mirage.quest": "Quest 1: Defeat 3 elite units as a team",
+  "autumnwood_mirage.completed": "Completed",
+  "autumnwood_mirage.progress": "Progress: [blue]{Progress}/3[/blue]\nReward: Gain [blue]1[/blue] [gold]random Building Token[/gold] after combat."
 }

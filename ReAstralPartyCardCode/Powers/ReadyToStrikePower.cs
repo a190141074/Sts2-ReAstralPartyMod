@@ -1,234 +1,97 @@
 using System.Collections.Generic;
-using System;
-using System.Reflection;
+using System.Linq;
 using System.Threading.Tasks;
 using ReAstralPartyMod.ReAstralPartyCardCode.Utils;
 using ReAstralPartyMod.ReAstralPartyCardCode.cards;
+using ReAstralPartyMod.ReAstralPartyCardCode.Relics;
 using MegaCrit.Sts2.Core.Commands;
-using MegaCrit.Sts2.Core.Commands.Builders;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Cards;
-using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Powers;
-using MegaCrit.Sts2.Core.Localization.DynamicVars;
-using MegaCrit.Sts2.Core.ValueProps;
 
 namespace ReAstralPartyMod.ReAstralPartyCardCode.Powers;
 
+/// <summary>无可阻挡的本回合抽牌判定与进入结算，保留既有能力 ID 以兼容内容引用。</summary>
 public class ReadyToStrikePower : AstralPartyPowerModel
 {
-    private static readonly FieldInfo? DamagePropsField =
-        typeof(AttackCommand).GetField("<DamageProps>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic);
-
-    private const decimal InitialTemporaryStrengthAmount = 2m;
-    private const decimal DrawnAttackTemporaryStrengthAmount = 1m;
-    private const decimal DrawnOtherCardTypeVigorAmount = 1m;
-
-    private sealed class Data
-    {
-        public bool IsResolvingDraw;
-        public int ManualDrawResolutionDepth;
-        public decimal DrawnAttackTemporaryStrength;
-        public decimal AppliedStrengthBonus;
-    }
+    private const int DrawAmount = 12;
 
     public override PowerType Type => PowerType.Buff;
-
     public override PowerStackType StackType => PowerStackType.None;
-
-    protected override IEnumerable<DynamicVar> CanonicalVars =>
-    [
-        new IntVar("TemporaryStrength", 0m),
-        new IntVar("Vigor", 0m)
-    ];
-
-    protected override object InitInternalData()
-    {
-        return new Data();
-    }
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
     [
         HoverTipFactory.FromPower<StrengthPower>(),
-        HoverTipFactory.FromPower<VigorPower>(),
-        HoverTipFactory.FromCard<SkillMudTruckCrash>(),
-        HoverTipFactory.FromPower<FracturePower>()
+        HoverTipFactory.FromCard<SkillMudTruckCrash>()
     ];
 
-    public override async Task AfterApplied(Creature? applier, CardModel? cardSource)
+    /// <summary>每次进入时按当前初始点星级获得临时力量，弃置攻击牌并抽十二张，最后检查总力量奖励。</summary>
+    internal async Task ResolveEntry(PlayerChoiceContext choiceContext, CardModel source)
     {
-        if (Owner == null)
+        var player = Owner?.Player;
+        if (player?.Creature?.CombatState == null)
             return;
 
-        await SyncTemporaryStrength(applier, cardSource);
-    }
+        var stars = player.GetRelic<TokenGoldInitialPoint>()?.AstralParty_TokenGoldInitialPointAscensionCount ?? 0;
+        if (stars > 0)
+            await AstralTemporaryStrengthPower.Apply(choiceContext, player.Creature, stars, this,
+                player.Creature, source);
 
-    public override async Task AfterPowerAmountChanged(PowerModel power, decimal amount, Creature? applier,
-        CardModel? cardSource)
-    {
-        if (Owner == null)
-            return;
+        // 弃牌命令会触发其他模型，先快照手牌，避免边遍历边修改牌堆。
+        var attacks = PileType.Hand.GetPile(player).Cards.Where(WarforgeEnchantmentHelper.CountsAsAttack).ToList();
+        if (attacks.Count > 0)
+            await CardCmd.Discard(choiceContext, attacks);
 
-        if (power == this)
+        // 逐张走原生抽牌回调，不手动重复判定；蓄势待发的早期回调可先完成减冷却与弃置。
+        await CardGainAttribution.RunWithSource(source, async () =>
         {
-            await SyncTemporaryStrength(applier, cardSource);
+            for (var i = 0; i < DrawAmount; i++)
+            {
+                var drawn = await CardPileCmd.Draw(choiceContext, 1m, player);
+                if (!drawn.Any())
+                    break;
+            }
+        });
+
+        if (!ShouldGrantBonusMudTruck(player.Creature.GetPowerAmount<StrengthPower>()))
             return;
-        }
 
-        if (power is VigorPower && power.Owner == Owner)
-            UpdateStatusDisplay(GetDesiredTemporaryStrength(), GetCurrentVigorAmount());
+        var mudTruck = MidnightFlashHelper.CreateMudTruckCard(player);
+        if (mudTruck != null)
+            await PersonMultiplayerEffectHelper.AddGeneratedCardToHandAndNotify(
+                mudTruck, true, CardPilePosition.Top, source);
     }
 
-    public override Task BeforeAttack(AttackCommand command)
+    internal static bool ShouldGrantBonusMudTruck(decimal strength)
     {
-        if (Owner?.Player == null)
-            return Task.CompletedTask;
-        if (command.Attacker != Owner)
-            return Task.CompletedTask;
-        if (command.TargetSide == Owner.Side)
-            return Task.CompletedTask;
-        if (command.ModelSource is not CardModel cardSource)
-            return Task.CompletedTask;
-        if (cardSource.Owner != Owner.Player || !WarforgeEnchantmentHelper.CountsAsAttack(cardSource))
-            return Task.CompletedTask;
-
-        DamagePropsField?.SetValue(command, command.DamageProps | ValueProp.Unblockable);
-        return Task.CompletedTask;
+        return strength > 0m && strength % 9m == 0m;
     }
 
+    /// <summary>本回合每次抽牌只处理仍在持有者手中的牌；已自动弃置的状态牌不再回到抽牌堆。</summary>
     public override async Task AfterCardDrawn(PlayerChoiceContext choiceContext, CardModel card, bool fromHandDraw)
     {
-        if (Owner?.Player == null)
-            return;
-        if (GetInternalData<Data>().IsResolvingDraw)
-            return;
-        if (GetInternalData<Data>().ManualDrawResolutionDepth > 0)
-            return;
-        if (card.Owner != Owner.Player)
-            return;
-        if (card.Pile?.Type != PileType.Hand)
+        if (Owner?.Player == null || card.Owner != Owner.Player || card.Pile?.Type != PileType.Hand)
             return;
 
-        await ResolveDrawnCard(choiceContext, card);
-    }
-
-    public IDisposable BeginManualDrawResolution()
-    {
-        GetInternalData<Data>().ManualDrawResolutionDepth++;
-        return new ManualDrawResolutionScope(this);
-    }
-
-    public async Task ResolveDrawnCard(PlayerChoiceContext choiceContext, CardModel card)
-    {
-        if (Owner?.Player == null)
-            return;
-        if (card.Owner != Owner.Player)
-            return;
-        if (card.Pile?.Type != PileType.Hand)
-            return;
-
-        var data = GetInternalData<Data>();
-        data.IsResolvingDraw = true;
-        try
+        Flash();
+        if (WarforgeEnchantmentHelper.CountsAsAttack(card))
         {
-            Flash();
-            if (WarforgeEnchantmentHelper.CountsAsAttack(card))
-            {
-                GetInternalData<Data>().DrawnAttackTemporaryStrength += DrawnAttackTemporaryStrengthAmount;
-                await SyncTemporaryStrength(Owner, card);
-                await CardCmd.Discard(choiceContext, card);
-                return;
-            }
-
-            if (!WarforgeEnchantmentHelper.CountsAsSkill(card))
-                await PowerCmd.Apply<VigorPower>(Owner, DrawnOtherCardTypeVigorAmount, Owner, card, false);
-
-            UpdateStatusDisplay(GetDesiredTemporaryStrength(), GetCurrentVigorAmount());
-            await CardPileCmd.Add(card, PileType.Draw, CardPilePosition.Bottom, this);
+            await AstralTemporaryStrengthPower.Apply(choiceContext, Owner, 1m, this, Owner, card);
+            await CardCmd.Discard(choiceContext, card);
+            return;
         }
-        finally
-        {
-            data.IsResolvingDraw = false;
-        }
+
+        await CardPileCmd.Add(card, PileType.Draw, CardPilePosition.Bottom, this);
     }
 
+    /// <summary>持有者所在回合结束时移除能力；临时力量由既有临时属性模板独立清理。</summary>
     public override async Task AfterTurnEnd(PlayerChoiceContext choiceContext, CombatSide side)
     {
-        if (Owner == null || side != Owner.Side)
-            return;
-
-        await PowerCmd.Remove(this);
-    }
-
-    public override async Task AfterRemoved(Creature? oldOwner)
-    {
-        var data = GetInternalData<Data>();
-        if (oldOwner != null && data.AppliedStrengthBonus != 0m)
-            await PowerCmd.Apply<StrengthPower>(oldOwner, -data.AppliedStrengthBonus, oldOwner, null, true);
-
-        data.AppliedStrengthBonus = 0m;
-        data.DrawnAttackTemporaryStrength = 0m;
-        UpdateStatusDisplay(0m, 0m);
-    }
-
-    private async Task SyncTemporaryStrength(Creature? applier, CardModel? cardSource)
-    {
-        if (Owner == null)
-            return;
-
-        var data = GetInternalData<Data>();
-        var desiredStrength = GetDesiredTemporaryStrength();
-        var delta = desiredStrength - data.AppliedStrengthBonus;
-        UpdateStatusDisplay(desiredStrength, GetCurrentVigorAmount());
-
-        if (delta == 0m)
-            return;
-
-        data.AppliedStrengthBonus = desiredStrength;
-        await PowerCmd.Apply<StrengthPower>(Owner, delta, applier, cardSource, true);
-    }
-
-    private decimal GetDesiredTemporaryStrength()
-    {
-        var data = GetInternalData<Data>();
-        return Amount * InitialTemporaryStrengthAmount + data.DrawnAttackTemporaryStrength;
-    }
-
-    private decimal GetCurrentVigorAmount()
-    {
-        return Owner?.GetPowerAmount<VigorPower>() ?? 0m;
-    }
-
-    private void UpdateStatusDisplay(decimal temporaryStrength, decimal vigor)
-    {
-        DynamicVars["TemporaryStrength"].BaseValue = temporaryStrength;
-        DynamicVars["Vigor"].BaseValue = vigor;
-        InvokeDisplayAmountChanged();
-    }
-
-    private sealed class ManualDrawResolutionScope : IDisposable
-    {
-        private readonly ReadyToStrikePower _power;
-        private bool _disposed;
-
-        public ManualDrawResolutionScope(ReadyToStrikePower power)
-        {
-            _power = power;
-        }
-
-        public void Dispose()
-        {
-            if (_disposed)
-                return;
-
-            _disposed = true;
-            var data = _power.GetInternalData<Data>();
-            data.ManualDrawResolutionDepth = Math.Max(0, data.ManualDrawResolutionDepth - 1);
-        }
+        if (Owner != null && side == Owner.Side)
+            await PowerCmd.Remove(this);
     }
 }

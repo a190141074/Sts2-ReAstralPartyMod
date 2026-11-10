@@ -144,6 +144,23 @@
 - 下次修改前自检：覆盖两种初始字段顺序收敛、重复手动排序、初始化前入口、局/大厅/连接拒绝及非法改表不能借排序恢复；检查 Replay 的两个等待阶段和实际房间退出补丁，确认开关两种状态均不生成节点、不写保存状态、不推进 RNG。各端本地检查通过不能代替双方最终表指纹一致及真实联机 checksum。
 - 验证结果及实机边界记录在 `doc/tasks/astral-relic-store-multiplayer-sync/review-fixes.md`，临时测试资料沿用该任务的本地忽略目录。
 
+### ReAstralParty 任务文档：2026-11-09 留在 doc/tasks 的本机 MD 漏加 ignore
+
+- 修改位置：根 `.gitignore` 与仓库 skill 的“任务文档归档”。原错误：集中测试资料已在 `_build_out/test-artifacts/` 被忽略，但 skill 要求交付说明留在 `doc/tasks` 时，没有同步规定这些本机 MD 的忽略方式，导致文案修订、交付和复查记录仍进入 Git 未跟踪列表。
+- 依据：用户截图指出 `doc/tasks/autumnwood-mirage/` 中 `copy-revision.md`、`delivery.md` 和 `visual-and-grant-review.md`；本轮修改前 `git status --short` 确认该目录未跟踪，根 `.gitignore` 没有 `/doc/tasks/`。`git ls-files -- doc/tasks` 同时确认已有 17 份历史文档或记录，不能因新增忽略规则便擅自解除它们的跟踪。
+- 修正：根 `.gitignore` 增加 `/doc/tasks/`，新增本机任务记录即使留在原目录也默认忽略；保留原文件和链接，禁止用全仓 MD 或源码目录规则扩大范围。仓库 skill 同步明确默认用途、正式文档提交例外、已跟踪文件边界和 Git 实际验收命令，并同步安装副本。
+- 下次修改前自检：1) 区分本机任务记录、正式指南/测试和生产源码及 `.uid`；2) 创建或保留任务 MD 前确认目录规则，不将“已经归档”当作“已经忽略”；3) 用 `git ls-files` 区分历史跟踪状态，未获授权不改索引；4) 对本轮每份新增任务记录执行 `git check-ignore -v`，确认未忽略文件列表为空且生产文件仍可见；5) 同步 skill 并检查镜像，单纯整理文档不重新构建或递增版本。
+- 验证结果：上述 3 份 MD 及后续任务路径命中 `/doc/tasks/`，新增任务文件的未忽略列表为空；3 份 MD 的 SHA256、17 份历史跟踪记录和生产文件 Git 状态与修改前一致。仓库/安装副本共 4 次 skill 校验、镜像一致性检查和 `git diff --check` 通过；本次未构建、安装或启动游戏。
+
+### ReAstralParty 准备房间：2026-11-10 卡牌设置与开局指定项
+
+- 修改位置：`Settings/GameplaySelectionSettings`、`LobbyGameplaySettingsSync`、`ReAstralPartyRunSettingsSync`。风险：界面定时器到初始遗物池之后才取得配置，或逐字段映射漏掉指定项。依据：当前 RitsuLib 的 `PrepareNewRunPayload` 在 Committing 后构建 payload，InitializeNewRun 前导入；既有 run settings 使用同一个保存槽位。修正：在 Committing 固化房主完整快照，schema 升到 22，新增字段贯穿模式默认值、克隆、本局保存和运行读取。下次自检：用真实 PacketWriter/Reader 与 RitsuLib payload 验证完整往返、权限、旧字段缺省和开局编辑冻结。
+- 修改位置：`Screens/LobbySettings`、准备页挂载补丁与 `LobbyGameplaySettingsSession`。风险：旧文件混合界面和网络观察，关面板误停收包，退出残留订阅；只释放弹窗节点会残留原生 OpenModal 与遮罩。依据：当前 `NModalContainer.Add/Clear` 及旧准备页角色判断。修正：观察器独立于可见性；只经 Host/Singleplayer 写入最新快照；打开前检查原生容器、关闭经 Clear，退出 Dispose。下次自检：客机可独立查看，完整更新不逐字段漏传，重复开关、外部模态窗口、退出与延迟回调均安全。
+- 修改位置：`TokenSeriesAvailabilityHelper.TryGetState`、`GameplaySelectionRules`。实际检查发现：复用原 `NormalizeSeries` 会过滤新指定的 FinalArena，导致本局组合错误。依据：旧 helper 明确服务于不含决赛的控制台/普通候选，隔离真实本局测试在“指定决赛＋森秋”失败。修正：指定结果用状态对象 Normalize 去重排序；其他路径保持旧语义，决赛遗物资格使用有效拓展列表。下次自检：先读完整同类 helper，覆盖零/一/二个指定、第三个限制、全拓展/禁用/智械、不同点击顺序以及冻结结果优先。
+- 修改位置：`Distortion/FinalArenaComponentSelection` 与运行指定值 getter。风险：固定组件破坏五组件及难度约束，或条件失效、读档后重新影响既有结果。依据：原组合枚举与确定性排序，以及 FinalArena 持久化和每玩家重复应用保护。修正：只过滤合法三组件候选或固定裁判关注；条件失效返回不生效值，原冻结及效果同步保持，控制台显式重抽不强制本局初始指定。下次自检：逐一验证 21 个组件、总难度 0/-1、旧算法逐 seed 一致和真实保存 payload 恢复；不改动电击枪的权威状态及幂等同步。
+- 修改位置：`LobbySettingCard`、`LobbySettingsEntry`、三语设置资源。实际检查发现：纹理赋值顺序使最小尺寸撑出卡框，部分标题在节点入树后因字体回退与主题行距覆盖状态；英日原 Jewelry key 缺失也会中断整页构造。依据：真实 Godot 隔离渲染截图、首个 LocException 和实际 Label 行高。修正：先设 IgnoreSize，再设纹理与尺寸；固定文字区域并在真实布局后收敛字号；补齐三语 key、导出 cover 和 PengoTarot MIT 许可。下次自检：不能只用构造时尺寸或中文截图；检查所有可见卡构造完成，三语与 1920/1280/宽屏下标题、状态、说明和子选项不重叠。
+- 验证记录统一在 `doc/tasks/lobby-card-settings/delivery.md`，隔离测试与原始截图在 `_build_out/test-artifacts/lobby-card-settings/`。构建、安装与隔离引擎检查不能替代真实双人开局、首战、保存重进、checksum、实体手柄或与 PengoTarot 同启用的实机证据。
+
 ## Verification gate
 
 完成前必须回答：
