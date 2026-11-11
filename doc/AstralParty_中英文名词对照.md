@@ -364,8 +364,8 @@
 | 学院食堂争夺战（晚餐） | Academy Cafeteria Battle (Dinner) | 已确认 |
 | 超级侦探超然解析 | Super Detective - Mystic Insight | 已确认 |
 | 梦想号！强化作战！ | Dreama! Combat Boost! | 已确认 |
-| 龙宫秘宝争夺战（上半场） | Dragon Palace's Hidden Treasure: Relic Battle (First Half) | 已确认 |
-| 龙宫秘宝争夺战（下半场） | Dragon Palace's Hidden Treasure: Relic Battle (Second Half) | 已确认 |
+| 龙宫秘宝争夺战（上半场） | Dragon Palace Amusement Park's Hidden Treasure: Relic Battle (First Half) | 已确认 |
+| 龙宫秘宝争夺战（下半场） | Dragon Palace Amusement Park's Hidden Treasure: Relic Battle (Second Half) | 已确认 |
 | 真龙御礼 | Dragon Blessing - Misaki (Summer Limited) | 已确认（英文 Wiki 完整活动标题） |
 | 魔怪舞会（上半场） | Monster Masquerade (First Half) | 已确认 |
 | 魔怪舞会（下半场） | Monster Masquerade (Second Half) | 已确认 |

@@ -477,14 +477,14 @@ public static class TokenSeriesAvailabilityHelper
 
         return series switch
         {
-            TokenSeries.Dreamship => "【系列·梦想号】",
+            TokenSeries.Dreamship => "【系列·星趴·梦想号】",
             TokenSeries.SpiritFestival => "【系列·御魂庆典】",
             TokenSeries.WaterTown => "【系列·水乡古镇】",
             TokenSeries.MagicAcademy => "【系列·魔法学院】",
             TokenSeries.DragonPalace => "【系列·龙宫游乐园】",
             TokenSeries.GhostAlley => "【系列·幽魂暗巷】",
             TokenSeries.FinalArena => "【系列·决赛大赛场】",
-            TokenSeries.AutumnwoodMirage => "【系列·森林幻境】",
+            TokenSeries.AutumnwoodMirage => "【系列·森秋幻境】",
             _ => series.ToString()
         };
     }

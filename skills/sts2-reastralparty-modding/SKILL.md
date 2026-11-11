@@ -105,6 +105,8 @@ PCK 文本扫描只能作为诊断，不能证明运行时行为。
 
 ## 准备房间卡牌设置自检
 
+- 开局锁属于实际 `StartRunLobby` 的 `Committing` 阶段。人格启动补丁不得在本局同步后再次加锁；首次同步、缓存返回和兜底共用收尾，旧局完成不能解锁新房间。对照实际运行时 `AfterInitialized` 和 `CleanUpLobby`，不能向未声明的 `_ExitTree` 静默注册。覆盖同页复用、取消、失败及连续重开，核验旧快照、回调、订阅和弹窗清理。
+- 卡牌亮度表示启用或选中，客机只读及规则锁定通过边框和提示表达。图标使用稳定 ID，不能把翻译摘要传入资源映射。纯真天使及隐藏卡面只读取本机设置，旧快照字段仅保留兼容；缺失权威快照的玩法兜底使用固定值，不读取客机配置，也不能宣称与房主必然一致。
 - 对照 `Settings/GameplaySelectionRules.cs`、`LobbyGameplaySettingsSession.cs` 和 `Screens/LobbySettings/`。房主或单机修改完整快照，客机和待同步只浏览；入口位置、面板开合和悬停只保存在本机。
 - 新字段必须贯穿模式默认值、房间 schema、本局保存、克隆、规范化和运行读取。开局在 `RunSavedDataLobbyStagingEvent.Committing` 写入既有设置槽位，不能等待界面轮询或初始遗物池之后才同步。
 - 指定拓展保持原三个模式；决赛可占指定名额，但不进入普通随机池或全拓展池。`TokenSeriesAvailabilityHelper.NormalizeSeries` 排除决赛，指定结果须用状态对象的 `Normalize()`，不能误套控制台过滤；既有冻结结果优先。

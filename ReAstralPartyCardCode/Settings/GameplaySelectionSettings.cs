@@ -71,10 +71,10 @@ public static partial class ReAstralPartyModSettingsManager
         RitsuLibFramework.SubscribeLifecycle<RunSavedDataLobbyStagingEvent>(evt =>
         {
             if (evt.Reason != RunSavedDataLobbyStagingReason.Committing || (evt.IsMultiplayer && !evt.IsHost)) return;
-            var snapshot = LobbyGameplaySettingsSync.TryGetSnapshot(out var current)
+            var snapshot = LobbyGameplaySettingsSync.TryGetLobbySnapshot(evt.Lobby, out var current)
                 ? current : LobbyGameplaySettingsSnapshot.FromPersistent(ReadLocalSettings());
             _runSettingsSnapshots.Lobby.Set(evt.Lobby, ReAstralPartyRunSettingsSync.CreateFromLobbySnapshot(snapshot));
-            LobbyGameplaySettingsSync.MarkRunStarting();
+            LobbyGameplaySettingsSync.MarkRunStarting(evt.Lobby);
         }, false);
     }
 }

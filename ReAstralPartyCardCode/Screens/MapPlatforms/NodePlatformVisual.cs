@@ -12,9 +12,9 @@ namespace ReAstralPartyMod.ReAstralPartyCardCode.Screens.MapPlatforms;
 public partial class NodePlatformVisual : Control
 {
     private NNormalMapPoint? _point;
-    private TextureRect _image = null!;
+    private readonly List<TextureRect> _images = [];
     private Tween? _tween;
-    private NodePlatformDefinition? _definition;
+    private NodePlatformDefinition[] _definitions = [];
     private TextureRect? _icon;
     private RunState? _run;
     private float _offset = 0.5f;
@@ -26,15 +26,19 @@ public partial class NodePlatformVisual : Control
     public override void _EnterTree()
     {
         NodePlatformState.MapChanged += StateChanged;
-        if (_image != null) RefreshState();
+        if (_images.Count > 0) RefreshState();
     }
 
     public override void _Ready()
     {
         MouseFilter = MouseFilterEnum.Ignore;
-        _image = new TextureRect { Name = "PlatformImage", MouseFilter = MouseFilterEnum.Ignore,
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered };
-        AddChild(_image);
+        foreach (var name in new[] { "BasePlatformImage", "BuildingPlatformImage" })
+        {
+            var image = new TextureRect { Name = name, MouseFilter = MouseFilterEnum.Ignore,
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered };
+            _images.Add(image);
+            AddChild(image);
+        }
         RefreshState();
     }
 
@@ -42,7 +46,7 @@ public partial class NodePlatformVisual : Control
     public void Bind(NNormalMapPoint point)
     {
         _point = point;
-        if (_image != null && IsInsideTree()) RefreshState();
+        if (_images.Count > 0 && IsInsideTree()) RefreshState();
     }
 
     private void StateChanged(RunState run, MapCoord? coord)
@@ -55,19 +59,20 @@ public partial class NodePlatformVisual : Control
     private void RefreshState()
     {
         HideContent();
-        _definition = null;
+        _definitions = [];
         _icon = null;
         _run = RunManager.Instance.DebugOnlyGetState();
         SetProcess(false);
         if (_point == null || _run == null) return;
-        var placement = NodePlatformState.At(_run, _point.Point.coord);
+        var definitions = NodePlatformState.AtAll(_run, _point.Point.coord)
+            .Select(placement => NodePlatformRegistry.Find(placement.PlatformId)).OfType<NodePlatformDefinition>().ToArray();
         // 无地块时不触发兼容探测、资源加载或鼠标查询。
-        if (placement == null || NodePlatformRegistry.Find(placement.PlatformId) is not { } definition
-            || !NodePlatformCompatibility.IsSupportedMap(_run)) return;
+        if (definitions.Length == 0 || !NodePlatformCompatibility.IsSupportedMap(_run)) return;
         _icon = _point.GetNodeOrNull<TextureRect>("%Icon");
         if (_icon == null) return;
-        _definition = definition;
-        _image.Texture = GD.Load<Texture2D>(definition.TexturePath);
+        _definitions = definitions.Take(_images.Count).ToArray();
+        for (var i = 0; i < _definitions.Length; i++)
+            _images[i].Texture = GD.Load<Texture2D>(_definitions[i].TexturePath);
         SetProcess(true);
     }
 
@@ -76,22 +81,25 @@ public partial class NodePlatformVisual : Control
         if (_point == null || !_point.IsVisibleInTree() || NMapScreen.Instance is not { IsOpen: true, IsTraveling: false }
             || RunManager.Instance.DebugOnlyGetState() is not { } run || run != _run
             || !NodePlatformCompatibility.IsSupportedMap(run)) { HideContent(); return; }
-        var definition = _definition;
         var icon = _icon;
-        if (definition == null || icon == null) { HideContent(); return; }
-        _image.Visible = true;
+        if (_definitions.Length == 0 || icon == null) { HideContent(); return; }
         Size = _point.Size;
         var transform = _point.GetGlobalTransform().AffineInverse() * icon.GetGlobalTransform();
         var center = transform * (icon.Size * 0.5f);
         var iconSize = new Vector2(icon.Size.X * transform.X.Length(), icon.Size.Y * transform.Y.Length());
         var size = iconSize * 0.5f;
-        _image.Size = size;
         // 保留原展开距离，并按地块自身宽度向右平移 30%。
         var shift = iconSize.X * 0.5f + size.X * (_offset - 0.5f);
-        _image.Position = center - size * 0.5f - new Vector2(shift, 0) + new Vector2(size.X * 0.3f, 0);
+        for (var i = 0; i < _definitions.Length; i++)
+        {
+            _images[i].Visible = true;
+            _images[i].Size = size;
+            var vertical = (i - (_definitions.Length - 1) * 0.5f) * size.Y * 1.1f;
+            _images[i].Position = center - size * 0.5f - new Vector2(shift, 0) + new Vector2(size.X * 0.3f, vertical);
+        }
         var mouse = GetGlobalMousePosition();
         var hovered = !BuildingTokenMapController.CapturesMapInput
-            && (icon.GetGlobalRect().HasPoint(mouse) || _image.GetGlobalRect().HasPoint(mouse));
+            && (icon.GetGlobalRect().HasPoint(mouse) || _images.Any(image => image.Visible && image.GetGlobalRect().HasPoint(mouse)));
         if (hovered != _hovered)
         {
             _hovered = hovered;
@@ -108,7 +116,7 @@ public partial class NodePlatformVisual : Control
             // 每次创建独立 owner，随提示一起释放原生 TreeExiting 订阅。
             _tipOwner = new Control { MouseFilter = MouseFilterEnum.Ignore, Size = _point.Size };
             AddChild(_tipOwner);
-            _tip = NHoverTipSet.CreateAndShow(_tipOwner, definition.HoverTips, HoverTipAlignment.Right);
+            _tip = NHoverTipSet.CreateAndShow(_tipOwner, _definitions.SelectMany(definition => definition.HoverTips), HoverTipAlignment.Right);
             _tip?.SetFollowOwner();
         }
     }
@@ -126,7 +134,7 @@ public partial class NodePlatformVisual : Control
 
     private void HideContent()
     {
-        if (_image != null) _image.Visible = false;
+        foreach (var image in _images) image.Visible = false;
         if (_hovered) { _tween?.Kill(); _offset = 0.5f; _hovered = false; }
         ClearTip();
     }

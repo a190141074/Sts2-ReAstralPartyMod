@@ -1,6 +1,8 @@
 // 用途：连接筹码商店的保存状态、纯协议轮次和当前局网络生命周期。
 // 等待使用异步任务并保留 Godot 主线程上下文，不能阻塞网络 Update 或跨局保留消息。
 using MegaCrit.Sts2.Core.Entities.Multiplayer;
+using System.Text.Json;
+using ReAstralPartyMod.ReAstralPartyCardCode.MapPlatforms;
 using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Multiplayer.Game.Lobby;
 using MegaCrit.Sts2.Core.Runs;
@@ -100,10 +102,11 @@ internal static class AstralRelicStoreMapSync
             var round = new AstralRelicStoreSyncRound(isHost, hostId, scope,
                 isHost ? session.Revision : session.AppliedRevision,
                 session.Lobby.ConnectedPlayerIds.Where(id => id != session.Net.NetId),
-                isHost ? AstralRelicStore.CaptureSyncState(run) : null,
+                isHost ? CaptureState(run) : null,
                 session.Send, state =>
                 {
                     AstralRelicStore.ApplySyncState(run, state);
+                    ApplyPlatforms(run, state);
                     AstralRelicStoreMapIconPatch.RefreshMapIcons();
                 });
             session.PreviousRound = session.Round;
@@ -152,9 +155,24 @@ internal static class AstralRelicStoreMapSync
     private static void PrepareState(RunState run, AstralRelicStoreSyncPhase phase)
     {
         if (phase == AstralRelicStoreSyncPhase.MapReady)
+        {
             AstralRelicStoreMapHelper.ModifyGeneratedMap(run, run.Map, run.CurrentActIndex);
+            NodePlatformGeneration.Prepare(run);
+        }
         else
             AstralRelicStoreMapHelper.PrepareBeforeRoom(run);
+    }
+
+    // 地块搭乘同一次地图准备屏障；沿用已验证的重试、会话身份和重连流程，不再增加互相等待的第二轮协议。
+    private static AstralRelicStoreSyncState CaptureState(RunState run) =>
+        AstralRelicStore.CaptureSyncState(run) with { PlatformsJson = JsonSerializer.Serialize(NodePlatformState.Get(run)) };
+
+    private static void ApplyPlatforms(RunState run, AstralRelicStoreSyncState snapshot)
+    {
+        var platforms = JsonSerializer.Deserialize<NodePlatformRunData>(snapshot.PlatformsJson)
+            ?? throw new InvalidOperationException("房主地块快照为空。");
+        NodePlatformState.ApplySnapshot(run, platforms);
+        NodePlatformState.RestoreMap(run);
     }
 
     private sealed class Session : IDisposable
@@ -252,7 +270,7 @@ internal static class AstralRelicStoreMapSync
                         var hostGeneration = RunManager.Instance.MapSelectionSynchronizer.MapGenerationCount;
                         var pending = Round is { Completion.IsCompleted: false } ? Round : null;
                         catchUp = new(true, hostId, packet.Scope, pending?.AppliedRevision ?? Revision, [sender],
-                            pending?.State ?? AstralRelicStore.CaptureSyncState(Run),
+                            pending?.State ?? CaptureState(Run),
                             (peer, response) => Send(peer, response with
                             { CatchUp = true, HostSequence = hostSequence, HostMapGeneration = hostGeneration }), _ => { });
                         _catchUpRounds[sender] = catchUp;

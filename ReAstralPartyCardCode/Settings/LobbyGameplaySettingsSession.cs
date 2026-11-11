@@ -3,7 +3,6 @@ using System.Reflection;
 using Godot;
 using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Multiplayer.Game.Lobby;
-using MegaCrit.Sts2.Core.Runs;
 
 namespace ReAstralPartyMod.ReAstralPartyCardCode.Settings;
 
@@ -19,7 +18,8 @@ internal sealed class LobbyGameplaySettingsSession : IDisposable
 
     internal event Action? Changed;
     internal LobbyGameplayNetRole Role { get; private set; }
-    internal bool CanEdit => !LobbyGameplaySettingsSync.IsRunStartPending
+    internal bool CanEdit => !_disposed && LobbyGameplaySettingsSync.IsCurrentLobby(_lobby)
+        && !LobbyGameplaySettingsSync.IsRunStartPending
         && Role is LobbyGameplayNetRole.Host or LobbyGameplayNetRole.Singleplayer;
     internal bool IsWaiting => Role == LobbyGameplayNetRole.Pending || (Role == LobbyGameplayNetRole.Client && !_received);
 
@@ -31,8 +31,9 @@ internal sealed class LobbyGameplaySettingsSession : IDisposable
         Tick(0.25);
     }
 
-    internal LobbyGameplaySettingsSnapshot Read() => LobbyGameplaySettingsSync.TryGetSnapshot(out var snapshot)
-        ? snapshot : LobbyGameplaySettingsSync.BuildDefaultSnapshot();
+    internal LobbyGameplaySettingsSnapshot Read() => LobbyGameplaySettingsSync.TryGetLobbySnapshot(_lobby, out var snapshot)
+        ? snapshot : Role is LobbyGameplayNetRole.Host or LobbyGameplayNetRole.Singleplayer
+            ? LobbyGameplaySettingsSync.BuildDefaultSnapshot() : new LobbyGameplaySettingsSnapshot();
 
     /// <summary>仅允许当前房主或单机提交；快照回调负责刷新，UI 不预先写入独立状态。</summary>
     internal void Update(Action<LobbyGameplaySettingsSnapshot> change)
@@ -48,22 +49,15 @@ internal sealed class LobbyGameplaySettingsSession : IDisposable
         _requestElapsed += _elapsed;
         _elapsed = 0;
         var lobby = FindLobby();
-        var service = lobby?.NetService ?? RunManager.Instance?.NetService;
-        var role = LobbyGameplayNetRoleHelper.GetCurrentRole(lobby);
+        var service = lobby?.NetService;
+        var role = lobby == null ? LobbyGameplayNetRole.Pending : LobbyGameplayNetRoleHelper.GetCurrentRole(lobby);
         if (!ReferenceEquals(lobby, _lobby) || !ReferenceEquals(service, _netService) || role != Role)
         {
             _lobby = lobby;
             _netService = service;
             Role = role;
-            _received = role is LobbyGameplayNetRole.Host or LobbyGameplayNetRole.Singleplayer;
+            _received = LobbyGameplaySettingsSync.TryGetLobbySnapshot(lobby, out _);
             _requestElapsed = 1.5;
-            LobbyGameplaySettingsSync.Register(service);
-            if (_received)
-            {
-                if (!LobbyGameplaySettingsSync.TryGetSnapshot(out _))
-                    LobbyGameplaySettingsSync.InitializeFromPersistent(ReAstralPartyModSettingsManager.ReadLocalSettings());
-                LobbyGameplaySettingsSync.BroadcastCurrentSnapshot();
-            }
             Changed?.Invoke();
         }
         if (Role == LobbyGameplayNetRole.Client && !_received && _requestElapsed >= 1.5)
@@ -86,9 +80,14 @@ internal sealed class LobbyGameplaySettingsSession : IDisposable
 
     private void OnSnapshot(LobbyGameplaySettingsSnapshot snapshot)
     {
+        if (!LobbyGameplaySettingsSync.IsCurrentLobby(_lobby)) return;
         _received = true;
         // 网络回调可能在延迟刷新前已到达下一份快照，刷新时统一读取最新完整值。
-        Callable.From(() => { if (!_disposed && _owner.IsInsideTree()) Changed?.Invoke(); }).CallDeferred();
+        var lobby = _lobby;
+        Callable.From(() =>
+        {
+            if (!_disposed && _owner.IsInsideTree() && LobbyGameplaySettingsSync.IsCurrentLobby(lobby)) Changed?.Invoke();
+        }).CallDeferred();
     }
 
     private void OnRefresh() => Changed?.Invoke();

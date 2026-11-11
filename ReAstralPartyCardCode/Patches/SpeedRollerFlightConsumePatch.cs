@@ -22,7 +22,8 @@ public static class SpeedRollerFlightConsumePatch
 
         // 疾行菇已经开放的横排不再消耗轮滑飞行次数。
         if (player.RunState is MegaCrit.Sts2.Core.Runs.RunState run
-            && ReAstralPartyCardCode.MapPlatforms.NodePlatformCompatibility.AllowsFreeTravel(run, destination))
+            && (ReAstralPartyCardCode.MapPlatforms.NodePlatformCompatibility.AllowsFreeTravel(run, destination)
+                || ReAstralPartyCardCode.MapPlatforms.NodePlatformCompatibility.AllowsAssault(run, destination)))
             return;
 
         foreach (var relic in player.Relics)

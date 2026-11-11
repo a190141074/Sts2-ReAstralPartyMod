@@ -354,7 +354,7 @@ internal static class GameplayStaticPatchCatalog
                 "IsPlayable",
                 typeof(FinalArenaOverloadIsPlayablePatch),
                 false,
-                "Gameplay patch: prevent manual play after the ninth card each turn while Final Arena Overload is active",
+                "Gameplay patch: prevent manual play after the ninth card each turn while Grand Final Arena Overload is active",
                 harmonyMethodType: MethodType.Getter),
             new ModPatchInfo(
                 "card_model_paranoid_after_current_hp_changed_patch",
@@ -511,6 +511,7 @@ internal static class GameplayStaticPatchCatalog
         patcher.RegisterPatch<NodePlatformMapRestorePatch>();
         patcher.RegisterPatch<NodePlatformTravelBeginPatch>();
         patcher.RegisterPatch<NodePlatformMapReleasePatch>();
+        patcher.RegisterPatch<BasePlatformAssaultTravelPatch>();
         patcher.RegisterPatch<RealmOfDeathDurationTickPatch>();
         patcher.RegisterPatch<FallenHeavenlyKingDeckRemovalPatch>();
         patcher.RegisterPatch<ProphecySoulDevourRunDeckRemovalPatch>();

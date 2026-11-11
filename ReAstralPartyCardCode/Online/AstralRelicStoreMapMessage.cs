@@ -8,7 +8,7 @@ namespace ReAstralPartyMod.ReAstralPartyCardCode.Online;
 
 internal struct AstralRelicStoreMapMessage : INetMessage, IPacketSerializable
 {
-    private const int SchemaVersion = 3;
+    private const int SchemaVersion = 4;
     public AstralRelicStoreSyncPacket Packet { get; private set; }
     public AstralRelicStoreMapMessage(AstralRelicStoreSyncPacket packet) => Packet = packet;
     public bool ShouldBroadcast => false;
@@ -49,6 +49,7 @@ internal struct AstralRelicStoreMapMessage : INetMessage, IPacketSerializable
         writer.WriteInt(state.ConsumedActKeys.Length);
         foreach (var key in state.ConsumedActKeys)
             writer.WriteString(key);
+        writer.WriteString(state.PlatformsJson);
     }
 
     public void Deserialize(PacketReader reader)
@@ -82,7 +83,7 @@ internal struct AstralRelicStoreMapMessage : INetMessage, IPacketSerializable
             var keys = new string[ReadCount(reader)];
             for (var i = 0; i < keys.Length; i++)
                 keys[i] = reader.ReadString();
-            state = new(enabled, nodes, keys);
+            state = new(enabled, nodes, keys, reader.ReadString());
         }
         Packet = new(kind, scope, revision, state, error, catchUp, hostSequence, hostMapGeneration, runId, clientSessionId);
     }

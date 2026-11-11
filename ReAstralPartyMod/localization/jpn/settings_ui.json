@@ -123,7 +123,7 @@
   "RE_ASTRAL_PARTY_MOD_SETTINGS.lobby_panel.expand_tooltip": "最後のパネル サイズを拡張して復元します。",
   "RE_ASTRAL_PARTY_MOD_SETTINGS.lobby_panel.resize_hint": "パネルの端または角をドラッグして、固定比率で拡大縮小します。",
   "RE_ASTRAL_PARTY_MOD_SETTINGS.enable_pure_angel_mode.label": "ピュアエンジェルモードをオンにする",
-  "RE_ASTRAL_PARTY_MOD_SETTINGS.enable_pure_angel_mode.description": "このスイッチは予約されており、現在のバージョンでは実際的な効果はありません。",
+  "RE_ASTRAL_PARTY_MOD_SETTINGS.enable_pure_angel_mode.description": "自分の端末のカードイラストにのみ影響します。ゲーム効果や他のプレイヤーの表示は変わりません。",
   "RE_ASTRAL_PARTY_MOD_SETTINGS.enable_play_recommendation.label": "カードの推奨をオンにする",
   "RE_ASTRAL_PARTY_MOD_SETTINGS.enable_play_recommendation.description": "このスイッチは予約されており、現在のバージョンでは実際的な効果はありません。",
   "RE_ASTRAL_PARTY_MOD_SETTINGS.enable_route_recommendation.label": "ルート選択の推奨事項を有効にする",
@@ -228,5 +228,10 @@
   "RE_ASTRAL_PARTY_MOD_SETTINGS.card_ui.always_included": "常に含まれます。指定枠は使用しません。",
   "RE_ASTRAL_PARTY_MOD_SETTINGS.card_ui.distortion_random": "従来のルールで5つの歪みコンポーネントを抽選します。",
   "RE_ASTRAL_PARTY_MOD_SETTINGS.enable_jewelry_relics.label": "【アクセサリー】を有効化",
-  "RE_ASTRAL_PARTY_MOD_SETTINGS.enable_jewelry_relics.description": "Jewelry 系のレリックがゲーム内の入手候補や図鑑に出現するかを設定します。"
+  "RE_ASTRAL_PARTY_MOD_SETTINGS.enable_jewelry_relics.description": "Jewelry 系のレリックがゲーム内の入手候補や図鑑に出現するかを設定します。",
+  "RE_ASTRAL_PARTY_MOD_SETTINGS.enable_asterism.label": "交響・星輝",
+  "RE_ASTRAL_PARTY_MOD_SETTINGS.enable_asterism.description": "各幕で終点に至るルートを1つ照らし、途中のノードに基本地形をランダムに配置する。",
+  "RE_ASTRAL_PARTY_MOD_SETTINGS.card_ui.unfinished": "未完成",
+  "RE_ASTRAL_PARTY_MOD_SETTINGS.card_ui.series_GardenCourtyard": "庭園の中庭",
+  "RE_ASTRAL_PARTY_MOD_SETTINGS.card_ui.series_AnomalousLibrary": "異変図書館"
 }

@@ -357,5 +357,8 @@
   "RE_ASTRAL_PARTY_MOD_POWER_EFFECTS_ENERGY_POWER.description": "湧き上がるエネルギー、最大[blue]10[/blue]層。",
   "RE_ASTRAL_PARTY_MOD_POWER_TRUE_BOXING_GLOVE_ATTACK_BOOST_POWER.title": "攻撃強化",
   "RE_ASTRAL_PARTY_MOD_POWER_TRUE_BOXING_GLOVE_ATTACK_BOOST_POWER.description": "旧バージョンのセーブデータ互換用の状態。",
-  "RE_ASTRAL_PARTY_MOD_POWER_TRUE_BOXING_GLOVE_ATTACK_BOOST_POWER.smartDescription": "旧バージョンのセーブデータ互換用の状態。"
+  "RE_ASTRAL_PARTY_MOD_POWER_TRUE_BOXING_GLOVE_ATTACK_BOOST_POWER.smartDescription": "旧バージョンのセーブデータ互換用の状態。",
+  "RE_ASTRAL_PARTY_MOD_POWER_PLATFORM_ASSAULT_POWER.title": "突撃",
+  "RE_ASTRAL_PARTY_MOD_POWER_PLATFORM_ASSAULT_POWER.description": "この戦闘で、次の条件を満たす通常アタック{Amount}枚（コスト3以下）を無料で使用できる。Xコスト、人格専用、イベント専用カードは対象外。",
+  "RE_ASTRAL_PARTY_MOD_POWER_PLATFORM_ASSAULT_POWER.smartDescription": "この戦闘で、次の条件を満たす通常アタック1枚（コスト3以下）を無料で使用できる。Xコスト、人格専用、イベント専用カードは対象外。"
 }

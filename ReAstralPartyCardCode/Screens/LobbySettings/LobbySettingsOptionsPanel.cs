@@ -70,7 +70,8 @@ internal sealed partial class LobbySettingsOptionsPanel : Panel
             foreach (var option in next)
             {
                 var id = option.Id;
-                var card = new LobbySettingCard(id, option.Title, new Vector2(200, 258));
+                var square = definition.Key is Key.PinnedTokenSeries or Key.PinnedDistortionComponent;
+                var card = new LobbySettingCard(id, option.Title, new Vector2(200, square ? 200 : 258), square);
                 card.Inspected += () => Inspect(id);
                 card.Pressed += () =>
                 {
@@ -85,9 +86,9 @@ internal sealed partial class LobbySettingsOptionsPanel : Panel
         _options = next;
         foreach (var option in _options)
         {
-            var reason = !_options.First(item => item.Id == option.Id).Enabled
+            var reason = option.Unfinished ? LobbySettingCatalog.Text("unfinished") : !option.Enabled
                 ? (definition.Key == Key.PinnedTokenSeries ? LobbySettingCatalog.Text("limit_two") : LobbySettingCatalog.Text("always_included")) : _locked;
-            _cards[option.Id].Present(!option.Enabled && definition.Key == Key.PinnedDistortionComponent
+            _cards[option.Id].Present(option.Unfinished ? LobbySettingCatalog.Text("unfinished") : !option.Enabled && definition.Key == Key.PinnedDistortionComponent
                 ? LobbySettingCatalog.Text("always_included") : reason.Length > 0
                     ? (option.Selected ? LobbySettingCatalog.Text("selected") + " · " : "") + LobbySettingCatalog.Text("locked")
                 : option.Selected ? LobbySettingCatalog.Text("selected") : LobbySettingCatalog.Text("choose"),
@@ -107,7 +108,7 @@ internal sealed partial class LobbySettingsOptionsPanel : Panel
     {
         var option = _options.FirstOrDefault(item => item.Id == id);
         if (option == null) return;
-        var reason = !option.Enabled
+        var reason = option.Unfinished ? LobbySettingCatalog.Text("unfinished") : !option.Enabled
             ? LobbySettingCatalog.Text(_key == Key.PinnedTokenSeries ? "limit_two" : "always_included") : _locked;
         _detail.Text = LobbySettingsTheme.Bbcode(option.Title + "\n" + option.Description + (reason.Length > 0 ? "\n" + reason : ""));
         _detail.ScrollToLine(0);

@@ -26,7 +26,8 @@ public enum AstralGameplaySettingKey
     NeowExtraOptionSelectionMode = 15,
     CollectorsCards = 18,
     PinnedTokenSeries = 19,
-    PinnedDistortionComponent = 20
+    PinnedDistortionComponent = 20,
+    Asterism = 21
 }
 
 public enum AstralModeAvailability
@@ -65,6 +66,9 @@ public static class AstralContentModeRegistry
 
     private static readonly AstralGameplaySettingDefinition[] SettingDefinitions =
     [
+        new(AstralGameplaySettingKey.Asterism, "enable_asterism",
+            "RE_ASTRAL_PARTY_MOD_SETTINGS.enable_asterism.label", "RE_ASTRAL_PARTY_MOD_SETTINGS.enable_asterism.description",
+            AstralModeAvailability.Editable, AstralModeAvailability.Editable),
         new(AstralGameplaySettingKey.PinnedTokenSeries, "pinned_token_series",
             "RE_ASTRAL_PARTY_MOD_SETTINGS.pinned_token_series.label", "RE_ASTRAL_PARTY_MOD_SETTINGS.pinned_token_series.description",
             AstralModeAvailability.Editable, AstralModeAvailability.Editable),

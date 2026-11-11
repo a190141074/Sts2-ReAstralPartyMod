@@ -3,12 +3,15 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Runs;
+using MegaCrit.Sts2.Core.Rooms;
 
 namespace ReAstralPartyMod.ReAstralPartyCardCode.MapPlatforms;
 
 public abstract class NodePlatformDefinition
 {
     public abstract string Id { get; }
+    public virtual NodePlatformLayer Layer => NodePlatformLayer.Building;
+    public virtual bool AllowsRoom(RoomType room) => true;
     public virtual string TexturePath => $"res://ReAstralPartyMod/images/platform/{Id}.png";
     public LocString Title => new("static_hover_tips", $"{Id}.title");
     public LocString Description => new("static_hover_tips", $"{Id}.description");
@@ -26,7 +29,7 @@ public abstract class NodePlatformDefinition
 }
 
 public sealed record NodePlatformEffectContext(RunState Run, Player Player, NodePlatformPlacement Placement,
-    NodePlatformAddress Destination, string TriggerKey);
+    NodePlatformAddress Destination, string TriggerKey, AbstractRoom? Room = null);
 
 public static class NodePlatformRegistry
 {
@@ -41,4 +44,5 @@ public static class NodePlatformRegistry
     }
 
     public static NodePlatformDefinition? Find(string id) => Definitions.GetValueOrDefault(id);
+    public static IEnumerable<NodePlatformDefinition> All => Definitions.Values.OrderBy(item => item.Id, StringComparer.Ordinal);
 }

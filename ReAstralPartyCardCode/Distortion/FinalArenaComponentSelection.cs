@@ -100,7 +100,7 @@ internal static class FinalArenaComponentSelection
             .ToList();
 
         if (validCombinations.Count == 0)
-            throw new InvalidOperationException("No valid Final Arena distortion component combination exists.");
+            throw new InvalidOperationException("No valid Grand Final Arena distortion component combination exists.");
 
         return new[]
             {

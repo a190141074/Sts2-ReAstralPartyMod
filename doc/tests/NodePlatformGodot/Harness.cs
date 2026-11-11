@@ -65,6 +65,7 @@ public partial class Harness : Node
             await CheckBuilding(run, player, teammate);
             await CheckEffects(run, player, teammate);
             CheckRunDataRestore(run);
+            await CheckBasePlatforms(loc);
             GD.Print($"NODE_PLATFORM_GODOT_PASS checks={_checks}; isolated runtime, no live multiplayer or mouse interaction");
             GetTree().Quit();
         }
@@ -232,7 +233,7 @@ public partial class Harness : Node
         combat.AddCreature(enemy);
         CombatManager.Instance.SetUpCombat(combat);
         typeof(CombatManager).GetProperty(nameof(CombatManager.IsInProgress))!.SetValue(CombatManager.Instance, true);
-        await Effect("StartCombat", run, new NodePlatformCombatHooks());
+        await Effect("StartCombat", run, ModelDb.Relic<TokenBuildSwiftshroom>().ToMutable());
         Check(player.Creature.GetPowerAmount<DexterityPower>() == 4 && teammate.Creature.GetPowerAmount<DexterityPower>() == 4,
             $"下一战全队获得累计敏捷，实际 {player.Creature.GetPowerAmount<DexterityPower>()}/{teammate.Creature.GetPowerAmount<DexterityPower>()}，待发 {JsonSerializer.Serialize(NodePlatformState.Get(run).PendingSwiftshrooms)}");
         await Effect("OpeningBlock", run, player, new ThrowingPlayerChoiceContext());

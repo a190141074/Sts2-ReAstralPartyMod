@@ -247,7 +247,7 @@ Markdown 中混入游戏内专用标签。
 | `TokenBlueDie8`                         | 【八面·骰子】    | `未标注` | 如果你正好在第8回合结束战斗，则在下场战斗开始时获得8点星光，并对所有敌人造成5点伤害。<br><br>每触发3次后，获得你没有的骰子系列遗物。若骰子系列已集齐，则此效果不再触发。                  |
 | `TokenBlueElegantFeather`               | 【优雅之羽】     | `普通`  | 每当你受到的伤害被完全格挡时，获得1层优雅之羽，最多4层。                                                                               |
 | `TokenBlueFlashlightGeneral`            | 【手电筒·一般】   | `普通`  | 击杀敌方时，恢复4点生命。<br>拥有【套装·手电筒】效果。                                                                              |
-| `TokenBlueGiantAnchor`                  | 【大铁锚】      | `普通`  | 受到未被格挡的伤害时，获得1层大铁锚。<br>拥有【系列·梦想号】效果。                                                                        |
+| `TokenBlueGiantAnchor`                  | 【大铁锚】      | `普通`  | 受到未被格挡的伤害时，获得1层大铁锚。<br>拥有【系列·星趴·梦想号】效果。                                                                        |
 | `TokenBlueHandheldFanSmall`             | 【手持风扇·小】   | `普通`  | 使用人格技能牌后，对随机怪物施加1层标记。                                                                                       |
 | `TokenBlueMarkSprayCan`                 | 【标记喷罐】     | `普通`  | 使用技能牌对敌方造成伤害后，对目标施加1层标记。                                                                                    |
 | `TokenBlueMedicalKitEmergencyTreatment` | 【医疗箱·紧急治疗】 | `普通`  | 每回合开始时，获得1层治愈。                                                                                              |
@@ -314,7 +314,7 @@ Markdown 中混入游戏内专用标签。
 | `TokenExclusiveCandyMembershipCard`    | 【糖果会员证】 | `稀有`  | 每回合开始时，如果你的手里没有怪奇糖果机，则添加1张怪奇糖果机到手中。<br>拥有【系列·幽魂暗巷】效果。                                        |
 | `TokenExclusiveCrossedTwinCarp`        | 【交错双鲤】  | `稀有`  | 回合开始时，若自身的活力低于6，则使活力变为6。<br>你的攻击无视荆棘。<br>拥有【系列·龙宫游乐园】效果。                                     |
 | `TokenExclusiveCursedSword`            | 【诅咒之剑】  | `普通`  | 战斗开始时，获得99层脆弱。<br>第1回合开始时和每个3的倍数回合开始时，获得等同于此遗物层数的活力。<br>每当你击倒1名怪物，此遗物层数+1。<br>拥有【系列·御魂庆典】效果。 |
-| `TokenExclusiveDreamshipModel`         | 【梦想号模型】 | `稀有`  | 战斗开始时，获得2点敏捷。<br>你每打出15张牌，人格遗物冷却-1。<br>拥有【系列·梦想号】效果。                                         |
+| `TokenExclusiveDreamaModel`         | 【梦想号模型】 | `稀有`  | 战斗开始时，获得2点敏捷。<br>你每打出15张牌，人格遗物冷却-1。<br>拥有【系列·星趴·梦想号】效果。                                         |
 | `TokenExclusiveInfiniteSnake`          | 【无限之蛇】  | `稀有`  | 每回合你打出的前1张技能牌会免费打出。<br>回合开始时，若你的手牌少于8张，则将手牌补至8张，优先抽技能牌。<br>拥有【系列·龙宫游乐园】效果。                   |
 | `TokenExclusiveLittleCarpDoll`         | 【小鲤鱼玩偶】 | `非普通` | 使用人格技能牌后，获得1层反击。<br>触发任何反击时，获得1层强化·小鲤鱼玩偶，每回合限1次。<br>拥有【系列·龙宫游乐园】效果。                          |
 | `TokenExclusiveLittleSnakeDoll`        | 【小蛇玩偶】  | `非普通` | 每次受到敌方伤害时，获得1层逆鳞。<br>拥有【系列·龙宫游乐园】效果。                                                         |
@@ -322,7 +322,7 @@ Markdown 中混入游戏内专用标签。
 | `TokenExclusivePsychedelicSeafoodSoup` | 【迷幻海鲜汤】 | `普通`  | 回合开始时，若自身的活力低于6，则使活力变为1或6。<br>拥有【系列·龙宫游乐园】效果。                                                |
 | `TokenExclusiveStormTalisman`          | 【惊涛御守】  | `普通`  | 使用技能牌时，获得1层灾厄。<br>每抽1张牌，获得1层治愈。<br>拥有【系列·龙宫游乐园】效果。                                           |
 | `TokenExclusiveTimer`                  | 【计时器】   | `普通`  | 当你获得改造时，额外获得1层。每有2层改造，获得1点力量。<br>拥有【系列·幽魂暗巷】效果。                                              |
-| `TokenExclusiveTrident`                | 【三叉戟】   | `非普通` | 你使用人格技能牌后，使1名没有强化·三叉戟的玩家获得强化·三叉戟。<br>拥有【系列·梦想号】效果。                                           |
+| `TokenExclusiveTrident`                | 【三叉戟】   | `非普通` | 你使用人格技能牌后，使1名没有强化·三叉戟的玩家获得强化·三叉戟。<br>拥有【系列·星趴·梦想号】效果。                                           |
 | `TokenExclusiveVengeanceHalberd`       | 【复仇之戟】  | `非普通` | 如果你拥有防御损失类debuff，则获得5点临时力量。<br>如果你拥有血量损失类debuff，则获得5点临时敏捷。<br>拥有【系列·御魂庆典】效果。                 |
 | `TokenExclusiveZuoTeaCake`             | 【佐茶蛋糕】  | `普通`  | 战斗开始时，获得1点力量。<br>获得后，在当前阶段内，你打出的攻击牌对非精英/非Boss单位造成伤害时，获得1层佐茶蛋糕。<br>下一阶段失效。<br>拥有【系列·魔法学院】效果。  |
 

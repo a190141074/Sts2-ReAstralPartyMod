@@ -378,5 +378,8 @@
   "RE_ASTRAL_PARTY_MOD_POWER_EFFECTS_ENERGY_POWER.description": "Surging energy, up to [blue]10[/blue] stacks.",
   "RE_ASTRAL_PARTY_MOD_POWER_TRUE_BOXING_GLOVE_ATTACK_BOOST_POWER.title": "Attack Amplification",
   "RE_ASTRAL_PARTY_MOD_POWER_TRUE_BOXING_GLOVE_ATTACK_BOOST_POWER.description": "Compatibility state for saves from earlier versions.",
-  "RE_ASTRAL_PARTY_MOD_POWER_TRUE_BOXING_GLOVE_ATTACK_BOOST_POWER.smartDescription": "Compatibility state for saves from earlier versions."
+  "RE_ASTRAL_PARTY_MOD_POWER_TRUE_BOXING_GLOVE_ATTACK_BOOST_POWER.smartDescription": "Compatibility state for saves from earlier versions.",
+  "RE_ASTRAL_PARTY_MOD_POWER_PLATFORM_ASSAULT_POWER.title": "Assault",
+  "RE_ASTRAL_PARTY_MOD_POWER_PLATFORM_ASSAULT_POWER.description": "This combat, your next {Amount} eligible regular Attacks costing 3 or less can be played for free. Excludes X-cost, Persona and event-exclusive cards.",
+  "RE_ASTRAL_PARTY_MOD_POWER_PLATFORM_ASSAULT_POWER.smartDescription": "This combat, your next 1 eligible regular Attacks costing 3 or less can be played for free. Excludes X-cost, Persona and event-exclusive cards."
 }

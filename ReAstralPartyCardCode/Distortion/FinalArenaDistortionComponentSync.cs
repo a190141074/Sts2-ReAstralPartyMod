@@ -294,7 +294,7 @@ internal struct FinalArenaDistortionComponentMessage : INetMessage, IPacketSeria
         var schemaVersion = reader.ReadInt();
         if (schemaVersion != SchemaVersion)
             throw new InvalidOperationException(
-                $"{MainFile.ModId} received unsupported Final Arena distortion schema {schemaVersion}.");
+                $"{MainFile.ModId} received unsupported Grand Final Arena distortion schema {schemaVersion}.");
 
         var count = reader.ReadInt();
         _components = new List<FinalArenaDistortionComponent>(Math.Max(0, count));

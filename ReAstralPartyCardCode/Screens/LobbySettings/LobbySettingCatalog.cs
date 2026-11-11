@@ -10,7 +10,7 @@ using Series = ReAstralPartyMod.ReAstralPartyCardCode.Utils.TokenSeriesAvailabil
 namespace ReAstralPartyMod.ReAstralPartyCardCode.Screens.LobbySettings;
 
 internal sealed record LobbySettingOption(string Id, string Title, string Description, bool Selected,
-    bool Enabled, Action<Snapshot> Apply);
+    bool Enabled, Action<Snapshot> Apply, bool Unfinished = false);
 
 internal sealed record LobbySettingDefinition(Key Key, Func<Snapshot, bool>? ReadToggle = null,
     Action<Snapshot, bool>? WriteToggle = null)
@@ -37,6 +37,7 @@ internal static class LobbySettingCatalog
         new(Key.PinnedTokenSeries),
         new(Key.MechTideMode, s => s.EnableMechTideMode, (s, v) => s.EnableMechTideMode = v),
         new(Key.PinnedDistortionComponent),
+        new(Key.Asterism, s => s.EnableAsterism, (s, v) => s.EnableAsterism = v),
         new(Key.StartingInitialPoint, s => s.EnableStartingInitialPoint, (s, v) => s.EnableStartingInitialPoint = v),
         new(Key.StartingAstralRelicStore, s => s.EnableStartingAstralRelicStore, (s, v) => s.EnableStartingAstralRelicStore = v),
         new(Key.JewelryRelics, s => s.EnableJewelryRelics, (s, v) => s.EnableJewelryRelics = v),
@@ -59,6 +60,26 @@ internal static class LobbySettingCatalog
                 snapshot.EnableMechTideMode, snapshot.PinnedTokenSeriesIds)) return Text("distortion_locked");
         return string.Empty;
     }
+
+    /// <summary>亮度表达启用或实际指定；已有选择不因规则锁定和只读权限变暗。</summary>
+    internal static bool IsActive(LobbySettingDefinition definition, Snapshot snapshot) =>
+        definition.ReadToggle?.Invoke(snapshot) ?? (definition.Key switch
+        {
+            Key.PinnedTokenSeries => snapshot.PinnedTokenSeriesIds.Count > 0,
+            Key.PinnedDistortionComponent => !string.IsNullOrEmpty(snapshot.PinnedDistortionComponentId),
+            _ => true
+        });
+
+    /// <summary>卡图只使用稳定标识，翻译后的摘要不能作为资源名称。</summary>
+    internal static string? ArtOptionId(Key key, Snapshot snapshot) => key switch
+    {
+        Key.StartingPersonMode => snapshot.StartingPersonMode.ToString(),
+        Key.TokenSeriesMode => snapshot.TokenSeriesMode.ToString(),
+        Key.NeowExtraOptionSelectionMode => snapshot.NeowExtraOptionSelectionMode.ToString(),
+        Key.PinnedDistortionComponent => snapshot.PinnedDistortionComponentId,
+        Key.PinnedTokenSeries => snapshot.PinnedTokenSeriesIds.FirstOrDefault(),
+        _ => null
+    };
 
     internal static string Summary(LobbySettingDefinition definition, Snapshot snapshot)
     {
@@ -101,7 +122,9 @@ internal static class LobbySettingCatalog
                 return Enum.GetValues<Series>().Select(series => new LobbySettingOption(series.ToString(), SeriesTitle(series),
                     SeriesDescription(series), snapshot.PinnedTokenSeriesIds.Contains(series.ToString()),
                     snapshot.PinnedTokenSeriesIds.Contains(series.ToString()) || snapshot.PinnedTokenSeriesIds.Count < 2,
-                    s => ToggleSeries(s, series.ToString())));
+                    s => ToggleSeries(s, series.ToString())))
+                    .Concat(new[] { "GardenCourtyard", "AnomalousLibrary" }.Select(id => new LobbySettingOption(
+                        id, Text("series_" + id), Text("unfinished"), false, false, _ => { }, true)));
             case Key.PinnedDistortionComponent:
                 return new[] { new LobbySettingOption("", Text("unassigned"), Text("distortion_random"),
                         string.IsNullOrEmpty(snapshot.PinnedDistortionComponentId), true, s => s.PinnedDistortionComponentId = "") }

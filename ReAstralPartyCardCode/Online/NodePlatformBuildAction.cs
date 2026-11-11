@@ -52,7 +52,7 @@ internal static class NodePlatformBuildAction
 
             var point = run.Map.GetPoint(coord)!;
             var placement = new NodePlatformPlacement(request.Address, definition.Id, (int)point.PointType,
-                definition.ReplacementType is { } type ? (int)type : null, context.Player.NetId);
+                definition.ReplacementType is { } type ? (int)type : null, context.Player.NetId, definition.Layer);
             var committed = false;
             NodePlatformState.Modify(run, data =>
             {

@@ -14,7 +14,7 @@ public sealed class ReAstralPartyRunSettingsStartPatch : IPatchMethod
     public static bool IsCritical => false;
 
     public static string Description =>
-        "Initialize Final Arena distortion components for fresh runs before startup UI reads them";
+        "Initialize Grand Final Arena distortion components for fresh runs before startup UI reads them";
 
     public static ModPatchTarget[] GetTargets()
     {

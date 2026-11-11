@@ -51,7 +51,6 @@ public sealed class StartingPersonRelicSelectionPatch : IPatchMethod
     private static async Task RunAfterStartRun(Task originalTask, RunState runState)
     {
         await originalTask;
-        LobbyGameplaySettingsSync.MarkRunStarting();
         StartingPersonHostLaunchSync.Register();
         DevConsoleCommandNotificationSync.Register();
         LogInfo("P002",

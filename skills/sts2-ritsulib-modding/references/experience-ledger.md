@@ -161,6 +161,15 @@
 - 修改位置：`LobbySettingCard`、`LobbySettingsEntry`、三语设置资源。实际检查发现：纹理赋值顺序使最小尺寸撑出卡框，部分标题在节点入树后因字体回退与主题行距覆盖状态；英日原 Jewelry key 缺失也会中断整页构造。依据：真实 Godot 隔离渲染截图、首个 LocException 和实际 Label 行高。修正：先设 IgnoreSize，再设纹理与尺寸；固定文字区域并在真实布局后收敛字号；补齐三语 key、导出 cover 和 PengoTarot MIT 许可。下次自检：不能只用构造时尺寸或中文截图；检查所有可见卡构造完成，三语与 1920/1280/宽屏下标题、状态、说明和子选项不重叠。
 - 验证记录统一在 `doc/tasks/lobby-card-settings/delivery.md`，隔离测试与原始截图在 `_build_out/test-artifacts/lobby-card-settings/`。构建、安装与隔离引擎检查不能替代真实双人开局、首战、保存重进、checksum、实体手柄或与 PengoTarot 同启用的实机证据。
 
+### ReAstralParty 准备房间：2026-11-11 开局后重复加锁与清理挂点缺失
+
+- 修改位置：`Online/StartingPersonRelicSelectionPatch.RunAfterStartRun`、`Settings/ReAstralPartyRunSettingsSync.RunSettingsSyncState`。原错误：本局同步解锁后，人格启动补丁重新调用 `MarkRunStarting`；随后缓存返回不执行同步收尾。依据：0.6.116 日志先出现 `source=stored_snapshot`，之后才出现 P002/P005/P006；实际 `_syncTask != null` 分支直接返回。修正：删除人格启动补丁重复加锁，首次和缓存同步统一执行带房间身份的交接收尾，正常及固定兜底完成均解锁。下次修改前自检：逐一对照所有加锁位置、实际执行顺序及缓存路径，覆盖星辉开关两种值和连续三次重开，不能只测首次 Committing。
+- 修改位置：准备页挂载补丁、`LobbyGameplaySettingsLifecycle`、`LobbyGameplaySettingsSession`、`CharacterSelectGameplayPreviewPanel`。原错误：向角色选择页未声明的 `_ExitTree` 查找挂点后静默跳过；页面复用时房间身份、旧快照及订阅未可靠清理。依据：当前 v0.107.1 反编译确认 `AfterInitialized`、`CleanUpLobby(bool, NetError)`，清理会将 Lobby 置空，成功开局、取消和失败均经过此入口。修正：在真实初始化后绑定房间，清理前捕获身份、清理后释放对应房间；委托捕获连接及房间身份，身份检查与应用在同一锁内完成；旧异步和延迟回调不能影响新房间，本局保存快照保持。下次修改前自检：确认挂点确实注册，测试同页复用、取消、断开、启动失败、重复清理及旧回调；不能把节点释放等同于房间已关闭。
+- 修改位置：`LobbySettingCard.Present`、`LobbySettingCatalog.IsActive/ArtOptionId` 和总览刷新。原错误：锁定颜色覆盖启用颜色；总览把翻译摘要传给图标映射，并把没有指定的项也视为已选中。依据：实际 Present 的 locked 优先分支及 Summary 调用链，子选项则已使用稳定 option.Id。修正：启用或选中始终亮色，权限由边框和提示表达；空指定项暗色，总览选图使用稳定 ID。下次修改前自检：覆盖客机已启用、房主关闭、规则锁定已选中及三语切换，检查真实 Godot 颜色和资源路径，不只检查文字与子选项。
+- 修改位置：`CreateSafeSnapshot`、`GetCurrentContentMode`、纯真天使 getter、快照生成和三语说明。原错误：所谓安全快照读取本机配置，纯展示字段混入玩法交接。依据：`CreateSafeSnapshot` 原来转发 `CreateRuntimeSnapshot`；实际卡面经 `EnableHiddenBetaCardPortraitMode` 读取本机配置，而运行快照 getter 没有卡面调用方。修正：缺失权威数据时使用固定玩法默认值；纯真天使始终本机独立，旧存档字段仅保留兼容，新生成玩法快照不复制本机值，保留原隐藏卡面组合。下次修改前自检：让主客机本地配置相反，分别核验玩法快照及本机卡面；固定默认值仍可能与房主不同，不能称作已消除联机分歧。
+- 修改位置：`CharacterSelectGameplayPreviewPanel.Open/OnClosed`。原错误：弹窗 `QueueFree` 后的 `_ExitTree` 回调会延迟解除入口暂停；旧弹窗回调还可能清空新弹窗引用。依据：真实 Godot 专项检查 `reopen-fourth-errors.log` 在实际 `CleanUpLobby` 补丁收尾后报告“清理后入口暂停”失败；`LobbySettingsPopup.Close` 经原生容器清理后，`_closed` 在节点退出时才执行。修正：读取及写入委托绑定创建时的 session，关闭回调同时核对房间和弹窗身份；已清理房间或旧弹窗回调不能更改入口与新弹窗。下次修改前自检：先清理旧房间，再在同页打开新弹窗并触发旧关闭回调；确认入口暂停、新弹窗引用和订阅均正确。
+- 验证边界：专项记录保存在 `doc/tasks/lobby-card-settings/reopen-fix.md`，测试材料使用 `_build_out/test-artifacts/lobby-reopen/`。完成时分别记录静态、真实运行时隔离、构建/导出、安装及双人实机证据；Spine 动画异常没有关联证据时单独记录。
+
 ## Verification gate
 
 完成前必须回答：

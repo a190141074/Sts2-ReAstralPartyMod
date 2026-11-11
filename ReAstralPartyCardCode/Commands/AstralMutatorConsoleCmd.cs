@@ -17,7 +17,7 @@ public sealed class AstralMutatorConsoleCmd : AbstractConsoleCmd
     public override string Args => "";
 
     public override string Description =>
-        "[ReAstralPartyMod] Reroll Final Arena distortion components for the current run";
+        "[ReAstralPartyMod] Reroll Grand Final Arena distortion components for the current run";
 
     public override bool IsNetworked => false;
     public override bool DebugOnly => false;
@@ -37,13 +37,13 @@ public sealed class AstralMutatorConsoleCmd : AbstractConsoleCmd
 
         if (!TokenSeriesAvailabilityHelper.TryGetState(runState, out var state) ||
             !state.OpenSeries.Contains(TokenSeriesAvailabilityHelper.TokenSeries.FinalArena))
-            return new CmdResult(false, "Final Arena is not open.");
+            return new CmdResult(false, "Grand Final Arena is not open.");
 
         var components = FinalArenaSeriesHelper.RegenerateComponents(runState);
         _ = FinalArenaSeriesHelper.EnsureInitializedAndAppliedAsync(runState, false, false);
         return new CmdResult(
             true,
-            $"Rerolled Final Arena distortion components: {BuildComponentSummary(components)}");
+            $"Rerolled Grand Final Arena distortion components: {BuildComponentSummary(components)}");
     }
 
     private static string BuildComponentSummary(IReadOnlyList<FinalArenaDistortionComponent> components)

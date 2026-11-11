@@ -2,10 +2,13 @@
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json.Nodes;
 using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Runs;
+using ReAstralPartyMod.ReAstralPartyCardCode.Online;
 using STS2RitsuLib;
 using STS2RitsuLib.RunData;
+using STS2RitsuLib.Utils.Persistence.Migration;
 
 namespace ReAstralPartyMod.ReAstralPartyCardCode.MapPlatforms;
 
@@ -20,14 +23,19 @@ public static class NodePlatformState
         using (RitsuLibFramework.BeginModDataRegistration(MainFile.ModId))
             _store = RitsuLibFramework.GetRunSavedDataStore(MainFile.ModId).Register("node_platforms",
                 static () => new NodePlatformRunData(), new RunSavedDataOptions
-                { SchemaVersion = 1, WritePolicy = RunSavedDataWritePolicy.WhenNonDefault });
+                { SchemaVersion = 2, WritePolicy = RunSavedDataWritePolicy.WhenNonDefault,
+                    Migrations = [new BuildingLayerMigration()] });
     }
 
     public static NodePlatformRunData Get(RunState run) => _store.Get(run);
 
+    /// <summary>仅由已验证房主身份的同步入口应用完整存档；显示不另存权威数据。</summary>
+    internal static void ApplySnapshot(RunState run, NodePlatformRunData data) => _store.Set(run, data);
+
     internal static void Modify(RunState run, Action<NodePlatformRunData> update)
     {
         _store.Modify(run, data => { update(data); data.Revision++; });
+        AstralRelicStoreMapSync.NotifyStateChanged(run);
     }
 
     /// <summary>结算完成后仅通知地图显示；显示订阅失败不能使已提交的建造被判为失败。</summary>
@@ -57,10 +65,17 @@ public static class NodePlatformState
     public static NodePlatformAddress Address(RunState run, MapCoord coord) =>
         new(Scope(run), run.CurrentActIndex, coord.col, coord.row);
 
-    public static NodePlatformPlacement? At(RunState run, MapCoord coord)
+    public static NodePlatformPlacement? At(RunState run, MapCoord coord,
+        NodePlatformLayer layer = NodePlatformLayer.Building)
     {
         var address = Address(run, coord);
-        return Get(run).Platforms.FirstOrDefault(placement => placement.Address == address);
+        return Get(run).Platforms.FirstOrDefault(placement => placement.Address == address && placement.Layer == layer);
+    }
+
+    public static IEnumerable<NodePlatformPlacement> AtAll(RunState run, MapCoord coord)
+    {
+        var address = Address(run, coord);
+        return Get(run).Platforms.Where(item => item.Address == address).OrderByDescending(item => item.Layer);
     }
 
     /// <summary>恢复已保存的类型变化，不生成新地图，不触发地块奖励，也不恢复未知地块的玩法。</summary>
@@ -79,4 +94,12 @@ public static class NodePlatformState
     }
 
     private sealed record ScopeIdentity(string Value);
+
+    private sealed class BuildingLayerMigration : IMigration
+    {
+        public int FromVersion => 1;
+        public int ToVersion => 2;
+        // 旧记录缺少 Layer 时使用 Building = 0；新增集合由模型初始化，保留所有旧结算记录。
+        public bool Migrate(JsonObject data) => true;
+    }
 }

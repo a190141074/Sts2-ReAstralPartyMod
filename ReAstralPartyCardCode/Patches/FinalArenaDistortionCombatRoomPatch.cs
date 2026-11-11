@@ -12,7 +12,7 @@ public sealed class FinalArenaDistortionCombatRoomPatch : IPatchMethod
     public static bool IsCritical => false;
 
     public static string Description =>
-        "Install Final Arena's hidden combat modifier only when a combat room is about to create its combat state";
+        "Install Grand Final Arena's hidden combat modifier only when a combat room is about to create its combat state";
 
     public static ModPatchTarget[] GetTargets()
     {

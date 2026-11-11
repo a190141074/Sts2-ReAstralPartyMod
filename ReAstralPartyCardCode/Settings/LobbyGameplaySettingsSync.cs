@@ -134,6 +134,7 @@ public sealed class LobbyGameplaySettingsSnapshot
 
     public TokenSeriesMode TokenSeriesMode { get; set; } = TokenSeriesMode.RandomTwo;
     public bool EnableMechTideMode { get; set; }
+    public bool EnableAsterism { get; set; }
     public List<string> PinnedTokenSeriesIds { get; set; } = [];
     public string PinnedDistortionComponentId { get; set; } = string.Empty;
 
@@ -187,6 +188,7 @@ public sealed class LobbyGameplaySettingsSnapshot
             StartingPersonMode = StartingPersonMode,
             TokenSeriesMode = TokenSeriesMode,
             EnableMechTideMode = EnableMechTideMode,
+            EnableAsterism = EnableAsterism,
             PinnedTokenSeriesIds = GameplaySelectionRules.NormalizeSeries(PinnedTokenSeriesIds),
             PinnedDistortionComponentId = GameplaySelectionRules.NormalizeComponent(PinnedDistortionComponentId),
             BannedRelicIdsSerialized = [.. BannedRelicIdsSerialized]
@@ -213,6 +215,7 @@ public sealed class LobbyGameplaySettingsSnapshot
             StartingPersonMode = ReAstralPartyModSettingsManager.ConfiguredStartingPersonaMode,
             TokenSeriesMode = ReAstralPartyModSettingsManager.TokenSeriesMode,
             EnableMechTideMode = ReAstralPartyModSettingsManager.EnableMechTideMode,
+            EnableAsterism = ReAstralPartyModSettingsManager.EnableAsterism,
             PinnedTokenSeriesIds = GameplaySelectionRules.NormalizeSeries(ReAstralPartyModSettingsManager.PinnedTokenSeriesIds),
             PinnedDistortionComponentId = GameplaySelectionRules.NormalizeComponent(ReAstralPartyModSettingsManager.PinnedDistortionComponentId),
             BannedRelicIdsSerialized =
@@ -227,26 +230,16 @@ public sealed class LobbyGameplaySettingsSnapshot
     }
 }
 
-internal static class LobbyGameplaySettingsSync
+internal static partial class LobbyGameplaySettingsSync
 {
     private static readonly object Gate = new();
 
     private static INetGameService? _registeredNetService;
     private static LobbyGameplaySettingsSnapshot? _currentSnapshot;
-    private static bool _runStartPending;
+    private static MessageHandlerDelegate<AstralLobbyGameplaySettingsSnapshotMessage>? _snapshotHandler;
+    private static MessageHandlerDelegate<AstralLobbyGameplaySettingsRequestMessage>? _requestHandler;
 
     public static event Action<LobbyGameplaySettingsSnapshot>? SnapshotChanged;
-
-    public static bool IsRunStartPending
-    {
-        get
-        {
-            lock (Gate)
-            {
-                return _runStartPending;
-            }
-        }
-    }
 
     public static bool TryGetSnapshot(out LobbyGameplaySettingsSnapshot snapshot)
     {
@@ -281,6 +274,8 @@ internal static class LobbyGameplaySettingsSync
 
     public static void ResetForContentModeSwitch()
     {
+        if (CurrentLobby == null || IsRunStartPending || LobbyGameplayNetRoleHelper.GetCurrentRole(_registeredNetService)
+            is not (LobbyGameplayNetRole.Host or LobbyGameplayNetRole.Singleplayer)) return;
         SetSnapshotInternal(
             LobbyGameplaySettingsSnapshot.FromPersistent(ReAstralPartyModSettingsManager.ReadLocalSettings()),
             "content_mode_switch",
@@ -291,12 +286,12 @@ internal static class LobbyGameplaySettingsSync
     public static void UpdateLocalLobbySnapshot(Action<LobbyGameplaySettingsSnapshot> mutator)
     {
         ArgumentNullException.ThrowIfNull(mutator);
-        if (IsRunStartPending || LobbyGameplayNetRoleHelper.GetCurrentRole(_registeredNetService)
-            is not (LobbyGameplayNetRole.Host or LobbyGameplayNetRole.Singleplayer)) return;
 
         LobbyGameplaySettingsSnapshot updated;
         lock (Gate)
         {
+            if (_currentLobby == null || _runStartPending || LobbyGameplayNetRoleHelper.GetCurrentRole(_registeredNetService)
+                is not (LobbyGameplayNetRole.Host or LobbyGameplayNetRole.Singleplayer)) return;
             updated = (_currentSnapshot ?? BuildFallbackSnapshot()).Clone();
             mutator(updated);
             SanitizeSnapshot(updated);
@@ -368,8 +363,21 @@ internal static class LobbyGameplaySettingsSync
             if (_registeredNetService != null)
                 UnregisterHandlersLocked(_registeredNetService);
 
-            netService.RegisterMessageHandler<AstralLobbyGameplaySettingsSnapshotMessage>(HandleSnapshotMessage);
-            netService.RegisterMessageHandler<AstralLobbyGameplaySettingsRequestMessage>(HandleRequestMessage);
+            // 委托捕获本次房间与连接，旧连接延迟回调不得写入下一房间。
+            var lobby = _currentLobby;
+            _snapshotHandler = (message, sender) =>
+            {
+                // 身份检查与应用保持原子性，避免检查之后房间刚好被替换。
+                lock (Gate)
+                    if (IsRegisteredSession(netService, lobby)) HandleSnapshotMessage(message, sender);
+            };
+            _requestHandler = (message, sender) =>
+            {
+                lock (Gate)
+                    if (IsRegisteredSession(netService, lobby)) HandleRequestMessage(message, sender);
+            };
+            netService.RegisterMessageHandler(_snapshotHandler);
+            netService.RegisterMessageHandler(_requestHandler);
             _registeredNetService = netService;
         }
 
@@ -381,40 +389,12 @@ internal static class LobbyGameplaySettingsSync
         lock (Gate)
         {
             netService ??= _registeredNetService ?? RunManager.Instance?.NetService;
-            if (netService == null)
+            if (netService == null || !ReferenceEquals(_registeredNetService, netService))
                 return;
 
             UnregisterHandlersLocked(netService);
             if (ReferenceEquals(_registeredNetService, netService))
                 _registeredNetService = null;
-        }
-    }
-
-    public static void MarkRunStarting()
-    {
-        lock (Gate)
-        {
-            _runStartPending = true;
-        }
-    }
-
-    public static void OnRunSnapshotEstablished()
-    {
-        lock (Gate)
-        {
-            _currentSnapshot = null;
-            _runStartPending = false;
-        }
-    }
-
-    public static void ClearIfLobbyClosedWithoutRunStart()
-    {
-        lock (Gate)
-        {
-            if (_runStartPending)
-                return;
-
-            _currentSnapshot = null;
         }
     }
 
@@ -488,14 +468,16 @@ internal static class LobbyGameplaySettingsSync
 
     private static void UnregisterHandlersLocked(INetGameService netService)
     {
-        netService.UnregisterMessageHandler<AstralLobbyGameplaySettingsSnapshotMessage>(HandleSnapshotMessage);
-        netService.UnregisterMessageHandler<AstralLobbyGameplaySettingsRequestMessage>(HandleRequestMessage);
+        if (_snapshotHandler != null) netService.UnregisterMessageHandler(_snapshotHandler);
+        if (_requestHandler != null) netService.UnregisterMessageHandler(_requestHandler);
+        _snapshotHandler = null;
+        _requestHandler = null;
     }
 }
 
 public struct AstralLobbyGameplaySettingsSnapshotMessage : INetMessage, IPacketSerializable
 {
-    private const int SchemaVersion = 22;
+    private const int SchemaVersion = 23;
 
     public AstralContentMode CurrentContentMode { get; set; }
     public bool EnableStartingInitialPoint { get; set; }
@@ -512,6 +494,7 @@ public struct AstralLobbyGameplaySettingsSnapshotMessage : INetMessage, IPacketS
     public StartingPersonMode StartingPersonMode { get; set; }
     public TokenSeriesMode TokenSeriesMode { get; set; }
     public bool EnableMechTideMode { get; set; }
+    public bool EnableAsterism { get; set; }
     public List<string> PinnedTokenSeriesIds { get; set; } = [];
     public string PinnedDistortionComponentId { get; set; } = string.Empty;
     public List<string> BannedRelicIdsSerialized { get; set; }
@@ -533,6 +516,7 @@ public struct AstralLobbyGameplaySettingsSnapshotMessage : INetMessage, IPacketS
         StartingPersonMode = snapshot.StartingPersonMode;
         TokenSeriesMode = snapshot.TokenSeriesMode;
         EnableMechTideMode = snapshot.EnableMechTideMode;
+        EnableAsterism = snapshot.EnableAsterism;
         PinnedTokenSeriesIds = GameplaySelectionRules.NormalizeSeries(snapshot.PinnedTokenSeriesIds);
         PinnedDistortionComponentId = GameplaySelectionRules.NormalizeComponent(snapshot.PinnedDistortionComponentId);
         BannedRelicIdsSerialized =
@@ -564,6 +548,7 @@ public struct AstralLobbyGameplaySettingsSnapshotMessage : INetMessage, IPacketS
         writer.WriteEnum(StartingPersonMode);
         writer.WriteEnum(TokenSeriesMode);
         writer.WriteBool(EnableMechTideMode);
+        writer.WriteBool(EnableAsterism);
         var pinned = GameplaySelectionRules.NormalizeSeries(PinnedTokenSeriesIds);
         writer.WriteInt(pinned.Count);
         foreach (var id in pinned) writer.WriteString(id);
@@ -599,6 +584,7 @@ public struct AstralLobbyGameplaySettingsSnapshotMessage : INetMessage, IPacketS
         StartingPersonMode = reader.ReadEnum<StartingPersonMode>();
         TokenSeriesMode = reader.ReadEnum<TokenSeriesMode>();
         EnableMechTideMode = reader.ReadBool();
+        EnableAsterism = reader.ReadBool();
         var pinnedCount = reader.ReadInt();
         if (pinnedCount is < 0 or > 2) throw new InvalidOperationException("Invalid pinned expansion count.");
         PinnedTokenSeriesIds = [];
@@ -630,6 +616,7 @@ public struct AstralLobbyGameplaySettingsSnapshotMessage : INetMessage, IPacketS
             StartingPersonMode = StartingPersonMode,
             TokenSeriesMode = TokenSeriesMode,
             EnableMechTideMode = EnableMechTideMode,
+            EnableAsterism = EnableAsterism,
             PinnedTokenSeriesIds = GameplaySelectionRules.NormalizeSeries(PinnedTokenSeriesIds),
             PinnedDistortionComponentId = GameplaySelectionRules.NormalizeComponent(PinnedDistortionComponentId),
             BannedRelicIdsSerialized =

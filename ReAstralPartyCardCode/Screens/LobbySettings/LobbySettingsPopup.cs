@@ -123,9 +123,9 @@ internal sealed partial class LobbySettingsPopup : Control, IScreenContext
             var card = _cards[definition.Key];
             card.Visible = AstralContentModeRegistry.GetAvailability(snapshot.CurrentContentMode, definition.Key, true) != AstralModeAvailability.Hidden;
             var locked = !CanChange(definition.Key);
-            var active = definition.ReadToggle?.Invoke(snapshot) ?? true;
+            var active = LobbySettingCatalog.IsActive(definition, snapshot);
             card.Present(LobbySettingCatalog.Summary(definition, snapshot), active, locked,
-                definition.ReadToggle == null ? LobbySettingCatalog.Summary(definition, snapshot) : null);
+                LobbySettingCatalog.ArtOptionId(definition.Key, snapshot));
         }
         if (_selection.HasValue)
         {

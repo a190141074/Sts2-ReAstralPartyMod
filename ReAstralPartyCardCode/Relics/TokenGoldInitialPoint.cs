@@ -6,6 +6,7 @@ using ReAstralPartyMod.ReAstralPartyCardCode.Distortion;
 using ReAstralPartyMod.ReAstralPartyCardCode.Patches;
 using ReAstralPartyMod.ReAstralPartyCardCode.RestSite;
 using ReAstralPartyMod.ReAstralPartyCardCode.Utils;
+using ReAstralPartyMod.ReAstralPartyCardCode.MapPlatforms;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Gold;
 using MegaCrit.Sts2.Core.Entities.Players;
@@ -70,7 +71,10 @@ public class TokenGoldInitialPoint : AstralPartyRelicModel
         if (Owner == null || player != Owner)
             return new LocString("rest_site_ui", $"OPTION_{InitialPointRestSiteOption.OptionKey}.description_stage1");
 
-        return new LocString("rest_site_ui", GetDescriptionKey());
+        var description = new LocString("rest_site_ui", GetDescriptionKey());
+        if (!IsMaxedAscension() && BasePlatformEffects.FreeAscension(player))
+            description = new LocString("rest_site_ui", GetDescriptionKey() + "_free");
+        return description;
     }
 
     public async Task<bool> ResolveRestSiteOptionSelection(Player player)
@@ -104,7 +108,8 @@ public class TokenGoldInitialPoint : AstralPartyRelicModel
             if (selectionResult.SelectedRelic == null)
                 return false;
 
-            await PersonMultiplayerEffectHelper.LoseGoldDeterministic(goldCost, player, GoldLossType.Spent);
+            if (goldCost > 0) await PersonMultiplayerEffectHelper.LoseGoldDeterministic(goldCost, player, GoldLossType.Spent);
+            BasePlatformEffects.ConsumeAscension(player);
             AstralParty_TokenGoldInitialPointRemainingRerolls = selectionResult.RemainingRerolls;
             await PersonMultiplayerEffectHelper.ObtainRelicDeterministic(player, selectionResult.SelectedRelic);
             AstralParty_TokenGoldInitialPointAscensionCount =
@@ -124,6 +129,7 @@ public class TokenGoldInitialPoint : AstralPartyRelicModel
 
     private int GetCurrentAscensionCost()
     {
+        if (Owner != null && BasePlatformEffects.FreeAscension(Owner)) return 0;
         if (FinalArenaSeriesHelper.ShouldKeepInitialPointCostMinimum(Owner?.RunState))
             return FirstAscensionCost;
 

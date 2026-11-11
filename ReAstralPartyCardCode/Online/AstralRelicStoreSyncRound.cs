@@ -12,7 +12,7 @@ internal readonly record struct AstralRelicStoreSyncScope(
 internal readonly record struct AstralRelicStoreNodeSnapshot(int ActIndex, int Col, int Row);
 
 internal sealed record AstralRelicStoreSyncState(
-    bool Enabled, AstralRelicStoreNodeSnapshot[] Nodes, string[] ConsumedActKeys);
+    bool Enabled, AstralRelicStoreNodeSnapshot[] Nodes, string[] ConsumedActKeys, string PlatformsJson = "");
 
 internal readonly record struct AstralRelicStoreSyncPacket(
     AstralRelicStoreSyncKind Kind, AstralRelicStoreSyncScope Scope, int Revision,

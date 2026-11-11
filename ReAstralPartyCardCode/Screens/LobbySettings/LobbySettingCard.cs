@@ -19,7 +19,7 @@ internal sealed partial class LobbySettingCard : Button
     internal event Action? Inspected;
     internal string Identity { get; }
 
-    internal LobbySettingCard(string identity, string title, Vector2 size)
+    internal LobbySettingCard(string identity, string title, Vector2 size, bool square = false)
     {
         Identity = identity;
         Name = "Card_" + (string.IsNullOrEmpty(identity) ? "Default" : identity);
@@ -40,6 +40,7 @@ internal sealed partial class LobbySettingCard : Button
             MouseFilter = MouseFilterEnum.Ignore
         };
         _visual.AddChild(_art);
+        if (square) { _art.Position = new Vector2((size.X - 102) / 2, 6); _art.Size = new Vector2(102, 102); }
         var band = new ColorRect
         {
             Color = new Color(0.025f, 0.035f, 0.07f, 0.93f), Position = new Vector2(5, size.Y - 116),
@@ -56,6 +57,13 @@ internal sealed partial class LobbySettingCard : Button
         _stateBounds = new Vector2(size.X - 16, 47);
         _state.Size = _stateBounds;
         _visual.AddChild(_state);
+        if (square)
+        {
+            band.Position = new Vector2(5, 110); band.Size = new Vector2(size.X - 10, 85);
+            _title.Position = new Vector2(8, 110); _titleBounds = new Vector2(size.X - 16, 40);
+            _state.Position = new Vector2(8, 151); _stateBounds = new Vector2(size.X - 16, 44);
+            FitText(_title, _titleBounds, 18, 11); _state.Size = _stateBounds;
+        }
         MouseEntered += () => { _hovered = true; Inspect(); };
         MouseExited += () => { _hovered = false; Animate(HasFocus()); };
         FocusEntered += Inspect;
@@ -68,8 +76,8 @@ internal sealed partial class LobbySettingCard : Button
         FitText(_state, _stateBounds, 17, 12);
         SetProcess(true);
         _state.AddThemeColorOverride("font_color", locked ? LobbySettingsTheme.Muted : LobbySettingsTheme.Cyan);
-        _art.Modulate = locked ? new Color(0.35f, 0.35f, 0.4f, 0.7f)
-            : active ? Colors.White : new Color(0.48f, 0.48f, 0.53f, 0.8f);
+        // 亮度只表达启用或选中状态，编辑权限由边框和提示表达。
+        _art.Modulate = active ? Colors.White : new Color(0.48f, 0.48f, 0.53f, 0.8f);
         _art.Texture = LobbySettingsTheme.CardTexture(Identity, optionId);
         _border = locked ? new Color("414655") : active ? LobbySettingsTheme.Pink : new Color("495468");
         UpdateBorder(_hovered || HasFocus());

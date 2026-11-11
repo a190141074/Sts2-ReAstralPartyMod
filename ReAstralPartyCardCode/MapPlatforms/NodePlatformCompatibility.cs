@@ -39,4 +39,15 @@ public static class NodePlatformCompatibility
             && placement.Address.Act == run.CurrentActIndex && placement.Address.Row == destination.row
             && NodePlatformRegistry.Find(placement.PlatformId)?.OpensEntireRow == true);
     }
+
+    /// <summary>突击只扩展当前节点的下一次选点；保留原连线，允许前方两行内的 Boss。</summary>
+    public static bool AllowsAssault(RunState run, MapCoord destination)
+    {
+        if (!IsSupportedMap(run) || run.CurrentMapCoord is not { } current
+            || !BasePlatformEffects.IsAt(run, BasePlatformKind.Assault)
+            || !NodePlatformRules.IsAssaultRow(current.row, destination.row)) return false;
+        var point = run.Map.GetPoint(destination);
+        return point != null && point.PointType is MapPointType.Monster or MapPointType.Elite or MapPointType.Boss
+            && (point.PointType == MapPointType.Boss || !IsProtectedPoint(run, point));
+    }
 }

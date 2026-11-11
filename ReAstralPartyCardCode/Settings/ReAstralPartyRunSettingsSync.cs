@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Multiplayer.Game;
+using MegaCrit.Sts2.Core.Multiplayer.Game.Lobby;
 using MegaCrit.Sts2.Core.Runs;
 using ReAstralPartyMod.ReAstralPartyCardCode.Online;
 using STS2RitsuLib.Utils;
@@ -40,9 +41,11 @@ public sealed class ReAstralPartyRunSettingsSnapshot
 
     public TokenSeriesMode TokenSeriesMode { get; set; } = TokenSeriesMode.RandomTwo;
     public bool EnableMechTideMode { get; set; }
+    public bool EnableAsterism { get; set; }
     public List<string> PinnedTokenSeriesIds { get; set; } = [];
     public string PinnedDistortionComponentId { get; set; } = string.Empty;
 
+    // 仅保留旧存档字段兼容，卡面始终读取本机设置。
     public bool EnablePureAngelMode { get; set; } = true;
 
 
@@ -109,6 +112,7 @@ public sealed class ReAstralPartyRunSettingsSnapshot
             StartingPersonMode = StartingPersonMode,
             TokenSeriesMode = TokenSeriesMode,
             EnableMechTideMode = EnableMechTideMode,
+            EnableAsterism = EnableAsterism,
             PinnedTokenSeriesIds = GameplaySelectionRules.NormalizeSeries(PinnedTokenSeriesIds),
             PinnedDistortionComponentId = GameplaySelectionRules.NormalizeComponent(PinnedDistortionComponentId),
             EnablePureAngelMode = EnablePureAngelMode,
@@ -191,6 +195,7 @@ internal static class ReAstralPartyRunSettingsSync
         snapshot.StartingPersonMode = lobbySnapshot.StartingPersonMode;
         snapshot.TokenSeriesMode = lobbySnapshot.TokenSeriesMode;
         snapshot.EnableMechTideMode = lobbySnapshot.EnableMechTideMode;
+        snapshot.EnableAsterism = lobbySnapshot.EnableAsterism;
         snapshot.PinnedTokenSeriesIds = GameplaySelectionRules.NormalizeSeries(lobbySnapshot.PinnedTokenSeriesIds);
         snapshot.PinnedDistortionComponentId = GameplaySelectionRules.NormalizeComponent(lobbySnapshot.PinnedDistortionComponentId);
         snapshot.EnableExtremeMode = lobbySnapshot.EnableExtremeMode;
@@ -205,7 +210,8 @@ internal static class ReAstralPartyRunSettingsSync
 
     private static ReAstralPartyRunSettingsSnapshot CreateSafeSnapshot()
     {
-        return CreateRuntimeSnapshot();
+        // 缺失权威数据时使用固定玩法默认值，不能读取客机自己的配置。
+        return new ReAstralPartyRunSettingsSnapshot();
     }
 
     private static ReAstralPartyRunSettingsSnapshot CreateRuntimeSnapshot()
@@ -228,9 +234,9 @@ internal static class ReAstralPartyRunSettingsSync
             StartingPersonMode = ReAstralPartyModSettingsManager.ConfiguredStartingPersonaMode,
             TokenSeriesMode = ReAstralPartyModSettingsManager.TokenSeriesMode,
             EnableMechTideMode = ReAstralPartyModSettingsManager.EnableMechTideMode,
+            EnableAsterism = ReAstralPartyModSettingsManager.EnableAsterism,
             PinnedTokenSeriesIds = GameplaySelectionRules.NormalizeSeries(ReAstralPartyModSettingsManager.PinnedTokenSeriesIds),
             PinnedDistortionComponentId = GameplaySelectionRules.NormalizeComponent(ReAstralPartyModSettingsManager.PinnedDistortionComponentId),
-            EnablePureAngelMode = ReAstralPartyModSettingsManager.EnablePureAngelMode,
             BannedRelicIdsSerialized =
             [
                 .. ReAstralPartyModSettingsManager.GetBannedRelicIds(null)
@@ -247,7 +253,6 @@ internal static class ReAstralPartyRunSettingsSync
         if (ReAstralPartyModSettingsManager.TryGetStoredRunSettingsSnapshot(runState, out var storedSnapshot))
         {
             state.SetSnapshot(runState, storedSnapshot);
-            LobbyGameplaySettingsSync.OnRunSnapshotEstablished();
             LogSnapshotEstablished(runState, "stored_snapshot");
             return Task.FromResult(storedSnapshot);
         }
@@ -271,7 +276,6 @@ internal static class ReAstralPartyRunSettingsSync
         {
             var localSnapshot = CreateLocalSnapshot();
             state.SetSnapshot(runState, localSnapshot);
-            LobbyGameplaySettingsSync.OnRunSnapshotEstablished();
             LogSnapshotEstablished(runState, "local_singleplayer");
             return Task.FromResult(localSnapshot);
         }
@@ -279,7 +283,6 @@ internal static class ReAstralPartyRunSettingsSync
         if (TryCreateRunSnapshotFromLobby(out var lobbySnapshot))
         {
             state.SetSnapshot(runState, lobbySnapshot);
-            LobbyGameplaySettingsSync.OnRunSnapshotEstablished();
             LogSnapshotEstablished(runState, "lobby_snapshot");
             MainFile.Logger.Info($"{MainFile.ModId} settings sync established from lobby snapshot.");
             return Task.FromResult(lobbySnapshot);
@@ -289,7 +292,6 @@ internal static class ReAstralPartyRunSettingsSync
         {
             var localSnapshot = CreateLocalSnapshot();
             state.SetSnapshot(runState, localSnapshot);
-            LobbyGameplaySettingsSync.OnRunSnapshotEstablished();
             LogSnapshotEstablished(runState, "host_runtime_fallback");
             MainFile.Logger.Info($"{MainFile.ModId} settings sync established from host runtime fallback.");
             return Task.FromResult(localSnapshot);
@@ -319,7 +321,6 @@ internal static class ReAstralPartyRunSettingsSync
     /// <summary>复制同一份房主配置到开局暂存和本局快照，避免两条链漏传字段。</summary>
     internal static ReAstralPartyRunSettingsSnapshot CreateFromLobbySnapshot(LobbyGameplaySettingsSnapshot lobbySnapshot)
     {
-        var settings = ReAstralPartyModSettingsManager.ReadLocalSettings();
         return new ReAstralPartyRunSettingsSnapshot
         {
             CurrentContentMode = lobbySnapshot.CurrentContentMode,
@@ -338,9 +339,9 @@ internal static class ReAstralPartyRunSettingsSync
             StartingPersonMode = lobbySnapshot.StartingPersonMode,
             TokenSeriesMode = lobbySnapshot.TokenSeriesMode,
             EnableMechTideMode = lobbySnapshot.EnableMechTideMode,
+            EnableAsterism = lobbySnapshot.EnableAsterism,
             PinnedTokenSeriesIds = GameplaySelectionRules.NormalizeSeries(lobbySnapshot.PinnedTokenSeriesIds),
             PinnedDistortionComponentId = GameplaySelectionRules.NormalizeComponent(lobbySnapshot.PinnedDistortionComponentId),
-            EnablePureAngelMode = settings.EnablePureAngelMode,
             BannedRelicIdsSerialized =
             [
                 .. ReAstralPartyModSettingsManager.SanitizeSerializedBannedRelicIds(
@@ -383,6 +384,7 @@ internal static class ReAstralPartyRunSettingsSync
     {
         private readonly object _gate = new();
         private Task<ReAstralPartyRunSettingsSnapshot>? _syncTask;
+        private StartRunLobby? _lobby;
 
         public ReAstralPartyRunSettingsSnapshot? Snapshot { get; private set; }
 
@@ -391,11 +393,21 @@ internal static class ReAstralPartyRunSettingsSync
             lock (_gate)
             {
                 if (_syncTask != null)
-                    return _syncTask;
+                    return CompleteLobbyHandoffAsync(_syncTask, _lobby);
 
+                _lobby = LobbyGameplaySettingsSync.CurrentLobby;
                 _syncTask = SyncAsync(runState, this);
-                return _syncTask;
+                return CompleteLobbyHandoffAsync(_syncTask, _lobby);
             }
+        }
+
+        /// <summary>首次同步和缓存命中共用交接收尾，旧局完成不能解锁后来创建的房间。</summary>
+        private static async Task<ReAstralPartyRunSettingsSnapshot> CompleteLobbyHandoffAsync(
+            Task<ReAstralPartyRunSettingsSnapshot> task, StartRunLobby? lobby)
+        {
+            var snapshot = await task;
+            LobbyGameplaySettingsSync.OnRunSnapshotEstablished(lobby);
+            return snapshot;
         }
 
         public void SetSnapshot(RunState runState, ReAstralPartyRunSettingsSnapshot snapshot)

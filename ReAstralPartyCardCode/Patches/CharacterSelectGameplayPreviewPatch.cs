@@ -4,6 +4,8 @@ using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Multiplayer.Game;
+using MegaCrit.Sts2.Core.Multiplayer.Game.Lobby;
+using MegaCrit.Sts2.Core.Nodes.Screens.CharacterSelect;
 using MegaCrit.Sts2.Core.Runs;
 using ReAstralPartyMod.ReAstralPartyCardCode.Settings;
 using ReAstralPartyMod.ReAstralPartyCardCode.Screens.LobbySettings;
@@ -31,13 +33,24 @@ internal static class CharacterSelectGameplayPreviewPatchRegistrar
                 description: "UI patch: inject a draggable lobby gameplay-settings window into character select",
                 patchId: "character_select_gameplay_preview");
 
-        var exitTreeMethod = AccessTools.DeclaredMethod(targetType, "_ExitTree", Type.EmptyTypes);
-        if (exitTreeMethod != null)
+        var initializedMethod = AccessTools.DeclaredMethod(targetType, "AfterInitialized", Type.EmptyTypes);
+        if (initializedMethod != null)
             builder.Add(
-                exitTreeMethod,
-                DynamicPatchBuilder.FromMethod(
-                    typeof(CharacterSelectGameplayPreviewExitPatch),
+                initializedMethod,
+                postfix: DynamicPatchBuilder.FromMethod(typeof(CharacterSelectGameplayPreviewInitializedPatch),
+                    nameof(CharacterSelectGameplayPreviewInitializedPatch.Postfix)),
+                isCritical: false,
+                description: "UI patch: bind gameplay settings after the actual lobby is initialized",
+                patchId: "character_select_gameplay_preview_initialized");
+
+        var cleanupMethod = AccessTools.DeclaredMethod(targetType, "CleanUpLobby");
+        if (cleanupMethod != null)
+            builder.Add(
+                cleanupMethod,
+                prefix: DynamicPatchBuilder.FromMethod(typeof(CharacterSelectGameplayPreviewExitPatch),
                     nameof(CharacterSelectGameplayPreviewExitPatch.Prefix)),
+                postfix: DynamicPatchBuilder.FromMethod(typeof(CharacterSelectGameplayPreviewExitPatch),
+                    nameof(CharacterSelectGameplayPreviewExitPatch.Postfix)),
                 isCritical: false,
                 description: "UI patch: clear lobby gameplay-settings state when character select closes",
                 patchId: "character_select_gameplay_preview_exit");
@@ -63,14 +76,12 @@ internal static class CharacterSelectGameplayPreviewPatchRegistrar
 
 internal static class CharacterSelectGameplayPreviewReadyPatch
 {
-    private const string PreviewNodeName = "ReAstralPartyMod_CharacterSelectGameplayPreview";
+    internal const string PreviewNodeName = "ReAstralPartyMod_CharacterSelectGameplayPreview";
 
     public static void Postfix(Control __instance)
     {
         if (__instance.GetNodeOrNull<Control>(PreviewNodeName) != null)
             return;
-
-        LobbyGameplaySettingsSync.Register();
 
         var preview = new CharacterSelectGameplayPreviewPanel
         {
@@ -83,12 +94,31 @@ internal static class CharacterSelectGameplayPreviewReadyPatch
     }
 }
 
+internal static class CharacterSelectGameplayPreviewInitializedPatch
+{
+    public static void Postfix(NCharacterSelectScreen __instance)
+    {
+        var lobby = __instance.Lobby;
+        if (lobby == null) return;
+        LobbyGameplaySettingsSync.BeginLobby(lobby);
+        __instance.GetNodeOrNull<CharacterSelectGameplayPreviewPanel>(CharacterSelectGameplayPreviewReadyPatch.PreviewNodeName)
+            ?.BeginLobby(lobby);
+    }
+}
+
 internal static class CharacterSelectGameplayPreviewExitPatch
 {
-    public static void Prefix()
+    public static void Prefix(NCharacterSelectScreen __instance, out StartRunLobby? __state)
     {
-        LobbyGameplaySettingsSync.Unregister();
-        LobbyGameplaySettingsSync.ClearIfLobbyClosedWithoutRunStart();
+        // 原生清理会将 Lobby 置空，先捕获身份，收尾时只能清理同一房间。
+        __state = __instance.Lobby;
+    }
+
+    public static void Postfix(NCharacterSelectScreen __instance, StartRunLobby? __state)
+    {
+        __instance.GetNodeOrNull<CharacterSelectGameplayPreviewPanel>(CharacterSelectGameplayPreviewReadyPatch.PreviewNodeName)
+            ?.EndLobby(__state);
+        LobbyGameplaySettingsSync.EndLobby(__state);
     }
 }
 

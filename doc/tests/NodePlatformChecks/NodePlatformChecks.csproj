@@ -6,5 +6,6 @@
   <ItemGroup>
     <Compile Include="../../../ReAstralPartyCardCode/MapPlatforms/NodePlatformRules.cs" Link="NodePlatformRules.cs" />
     <Compile Include="../../../ReAstralPartyCardCode/MapPlatforms/NodePlatformRunData.cs" Link="NodePlatformRunData.cs" />
+    <Compile Include="../../../ReAstralPartyCardCode/Online/AstralRelicStoreSyncRound.cs" Link="AstralRelicStoreSyncRound.cs" />
   </ItemGroup>
 </Project>

@@ -1,6 +1,7 @@
 // 用途：准备房间卡牌 UI 的颜色、字体和资源映射；后续补卡图只需在此添加选项资源。
 using Godot;
 using STS2RitsuLib.Ui.Shell.Theme;
+using ReAstralPartyMod.ReAstralPartyCardCode.Distortion;
 
 namespace ReAstralPartyMod.ReAstralPartyCardCode.Screens.LobbySettings;
 
@@ -12,8 +13,22 @@ internal static class LobbySettingsTheme
     internal static readonly Color Ink = new("141923");
     internal static readonly Color Muted = new("a7b3c8");
 
-    internal static Texture2D CardTexture(string settingId, string? optionId = null) =>
-        ResourceLoader.Load<Texture2D>(CoverPath);
+    internal static Texture2D CardTexture(string settingId, string? optionId = null)
+    {
+        var id = optionId ?? settingId;
+        var stem = id switch
+        {
+            "Dreamship" => "dreama", "SpiritFestival" => "soul_celebration", "WaterTown" => "water_town",
+            "MagicAcademy" => "magic_academy", "DragonPalace" => "dragon_palace_amusement_park",
+            "GhostAlley" => "ghost_alley", "FinalArena" => "grand_final_arena", "AutumnwoodMirage" => "autumnwood_mirage",
+            "GardenCourtyard" => "garden_courtyard", "AnomalousLibrary" => "anomalous_library", _ => null
+        };
+        if (stem != null) return ResourceLoader.Load<Texture2D>($"res://ReAstralPartyMod/images/token_series/token_series_{stem}.png");
+        if (Enum.TryParse<FinalArenaDistortionComponent>(id, out var component)
+            && FinalArenaDistortionComponentCardUi.LoadComponentIcon(component) is { } texture) return texture;
+        return ResourceLoader.Load<Texture2D>(id.Length == 0
+            ? FinalArenaDistortionComponentCardUi.LogoBasePath : CoverPath);
+    }
 
     internal static StyleBoxFlat Surface(Color border, int radius = 12) => new()
     {

@@ -6,5 +6,8 @@
   "OPTION_RE_ASTRAL_PARTY_MOD_OPTION_INITIAL_POINT.description_maxed": "すべての [blue]3[/blue] アップグレードを完了しました。このオプションは、最大ヘルスの [blue]15[/blue]% のみを回復するようになりました。",
   "OPTION_RE_ASTRAL_PARTY_MOD_OPTION_TETRA_WARFORGE.name": "戦争鋳造",
   "OPTION_RE_ASTRAL_PARTY_MOD_OPTION_TETRA_WARFORGE.description": "攻撃カードまたはスキルカードを[blue]1[/blue]枚選び、[gold]戦争鋳造[/gold]を付与する。この選択肢は休憩回数を消費する。",
-  "OPTION_RE_ASTRAL_PARTY_MOD_OPTION_TETRA_WARFORGE.selection_prompt": "戦争鋳造を付与するカードを選択"
+  "OPTION_RE_ASTRAL_PARTY_MOD_OPTION_TETRA_WARFORGE.selection_prompt": "戦争鋳造を付与するカードを選択",
+  "OPTION_RE_ASTRAL_PARTY_MOD_OPTION_INITIAL_POINT.description_stage1_free": "今回は無料で[gold]昇格[/gold]する。ランダムなチップレリックを[blue]1[/blue]個得て（特殊レリックを除く）、最大HPの[blue]15[/blue]%を回復する。",
+  "OPTION_RE_ASTRAL_PARTY_MOD_OPTION_INITIAL_POINT.description_stage2_free": "今回は無料で[gold]昇格[/gold]する。ランダムなチップレリックを[blue]1[/blue]個得て（特殊レリックを除く）、最大HPの[blue]15[/blue]%を回復する。",
+  "OPTION_RE_ASTRAL_PARTY_MOD_OPTION_INITIAL_POINT.description_stage3_free": "今回は無料で[gold]昇格[/gold]する。ランダムなチップレリックを[blue]1[/blue]個得て（特殊レリックを除く）、最大HPの[blue]15[/blue]%を回復する。"
 }

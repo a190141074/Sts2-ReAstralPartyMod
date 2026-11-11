@@ -6,6 +6,9 @@ using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Merchant;
+using ReAstralPartyMod.ReAstralPartyCardCode.cards;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.ValueProps;
@@ -24,16 +27,22 @@ internal static class NodePlatformEffects
         var entryKey = $"{destination.Key}/{run.VisitedMapCoords.Count}";
         if (data.EnteredNodes.Contains(entryKey)) return;
         var placements = data.Platforms.Where(placement =>
-                NodePlatformRegistry.Find(placement.PlatformId)?.AffectsNode(placement.Address, destination) == true)
-            .OrderBy(placement => placement.Address.Key, StringComparer.Ordinal).ToArray();
+                NodePlatformRegistry.Find(placement.PlatformId) is { } definition
+                && definition.AllowsRoom(room.RoomType) && definition.AffectsNode(placement.Address, destination))
+            .OrderByDescending(placement => placement.Layer)
+            .ThenBy(placement => placement.Address.Key, StringComparer.Ordinal)
+            .ThenBy(placement => placement.PlatformId, StringComparer.Ordinal).ToArray();
         // 即使当前没有覆盖，也记录真实进入；稍后建造不能追补已经走过节点的奖励。
         NodePlatformState.Modify(run, state => state.EnteredNodes.Add(entryKey));
-        foreach (var player in run.Players.OrderBy(player => player.NetId).ToArray())
+        if (placements.Any(item => NodePlatformRegistry.Find(item.PlatformId) is BasePlatformDefinition { Kind: BasePlatformKind.Cannon }))
+            NodePlatformState.Modify(run, state => state.PendingCannons++);
+        var players = run.Players.OrderBy(player => player.NetId).ToArray();
+        foreach (var placement in placements)
         {
-            foreach (var placement in placements)
+            foreach (var player in players)
             {
                 await NodePlatformRegistry.Find(placement.PlatformId)!.OnNodeEntered(
-                    new(run, player, placement, destination, entryKey));
+                    new(run, player, placement, destination, entryKey, room));
                 MainFile.Logger.Info($"[NodePlatforms] entered | player={player.NetId} | node={destination.Key} | platform={placement.PlatformId}");
             }
         }
@@ -41,7 +50,7 @@ internal static class NodePlatformEffects
 
     internal static async Task Rest(RunState run, Player player, bool mimicked)
     {
-        if (mimicked || run.CurrentRoom is not RestSiteRoom || run.CurrentMapCoord is not { } coord
+        if (mimicked || (run.CurrentRoom is not RestSiteRoom && !BasePlatformEffects.IsHospitalRest(player)) || run.CurrentMapCoord is not { } coord
             || !NodePlatformCompatibility.IsSupportedMap(run)) return;
         var placement = NodePlatformState.At(run, coord);
         if (placement == null || NodePlatformRegistry.Find(placement.PlatformId) is not { } definition) return;
@@ -70,6 +79,7 @@ internal static class NodePlatformEffects
                 state.OpeningBlocks[playerId] = new(key, stacks);
             state.PendingSwiftshrooms.Clear();
         });
+        await BasePlatformCombatEffects.Start(run, source);
         foreach (var (playerId, stacks) in rewards)
         {
             var player = run.Players.FirstOrDefault(candidate => candidate.NetId == playerId);
@@ -106,6 +116,18 @@ public sealed class NodePlatformRunHooks : HookedSingletonModel
     public override Task AfterRestSiteHeal(Player player, bool isMimicked) => CurrentRunState is RunState run
         ? NodePlatformEffects.Rest(run, player, isMimicked) : Task.CompletedTask;
 
+    public override IReadOnlySet<RoomType> ModifyUnknownMapPointRoomTypes(IReadOnlySet<RoomType> roomTypes)
+    {
+        if (CurrentRunState is not RunState run || !BasePlatformEffects.IsAt(run, BasePlatformKind.Event)) return roomTypes;
+        var result = roomTypes.ToHashSet();
+        result.Remove(RoomType.Monster);
+        return result;
+    }
+
+    public override decimal ModifyMerchantPrice(Player player, MerchantEntry entry, decimal originalPrice) =>
+        CurrentRunState is RunState run && run.CurrentRoom is MerchantRoom
+        && BasePlatformEffects.IsAt(run, BasePlatformKind.Shop) ? originalPrice * 0.66m : originalPrice;
+
     public override IReadOnlyList<LocString> ModifyExtraRestSiteHealText(Player player, IReadOnlyList<LocString> currentExtraText)
     {
         if (CurrentRunState is not RunState run || run.CurrentRoom is not RestSiteRoom
@@ -122,6 +144,19 @@ public sealed class NodePlatformCombatHooks : HookedSingletonModel
     public NodePlatformCombatHooks() : base(HookType.Combat) { }
     public override Task BeforeCombatStart() => CurrentRunState is RunState run
         ? NodePlatformEffects.StartCombat(run, this) : Task.CompletedTask;
-    public override Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player) => CurrentRunState is RunState run
-        ? NodePlatformEffects.OpeningBlock(run, player, choiceContext) : Task.CompletedTask;
+    public override async Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
+    {
+        if (CurrentRunState is not RunState run) return;
+        await NodePlatformEffects.OpeningBlock(run, player, choiceContext);
+        await BasePlatformCombatEffects.OpeningHand(run, player, choiceContext);
+    }
+
+    public override Task AfterCombatEnd(CombatRoom room)
+    {
+        if (CurrentRunState is RunState run) BasePlatformCombatEffects.EndCombat(run, room);
+        return Task.CompletedTask;
+    }
+
+    public override bool ShouldPlay(CardModel card, AutoPlayType autoPlayType) =>
+        card is not SkillMiracleOverflowingFortune || BasePlatformCombatEffects.CanPlayFortune(card.Owner);
 }

@@ -117,6 +117,8 @@ public sealed class ReAstralPartyModSettings
         public TokenSeriesMode TokenSeriesMode { get; set; } = TokenSeriesMode.RandomTwo;
 
         public bool EnableMechTideMode { get; set; }
+
+        public bool EnableAsterism { get; set; }
         public List<string> PinnedTokenSeriesIds { get; set; } = [];
         public string PinnedDistortionComponentId { get; set; } = string.Empty;
 
@@ -138,6 +140,7 @@ public sealed class ReAstralPartyModSettings
                 StartingPersonMode = StartingPersonMode,
                 TokenSeriesMode = TokenSeriesMode,
                 EnableMechTideMode = EnableMechTideMode,
+                EnableAsterism = EnableAsterism,
                 PinnedTokenSeriesIds = GameplaySelectionRules.NormalizeSeries(PinnedTokenSeriesIds),
                 PinnedDistortionComponentId = GameplaySelectionRules.NormalizeComponent(PinnedDistortionComponentId)
             };
@@ -294,6 +297,7 @@ public sealed class ReAstralPartyModSettings
 
     public TokenSeriesMode TokenSeriesMode { get; set; } = TokenSeriesMode.RandomTwo;
     public bool EnableMechTideMode { get; set; }
+    public bool EnableAsterism { get; set; }
     public List<string> PinnedTokenSeriesIds { get; set; } = [];
     public string PinnedDistortionComponentId { get; set; } = string.Empty;
 
@@ -452,6 +456,9 @@ public static partial class ReAstralPartyModSettingsManager
 
         if (TryGetLocalAuthorityGameplayFallback(runState, out var localFallback))
             return localFallback.CurrentContentMode;
+
+        if (ShouldUseSafeGameplayFallback(runState))
+            return AstralContentMode.Vanilla;
 
         return GetCurrentContentMode();
     }
@@ -790,19 +797,8 @@ public static partial class ReAstralPartyModSettingsManager
         return EnableMechTideMode;
     }
 
-    public static bool GetEnablePureAngelMode(IRunState? runState)
-    {
-        if (TryGetRunSnapshot(runState, out var snapshot))
-            return snapshot.EnablePureAngelMode;
-
-        if (TryGetLocalAuthorityGameplayFallback(runState, out var localFallback))
-            return localFallback.EnablePureAngelMode;
-
-        if (ShouldUseSafeGameplayFallback(runState))
-            return false;
-
-        return EnablePureAngelMode;
-    }
+    /// <summary>纯真天使模式只控制本机卡面，不受房主、本局快照或玩法兜底影响。</summary>
+    public static bool GetEnablePureAngelMode(IRunState? runState) => EnablePureAngelMode;
 
     public static IReadOnlySet<ModelId> GetBannedPersonaRelicIds(IRunState? runState)
     {
@@ -1160,6 +1156,15 @@ public static partial class ReAstralPartyModSettingsManager
                     value);
             });
 
+        var enableAsterism = ModSettingsBindings.Global<ReAstralPartyModSettings, bool>(
+            MainFile.ModId, SettingsKey,
+            settings => GetScopedSettingsForCurrentMode(settings).EnableAsterism,
+            (settings, value) =>
+            {
+                UpdateCurrentModeScopedGameplaySettings(settings, scoped => scoped.EnableAsterism = value);
+                ApplyRuntimeSettings(settings, "enable_asterism");
+            });
+
         var startingPersonaMode = ModSettingsBindings.Global<ReAstralPartyModSettings, StartingPersonMode>(
             MainFile.ModId,
             SettingsKey,
@@ -1504,7 +1509,10 @@ public static partial class ReAstralPartyModSettingsManager
                     T("RE_ASTRAL_PARTY_MOD_SETTINGS.enable_mech_tide_mode.label", "Enable Mech Tide Mode"),
                     enableMechTideMode,
                     T("RE_ASTRAL_PARTY_MOD_SETTINGS.enable_mech_tide_mode.description",
-                        "Force this run to open only the Final Arena expansion series."))
+                        "Force this run to open only the Grand Final Arena expansion series."))
+                .AddToggle("enable_asterism",
+                    T("RE_ASTRAL_PARTY_MOD_SETTINGS.enable_asterism.label", "ASTERISM！"), enableAsterism,
+                    T("RE_ASTRAL_PARTY_MOD_SETTINGS.enable_asterism.description", "Illuminate one route per act and place random base platforms along it."))
                 .AddToggle(
                     "enable_extreme_mode",
                     T("RE_ASTRAL_PARTY_MOD_SETTINGS.enable_extreme_mode.label", "Enable Extreme Mode"),
@@ -2352,6 +2360,7 @@ public static partial class ReAstralPartyModSettingsManager
             StartingPersonMode = ResolveStartingPersonaMode(settings),
             TokenSeriesMode = ResolveTokenSeriesModeCore(settings),
             EnableMechTideMode = settings.EnableMechTideMode,
+            EnableAsterism = settings.EnableAsterism,
             PinnedTokenSeriesIds = GameplaySelectionRules.NormalizeSeries(settings.PinnedTokenSeriesIds),
             PinnedDistortionComponentId = GameplaySelectionRules.NormalizeComponent(settings.PinnedDistortionComponentId)
         };
@@ -2416,6 +2425,7 @@ public static partial class ReAstralPartyModSettingsManager
         settings.StartingPersonMode = modpack.StartingPersonMode;
         settings.TokenSeriesMode = modpack.TokenSeriesMode;
         settings.EnableMechTideMode = modpack.EnableMechTideMode;
+        settings.EnableAsterism = modpack.EnableAsterism;
         settings.PinnedTokenSeriesIds = GameplaySelectionRules.NormalizeSeries(modpack.PinnedTokenSeriesIds);
         settings.PinnedDistortionComponentId = GameplaySelectionRules.NormalizeComponent(modpack.PinnedDistortionComponentId);
     }
@@ -2530,6 +2540,7 @@ public static partial class ReAstralPartyModSettingsManager
 
         public TokenSeriesMode TokenSeriesMode { get; init; } = TokenSeriesMode.RandomTwo;
         public bool EnableMechTideMode { get; init; }
+        public bool EnableAsterism { get; init; }
         public List<string> PinnedTokenSeriesIds { get; init; } = [];
         public string PinnedDistortionComponentId { get; init; } = string.Empty;
 
@@ -2586,6 +2597,7 @@ public static partial class ReAstralPartyModSettingsManager
                 EnableNeowDiagnosticsNotifications = settings.EnableNeowDiagnosticsNotifications,
                 TokenSeriesMode = scoped.TokenSeriesMode,
                 EnableMechTideMode = scoped.EnableMechTideMode,
+                EnableAsterism = scoped.EnableAsterism,
                 PinnedTokenSeriesIds = GameplaySelectionRules.NormalizeSeries(scoped.PinnedTokenSeriesIds),
                 PinnedDistortionComponentId = GameplaySelectionRules.NormalizeComponent(scoped.PinnedDistortionComponentId),
                 EnablePureAngelMode = settings.EnablePureAngelMode,

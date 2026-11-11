@@ -19,8 +19,13 @@ public static class NodePlatformSystem
         NodePlatformRegistry.Register(new CelestialStarfruitPlatform());
         NodePlatformRegistry.Register(new FragrantPeachtPlatform());
         NodePlatformRegistry.Register(new SwiftshroomPlatform());
+        foreach (var kind in Enum.GetValues<BasePlatformKind>())
+            NodePlatformRegistry.Register(new BasePlatformDefinition(kind));
         NodePlatformBuildAction.Register();
         var attachments = ModNodeAttachmentRegistry.For(MainFile.ModId);
+        attachments.RegisterReadyChild<NMapScreen, NodePlatformRouteVisual>("node_platform_route",
+            static _ => new(), static (parent, child) => child.Bind(parent),
+            new NodeAttachmentOptions { Name = "AstralPlatformRoute", DuplicatePolicy = NodeAttachmentDuplicatePolicy.ReuseExistingByName });
         attachments.RegisterReadyChild<NNormalMapPoint, NodePlatformVisual>("node_platform_visual",
             static _ => new(), static (parent, child) => child.Bind(parent),
             new NodeAttachmentOptions { Name = "AstralNodePlatform", ChildIndex = 0,

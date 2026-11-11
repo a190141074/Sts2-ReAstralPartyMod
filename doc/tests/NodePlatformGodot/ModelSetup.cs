@@ -74,6 +74,16 @@ public partial class Harness : Node
         typeof(ReAstralPartyModSettingsManager).GetField("_runSettingsSnapshots", BindingFlags.Static | BindingFlags.NonPublic)!
             .SetValue(null, _settings);
         var registry = RitsuLibFramework.GetContentRegistry("ReAstralPartyMod");
+        registry.RegisterSharedCardPool<ReAstralPartyMod.ReAstralPartyCardCode.CardPools.PlatformRewardCardPool>();
+        registry.RegisterCard(typeof(ReAstralPartyMod.ReAstralPartyCardCode.CardPools.PlatformRewardCardPool),
+            typeof(ReAstralPartyMod.ReAstralPartyCardCode.cards.SkillMiracleOverflowingFortune),
+            ModelPublicEntryOptions.FromStem("skill_miracle_overflowing_fortune"));
+        foreach (var cardType in new[] { typeof(ReAstralPartyMod.ReAstralPartyCardCode.CardPools.PlatformRewardCardPool),
+                     typeof(ReAstralPartyMod.ReAstralPartyCardCode.cards.SkillMiracleOverflowingFortune) })
+        {
+            ModelDb.Inject(cardType);
+            SavedPropertiesTypeCache.InjectTypeIntoCache(cardType);
+        }
         foreach (var type in ModAssembly.GetTypes().Where(type => !type.IsAbstract).OrderBy(type => type.FullName, StringComparer.Ordinal))
         {
             var registrations = type.GetCustomAttributes<RegisterRelicAttribute>().ToArray();

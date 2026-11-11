@@ -144,7 +144,7 @@ public static class FinalArenaSeriesHelper
     public static IReadOnlyList<FinalArenaDistortionComponent> RegenerateComponents(RunState runState)
     {
         if (!IsFinalArenaOpen(runState))
-            throw new InvalidOperationException("Final Arena is not open.");
+            throw new InvalidOperationException("Grand Final Arena is not open.");
 
         var existingRunData = GetOrCreateRunData(runState);
         var components = GenerateComponents(runState, Guid.NewGuid().ToString("N"));
