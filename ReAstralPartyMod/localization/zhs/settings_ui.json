@@ -233,5 +233,13 @@
   "RE_ASTRAL_PARTY_MOD_SETTINGS.enable_asterism.description": "每幕点亮一条通向终点的路线，为沿途节点随机分配基础地块。",
   "RE_ASTRAL_PARTY_MOD_SETTINGS.card_ui.unfinished": "未完成",
   "RE_ASTRAL_PARTY_MOD_SETTINGS.card_ui.series_GardenCourtyard": "园林中庭",
-  "RE_ASTRAL_PARTY_MOD_SETTINGS.card_ui.series_AnomalousLibrary": "异变图书馆"
+  "RE_ASTRAL_PARTY_MOD_SETTINGS.card_ui.series_AnomalousLibrary": "异变图书馆",
+  "RE_ASTRAL_PARTY_MOD_SETTINGS.asterism_mode.label": "交响·星辉模式",
+  "RE_ASTRAL_PARTY_MOD_SETTINGS.asterism_mode.description": "选择交响·星辉、交响·星辉plus或交响·星辉max。",
+  "RE_ASTRAL_PARTY_MOD_SETTINGS.asterism_mode.standard.label": "交响·星辉",
+  "RE_ASTRAL_PARTY_MOD_SETTINGS.asterism_mode.standard.description": "每幕点亮一条通向终点的路线，为沿途节点随机分配基础地块。\n地块倍率：1",
+  "RE_ASTRAL_PARTY_MOD_SETTINGS.asterism_mode.plus.label": "交响·星辉plus",
+  "RE_ASTRAL_PARTY_MOD_SETTINGS.asterism_mode.plus.description": "每幕点亮两条通向终点的路线（可能交叉），为沿途节点随机分配基础地块。\n地块倍率：2",
+  "RE_ASTRAL_PARTY_MOD_SETTINGS.asterism_mode.max.label": "交响·星辉max",
+  "RE_ASTRAL_PARTY_MOD_SETTINGS.asterism_mode.max.description": "每幕为所有常规节点随机分配基础地块。\n地块倍率：4"
 }

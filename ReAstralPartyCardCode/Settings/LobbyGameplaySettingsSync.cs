@@ -135,6 +135,7 @@ public sealed class LobbyGameplaySettingsSnapshot
     public TokenSeriesMode TokenSeriesMode { get; set; } = TokenSeriesMode.RandomTwo;
     public bool EnableMechTideMode { get; set; }
     public bool EnableAsterism { get; set; }
+    public AsterismMode AsterismMode { get; set; }
     public List<string> PinnedTokenSeriesIds { get; set; } = [];
     public string PinnedDistortionComponentId { get; set; } = string.Empty;
 
@@ -189,6 +190,7 @@ public sealed class LobbyGameplaySettingsSnapshot
             TokenSeriesMode = TokenSeriesMode,
             EnableMechTideMode = EnableMechTideMode,
             EnableAsterism = EnableAsterism,
+            AsterismMode = ReAstralPartyModSettingsManager.NormalizeAsterismMode(AsterismMode),
             PinnedTokenSeriesIds = GameplaySelectionRules.NormalizeSeries(PinnedTokenSeriesIds),
             PinnedDistortionComponentId = GameplaySelectionRules.NormalizeComponent(PinnedDistortionComponentId),
             BannedRelicIdsSerialized = [.. BannedRelicIdsSerialized]
@@ -216,6 +218,7 @@ public sealed class LobbyGameplaySettingsSnapshot
             TokenSeriesMode = ReAstralPartyModSettingsManager.TokenSeriesMode,
             EnableMechTideMode = ReAstralPartyModSettingsManager.EnableMechTideMode,
             EnableAsterism = ReAstralPartyModSettingsManager.EnableAsterism,
+            AsterismMode = ReAstralPartyModSettingsManager.NormalizeAsterismMode(ReAstralPartyModSettingsManager.ConfiguredAsterismMode),
             PinnedTokenSeriesIds = GameplaySelectionRules.NormalizeSeries(ReAstralPartyModSettingsManager.PinnedTokenSeriesIds),
             PinnedDistortionComponentId = GameplaySelectionRules.NormalizeComponent(ReAstralPartyModSettingsManager.PinnedDistortionComponentId),
             BannedRelicIdsSerialized =
@@ -458,6 +461,7 @@ internal static partial class LobbyGameplaySettingsSync
 
     private static void SanitizeSnapshot(LobbyGameplaySettingsSnapshot snapshot)
     {
+        snapshot.AsterismMode = ReAstralPartyModSettingsManager.NormalizeAsterismMode(snapshot.AsterismMode);
         snapshot.PinnedTokenSeriesIds = GameplaySelectionRules.NormalizeSeries(snapshot.PinnedTokenSeriesIds);
         snapshot.PinnedDistortionComponentId = GameplaySelectionRules.NormalizeComponent(snapshot.PinnedDistortionComponentId);
         snapshot.BannedRelicIdsSerialized =
@@ -477,7 +481,7 @@ internal static partial class LobbyGameplaySettingsSync
 
 public struct AstralLobbyGameplaySettingsSnapshotMessage : INetMessage, IPacketSerializable
 {
-    private const int SchemaVersion = 23;
+    private const int SchemaVersion = 24;
 
     public AstralContentMode CurrentContentMode { get; set; }
     public bool EnableStartingInitialPoint { get; set; }
@@ -495,6 +499,7 @@ public struct AstralLobbyGameplaySettingsSnapshotMessage : INetMessage, IPacketS
     public TokenSeriesMode TokenSeriesMode { get; set; }
     public bool EnableMechTideMode { get; set; }
     public bool EnableAsterism { get; set; }
+    public AsterismMode AsterismMode { get; set; }
     public List<string> PinnedTokenSeriesIds { get; set; } = [];
     public string PinnedDistortionComponentId { get; set; } = string.Empty;
     public List<string> BannedRelicIdsSerialized { get; set; }
@@ -517,6 +522,7 @@ public struct AstralLobbyGameplaySettingsSnapshotMessage : INetMessage, IPacketS
         TokenSeriesMode = snapshot.TokenSeriesMode;
         EnableMechTideMode = snapshot.EnableMechTideMode;
         EnableAsterism = snapshot.EnableAsterism;
+        AsterismMode = ReAstralPartyModSettingsManager.NormalizeAsterismMode(snapshot.AsterismMode);
         PinnedTokenSeriesIds = GameplaySelectionRules.NormalizeSeries(snapshot.PinnedTokenSeriesIds);
         PinnedDistortionComponentId = GameplaySelectionRules.NormalizeComponent(snapshot.PinnedDistortionComponentId);
         BannedRelicIdsSerialized =
@@ -549,6 +555,7 @@ public struct AstralLobbyGameplaySettingsSnapshotMessage : INetMessage, IPacketS
         writer.WriteEnum(TokenSeriesMode);
         writer.WriteBool(EnableMechTideMode);
         writer.WriteBool(EnableAsterism);
+        writer.WriteEnum(ReAstralPartyModSettingsManager.NormalizeAsterismMode(AsterismMode));
         var pinned = GameplaySelectionRules.NormalizeSeries(PinnedTokenSeriesIds);
         writer.WriteInt(pinned.Count);
         foreach (var id in pinned) writer.WriteString(id);
@@ -585,6 +592,7 @@ public struct AstralLobbyGameplaySettingsSnapshotMessage : INetMessage, IPacketS
         TokenSeriesMode = reader.ReadEnum<TokenSeriesMode>();
         EnableMechTideMode = reader.ReadBool();
         EnableAsterism = reader.ReadBool();
+        AsterismMode = ReAstralPartyModSettingsManager.NormalizeAsterismMode(reader.ReadEnum<AsterismMode>());
         var pinnedCount = reader.ReadInt();
         if (pinnedCount is < 0 or > 2) throw new InvalidOperationException("Invalid pinned expansion count.");
         PinnedTokenSeriesIds = [];
@@ -617,6 +625,7 @@ public struct AstralLobbyGameplaySettingsSnapshotMessage : INetMessage, IPacketS
             TokenSeriesMode = TokenSeriesMode,
             EnableMechTideMode = EnableMechTideMode,
             EnableAsterism = EnableAsterism,
+            AsterismMode = ReAstralPartyModSettingsManager.NormalizeAsterismMode(AsterismMode),
             PinnedTokenSeriesIds = GameplaySelectionRules.NormalizeSeries(PinnedTokenSeriesIds),
             PinnedDistortionComponentId = GameplaySelectionRules.NormalizeComponent(PinnedDistortionComponentId),
             BannedRelicIdsSerialized =

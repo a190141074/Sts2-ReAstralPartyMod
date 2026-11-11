@@ -170,6 +170,19 @@
 - 修改位置：`CharacterSelectGameplayPreviewPanel.Open/OnClosed`。原错误：弹窗 `QueueFree` 后的 `_ExitTree` 回调会延迟解除入口暂停；旧弹窗回调还可能清空新弹窗引用。依据：真实 Godot 专项检查 `reopen-fourth-errors.log` 在实际 `CleanUpLobby` 补丁收尾后报告“清理后入口暂停”失败；`LobbySettingsPopup.Close` 经原生容器清理后，`_closed` 在节点退出时才执行。修正：读取及写入委托绑定创建时的 session，关闭回调同时核对房间和弹窗身份；已清理房间或旧弹窗回调不能更改入口与新弹窗。下次修改前自检：先清理旧房间，再在同页打开新弹窗并触发旧关闭回调；确认入口暂停、新弹窗引用和订阅均正确。
 - 验证边界：专项记录保存在 `doc/tasks/lobby-card-settings/reopen-fix.md`，测试材料使用 `_build_out/test-artifacts/lobby-reopen/`。完成时分别记录静态、真实运行时隔离、构建/导出、安装及双人实机证据；Spine 动画异常没有关联证据时单独记录。
 
+### ReAstralParty 准备房间：2026-11-11 星辉选项在启动时提前解析本地化
+
+- 修改位置：`Settings/AsterismSettings.CreateAsterismModeTitleText`、`ReAstralPartyModSettings.RegisterSettingsPage`。原错误：向 `AddEnumChoice` 的工厂传入 `ModSettingsText.Literal(GetAsterismModeTitle(value))`，注册时立即调用尚未初始化的 `LocManager`，中断 `MainFile.Init`；后续准备页入口补丁未注册。依据：用户真实 `godot.log` 中已加载 0.6.120 的业务 DLL/PCK 哈希，首个本 Mod 硬错误进入 `AsterismText` 和 `AddEnumChoice`；独立 Godot 进程先于 LocManager 调用生产 `RegisterSettingsPage`，复现同一异常。
+- 修正：选项工厂使用现有 `T` 创建 `ModSettingsText.LocString`，注册只保存本地化键，显示时解析当前语言；准备页名称也复用该延迟文案。保留完整玩法快照、权限、设置值和三档地块规则，不调整入口挂点来绕过启动错误。
+- 下次修改前自检：1) 对照实际 settings builder 是否立即枚举工厂，不把工厂等同于延迟执行；2) 启动测试在独立进程且 `LocManager.Instance == null` 时调用真实注册入口；3) 注册后的同一文案对象覆盖三语切换，不将启动回退文案冻结成 Literal；4) 通过生产 registrar 和真实 RitsuLib 动态补丁注册核对入口，不能只手动安装 Postfix 或直接创建弹窗；5) 隔离模型、原生联网替身和真实游戏启动的证据分别报告，构建或弹窗截图不能证明真实准备页入口已恢复。
+
+### ReAstralParty 准备房间：2026-11-12 星辉点击反馈、硬邻接和 Max 显示
+
+- 修改位置：`LobbySettingCatalog.Options/Present`、`LobbySettingsPopup.ApplyOption/Refresh`、`LobbySettingsOptionsPanel.Refresh`、`LobbySettingCard.Present`。风险：选档只更新枚举但不开启，选择后收起面板；主卡保持旧标题或说明，焦点默认落到首项后覆盖 Max 预览。依据：用户最后确认的交互计划及现有完整快照更新入口；旧测试直接设置选中值或调用 Inspect，不能覆盖从关闭／未指定状态点击的完整路径。修正：选档与启用一次提交，重复当前项关闭；统一快照展示，主区与右侧预览分开刷新，保留面板、有效焦点和滚动。下次修改前自检：从关闭状态验证三档开启、切换、反选及独立开关；指定拓展增删、两项限制、畸变反选、必选枚举、规则锁和客机只读均走真实控件输入；主卡与详情同步，远端刷新不写玩法状态，不能靠手动 Inspect 让断言通过。
+- 修改位置：`BasePlatformGenerationRules.Range/Allocate/ImproveAdjacency`、`NodePlatformGeneration`。风险：把坐标或相邻行当成直接连线；软邻接偏好抢占稀缺房间，硬限制被兜底突破，交换改变数量或房间合法性。依据：当前原生 MapPoint.Children 及用户明确的保障点 1–2／2／2、最多两个规则。修正：直接连线无向化，Plus 去重，三类硬邻接失败时减少数量；按硬合法候选判断稀缺度，普通类型先避开同类再回退，溢出只用两类兜底；合法交换只接受严格减少同类连线且保持各类数量及房间限制。下次修改前自检：实际分配覆盖 33／32／24／23 容量边界、稀缺房间、硬限制不足、软回退、交叉、溢出和交换；稳定输入顺序及 seed，重复准备和旧档保持冻结，不让客户端生成或推进 RNG。
+- 修改位置：`NodePlatformRouteVisual._Process` 及地图显示夹具。风险：Max 有旧路线时仍被高亮；测试清空路线模拟 Max，没有读取真实本局档位。依据：原显示直接读取保存路线，而生产档位通过本局设置快照读取。修正：先恢复原生颜色，再按实际档位决定是否高亮；测试明确设置 Standard／Plus／Max 并在 Max 保留旧路线。下次修改前自检：路线并集、原生节点及连线颜色、地块图标、重复刷新和退出还原分别检查；保存数据及 RNG 不变。隔离 Godot、安装哈希及启动日志不能替代真实双人开局、首战、读档和 checksum。
+- 修改位置：`_build_out/test-artifacts/asterism-plus-max/ui/harness/SelectionInteractionChecks` 的三语初态。原错误：仅清空指定项和星辉开关，沿用上一种语言已经切换的 `TokenSeriesMode` 和 `EnableMechTideMode`，第二种语言的指定拓展因此按规则锁定。依据：诊断日志明确记录 `mode=Disabled; mech=True; updates=90->90` 及完整锁定理由；第一种语言的两项选择和反选已成功。修正：每种语言重新创建同一完整合法快照并恢复编辑权限；真实控件输入复跑三语和综合 2,193 个断言通过，未修改生产锁定条件。下次修改前自检：覆盖跨语言与多轮循环的全部状态初值；点击不生效先核对快照、规则锁和鼠标落点，不能把夹具污染误判为生产回归。
+
 ## Verification gate
 
 完成前必须回答：

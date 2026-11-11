@@ -228,5 +228,13 @@
   "RE_ASTRAL_PARTY_MOD_SETTINGS.enable_asterism.description": "Illuminate one route to the end of each act and assign random base platforms along it.",
   "RE_ASTRAL_PARTY_MOD_SETTINGS.card_ui.unfinished": "Unfinished",
   "RE_ASTRAL_PARTY_MOD_SETTINGS.card_ui.series_GardenCourtyard": "Garden Courtyard",
-  "RE_ASTRAL_PARTY_MOD_SETTINGS.card_ui.series_AnomalousLibrary": "Anomalous Library"
+  "RE_ASTRAL_PARTY_MOD_SETTINGS.card_ui.series_AnomalousLibrary": "Anomalous Library",
+  "RE_ASTRAL_PARTY_MOD_SETTINGS.asterism_mode.label": "Asterism Mode",
+  "RE_ASTRAL_PARTY_MOD_SETTINGS.asterism_mode.description": "Choose ASTERISM！, ASTERISM！plus, or ASTERISM！max.",
+  "RE_ASTRAL_PARTY_MOD_SETTINGS.asterism_mode.standard.label": "ASTERISM！",
+  "RE_ASTRAL_PARTY_MOD_SETTINGS.asterism_mode.standard.description": "Illuminate one route to the end of each act and assign random base platforms along it.\nPlatform multiplier: 1",
+  "RE_ASTRAL_PARTY_MOD_SETTINGS.asterism_mode.plus.label": "ASTERISM！plus",
+  "RE_ASTRAL_PARTY_MOD_SETTINGS.asterism_mode.plus.description": "Illuminate two routes to the end of each act (they may intersect) and assign random base platforms along them.\nPlatform multiplier: 2",
+  "RE_ASTRAL_PARTY_MOD_SETTINGS.asterism_mode.max.label": "ASTERISM！max",
+  "RE_ASTRAL_PARTY_MOD_SETTINGS.asterism_mode.max.description": "Assign random base platforms to all regular nodes in each act.\nPlatform multiplier: 4"
 }

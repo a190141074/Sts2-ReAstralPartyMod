@@ -72,4 +72,5 @@ Check(loaded.PendingRewards[101].Haste == 2 && loaded.PendingCannons == 2 && loa
 Check(loaded.FreeAscensions.Contains("entry/101") && loaded.Checkpoints[101].HadInitialPoint && loaded.FortunePlays.Contains("combat/101"), "免费资格及每战限用记录恢复");
 Check(loaded.AddedCardRewards.Contains("combat/101"), "额外奖励发放去重恢复");
 checks += PlatformSyncChecks.Run(JsonSerializer.Serialize(data));
+checks += BasePlatformGenerationChecks.Run();
 Console.WriteLine($"ASTERISM_RULES_PASS checks={checks}");

@@ -7,8 +7,6 @@ using ReAstralPartyMod.ReAstralPartyCardCode.cards;
 
 namespace ReAstralPartyMod.ReAstralPartyCardCode.MapPlatforms;
 
-public enum BasePlatformKind { WindfallHits, SuddenCalamity, Haste, Assault, Shop, Hospital, CardBounce, Recover, Gift, Event, Cannon, CheckPoint }
-
 public sealed class BasePlatformDefinition(BasePlatformKind kind) : NodePlatformDefinition
 {
     public BasePlatformKind Kind => kind;

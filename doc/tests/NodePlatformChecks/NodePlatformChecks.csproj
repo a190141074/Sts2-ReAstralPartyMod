@@ -4,6 +4,8 @@
     <ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../../ReAstralPartyCardCode/Settings/AsterismMode.cs" Link="AsterismMode.cs" />
+    <Compile Include="../../../ReAstralPartyCardCode/MapPlatforms/BasePlatformGenerationRules.cs" Link="BasePlatformGenerationRules.cs" />
     <Compile Include="../../../ReAstralPartyCardCode/MapPlatforms/NodePlatformRules.cs" Link="NodePlatformRules.cs" />
     <Compile Include="../../../ReAstralPartyCardCode/MapPlatforms/NodePlatformRunData.cs" Link="NodePlatformRunData.cs" />
     <Compile Include="../../../ReAstralPartyCardCode/Online/AstralRelicStoreSyncRound.cs" Link="AstralRelicStoreSyncRound.cs" />

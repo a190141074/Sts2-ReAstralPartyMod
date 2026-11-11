@@ -30,6 +30,8 @@ public sealed record PlatformCheckpoint(string EntryKey, NodePlatformAddress Add
 
 public sealed class NodePlatformRunData
 {
+    public static string PreparedKey(string scope, int act) => $"{scope}/{act}";
+    public HashSet<string> PreparedMaps { get; set; } = [];
     public int Revision { get; set; }
     public List<NodePlatformPlacement> Platforms { get; set; } = [];
     public HashSet<string> EnteredNodes { get; set; } = [];

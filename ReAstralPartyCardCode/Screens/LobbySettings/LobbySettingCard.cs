@@ -70,8 +70,13 @@ internal sealed partial class LobbySettingCard : Button
         FocusExited += () => Animate(_hovered);
     }
 
-    internal void Present(string state, bool active, bool locked, string? optionId = null)
+    internal void Present(string state, bool active, bool locked, string? optionId = null, string? title = null)
     {
+        if (title != null && _title.Text != title)
+        {
+            _title.Text = title;
+            FitText(_title, _titleBounds, 20, 11);
+        }
         _state.Text = state;
         FitText(_state, _stateBounds, 17, 12);
         SetProcess(true);

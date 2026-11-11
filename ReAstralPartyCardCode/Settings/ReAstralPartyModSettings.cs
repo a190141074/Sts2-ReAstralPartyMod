@@ -119,6 +119,7 @@ public sealed class ReAstralPartyModSettings
         public bool EnableMechTideMode { get; set; }
 
         public bool EnableAsterism { get; set; }
+        public AsterismMode AsterismMode { get; set; }
         public List<string> PinnedTokenSeriesIds { get; set; } = [];
         public string PinnedDistortionComponentId { get; set; } = string.Empty;
 
@@ -141,6 +142,7 @@ public sealed class ReAstralPartyModSettings
                 TokenSeriesMode = TokenSeriesMode,
                 EnableMechTideMode = EnableMechTideMode,
                 EnableAsterism = EnableAsterism,
+                AsterismMode = ReAstralPartyModSettingsManager.NormalizeAsterismMode(AsterismMode),
                 PinnedTokenSeriesIds = GameplaySelectionRules.NormalizeSeries(PinnedTokenSeriesIds),
                 PinnedDistortionComponentId = GameplaySelectionRules.NormalizeComponent(PinnedDistortionComponentId)
             };
@@ -298,6 +300,7 @@ public sealed class ReAstralPartyModSettings
     public TokenSeriesMode TokenSeriesMode { get; set; } = TokenSeriesMode.RandomTwo;
     public bool EnableMechTideMode { get; set; }
     public bool EnableAsterism { get; set; }
+    public AsterismMode AsterismMode { get; set; }
     public List<string> PinnedTokenSeriesIds { get; set; } = [];
     public string PinnedDistortionComponentId { get; set; } = string.Empty;
 
@@ -1165,6 +1168,8 @@ public static partial class ReAstralPartyModSettingsManager
                 ApplyRuntimeSettings(settings, "enable_asterism");
             });
 
+        var asterismMode = CreateAsterismModeBinding();
+
         var startingPersonaMode = ModSettingsBindings.Global<ReAstralPartyModSettings, StartingPersonMode>(
             MainFile.ModId,
             SettingsKey,
@@ -1513,6 +1518,11 @@ public static partial class ReAstralPartyModSettingsManager
                 .AddToggle("enable_asterism",
                     T("RE_ASTRAL_PARTY_MOD_SETTINGS.enable_asterism.label", "ASTERISM！"), enableAsterism,
                     T("RE_ASTRAL_PARTY_MOD_SETTINGS.enable_asterism.description", "Illuminate one route per act and place random base platforms along it."))
+                .AddEnumChoice("asterism_mode",
+                    T("RE_ASTRAL_PARTY_MOD_SETTINGS.asterism_mode.label", "Asterism Mode"), asterismMode,
+                    CreateAsterismModeTitleText,
+                    T("RE_ASTRAL_PARTY_MOD_SETTINGS.asterism_mode.description", "Choose an Asterism mode."),
+                    ModSettingsChoicePresentation.Dropdown)
                 .AddToggle(
                     "enable_extreme_mode",
                     T("RE_ASTRAL_PARTY_MOD_SETTINGS.enable_extreme_mode.label", "Enable Extreme Mode"),
@@ -2361,6 +2371,7 @@ public static partial class ReAstralPartyModSettingsManager
             TokenSeriesMode = ResolveTokenSeriesModeCore(settings),
             EnableMechTideMode = settings.EnableMechTideMode,
             EnableAsterism = settings.EnableAsterism,
+            AsterismMode = ReAstralPartyModSettingsManager.NormalizeAsterismMode(settings.AsterismMode),
             PinnedTokenSeriesIds = GameplaySelectionRules.NormalizeSeries(settings.PinnedTokenSeriesIds),
             PinnedDistortionComponentId = GameplaySelectionRules.NormalizeComponent(settings.PinnedDistortionComponentId)
         };
@@ -2426,19 +2437,24 @@ public static partial class ReAstralPartyModSettingsManager
         settings.TokenSeriesMode = modpack.TokenSeriesMode;
         settings.EnableMechTideMode = modpack.EnableMechTideMode;
         settings.EnableAsterism = modpack.EnableAsterism;
+        settings.AsterismMode = ReAstralPartyModSettingsManager.NormalizeAsterismMode(modpack.AsterismMode);
         settings.PinnedTokenSeriesIds = GameplaySelectionRules.NormalizeSeries(modpack.PinnedTokenSeriesIds);
         settings.PinnedDistortionComponentId = GameplaySelectionRules.NormalizeComponent(modpack.PinnedDistortionComponentId);
     }
 
     private static bool NormalizeCurrentModeScopedSettings(ReAstralPartyModSettings settings)
     {
+        var asterismChanged = false;
+        foreach (var scoped in new[] { settings.ModpackModeSettings, settings.VanillaModeSettings })
+            if (scoped != null)
+                asterismChanged |= SetIfDifferent(scoped.AsterismMode, NormalizeAsterismMode(scoped.AsterismMode), value => scoped.AsterismMode = value);
         var mode = AstralContentModeRegistry.NormalizeMode(settings.CurrentContentMode);
         if (mode != AstralContentMode.Vanilla)
-            return false;
+            return asterismChanged;
 
         var vanilla = settings.VanillaModeSettings ??= BuildVanillaModeDefaults();
         var defaults = BuildVanillaModeDefaults();
-        var changed = false;
+        var changed = asterismChanged;
 
         changed |= SetIfDifferent(vanilla.EnableJewelryRelics, defaults.EnableJewelryRelics,
             value => vanilla.EnableJewelryRelics = value);
@@ -2541,6 +2557,7 @@ public static partial class ReAstralPartyModSettingsManager
         public TokenSeriesMode TokenSeriesMode { get; init; } = TokenSeriesMode.RandomTwo;
         public bool EnableMechTideMode { get; init; }
         public bool EnableAsterism { get; init; }
+        public AsterismMode AsterismMode { get; init; }
         public List<string> PinnedTokenSeriesIds { get; init; } = [];
         public string PinnedDistortionComponentId { get; init; } = string.Empty;
 
@@ -2598,6 +2615,7 @@ public static partial class ReAstralPartyModSettingsManager
                 TokenSeriesMode = scoped.TokenSeriesMode,
                 EnableMechTideMode = scoped.EnableMechTideMode,
                 EnableAsterism = scoped.EnableAsterism,
+                AsterismMode = ReAstralPartyModSettingsManager.NormalizeAsterismMode(scoped.AsterismMode),
                 PinnedTokenSeriesIds = GameplaySelectionRules.NormalizeSeries(scoped.PinnedTokenSeriesIds),
                 PinnedDistortionComponentId = GameplaySelectionRules.NormalizeComponent(scoped.PinnedDistortionComponentId),
                 EnablePureAngelMode = settings.EnablePureAngelMode,

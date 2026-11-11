@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 using MegaCrit.Sts2.Core.Runs;
 using ReAstralPartyMod.ReAstralPartyCardCode.MapPlatforms;
+using ReAstralPartyMod.ReAstralPartyCardCode.Settings;
 
 namespace ReAstralPartyMod.ReAstralPartyCardCode.Screens.MapPlatforms;
 
@@ -37,11 +38,12 @@ public partial class NodePlatformRouteVisual : Node
         _firstPoint = first;
         RestoreColors();
         if (!NodePlatformCompatibility.IsSupportedMap(run)) return;
+        if (ReAstralPartyModSettingsManager.GetAsterismMode(run) == AsterismMode.Max) return;
         var scope = NodePlatformState.Scope(run);
-        var route = NodePlatformState.Get(run).Routes.FirstOrDefault(item => item.Scope == scope && item.Act == run.CurrentActIndex);
-        if (route == null) return;
-        var coords = route.Nodes.Select(address => new MapCoord(address.Col, address.Row)).ToArray();
-        var included = coords.ToHashSet();
+        var data = NodePlatformState.Get(run);
+        var routes = data.Routes.Where(item => item.Scope == scope && item.Act == run.CurrentActIndex)
+            .Select(route => route.Nodes.Select(address => new MapCoord(address.Col, address.Row)).ToArray()).ToArray();
+        var included = routes.SelectMany(coords => coords).ToHashSet();
         foreach (var point in points.GetChildren().OfType<NMapPoint>())
         {
             if (!included.Contains(point.Point.coord)) continue;
@@ -51,9 +53,10 @@ public partial class NodePlatformRouteVisual : Node
         }
         // 当前原生路径表按起终点保存每段纹理；直接点亮这些连线，保留弯曲路径、缩放与滚动。
         if (PathsField.GetValue(_screen) is Dictionary<(MapCoord, MapCoord), IReadOnlyList<TextureRect>> paths)
-            for (var i = 1; i < coords.Length; i++)
-                if (paths.TryGetValue((coords[i - 1], coords[i]), out var ticks))
-                    foreach (var tick in ticks) Illuminate(tick);
+            foreach (var coords in routes)
+                for (var i = 1; i < coords.Length; i++)
+                    if (paths.TryGetValue((coords[i - 1], coords[i]), out var ticks))
+                        foreach (var tick in ticks) Illuminate(tick);
     }
 
     private void Illuminate(CanvasItem item, bool children = false)

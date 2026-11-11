@@ -42,6 +42,7 @@ public sealed class ReAstralPartyRunSettingsSnapshot
     public TokenSeriesMode TokenSeriesMode { get; set; } = TokenSeriesMode.RandomTwo;
     public bool EnableMechTideMode { get; set; }
     public bool EnableAsterism { get; set; }
+    public AsterismMode AsterismMode { get; set; }
     public List<string> PinnedTokenSeriesIds { get; set; } = [];
     public string PinnedDistortionComponentId { get; set; } = string.Empty;
 
@@ -113,6 +114,7 @@ public sealed class ReAstralPartyRunSettingsSnapshot
             TokenSeriesMode = TokenSeriesMode,
             EnableMechTideMode = EnableMechTideMode,
             EnableAsterism = EnableAsterism,
+            AsterismMode = ReAstralPartyModSettingsManager.NormalizeAsterismMode(AsterismMode),
             PinnedTokenSeriesIds = GameplaySelectionRules.NormalizeSeries(PinnedTokenSeriesIds),
             PinnedDistortionComponentId = GameplaySelectionRules.NormalizeComponent(PinnedDistortionComponentId),
             EnablePureAngelMode = EnablePureAngelMode,
@@ -196,6 +198,7 @@ internal static class ReAstralPartyRunSettingsSync
         snapshot.TokenSeriesMode = lobbySnapshot.TokenSeriesMode;
         snapshot.EnableMechTideMode = lobbySnapshot.EnableMechTideMode;
         snapshot.EnableAsterism = lobbySnapshot.EnableAsterism;
+        snapshot.AsterismMode = ReAstralPartyModSettingsManager.NormalizeAsterismMode(lobbySnapshot.AsterismMode);
         snapshot.PinnedTokenSeriesIds = GameplaySelectionRules.NormalizeSeries(lobbySnapshot.PinnedTokenSeriesIds);
         snapshot.PinnedDistortionComponentId = GameplaySelectionRules.NormalizeComponent(lobbySnapshot.PinnedDistortionComponentId);
         snapshot.EnableExtremeMode = lobbySnapshot.EnableExtremeMode;
@@ -235,6 +238,7 @@ internal static class ReAstralPartyRunSettingsSync
             TokenSeriesMode = ReAstralPartyModSettingsManager.TokenSeriesMode,
             EnableMechTideMode = ReAstralPartyModSettingsManager.EnableMechTideMode,
             EnableAsterism = ReAstralPartyModSettingsManager.EnableAsterism,
+            AsterismMode = ReAstralPartyModSettingsManager.NormalizeAsterismMode(ReAstralPartyModSettingsManager.ConfiguredAsterismMode),
             PinnedTokenSeriesIds = GameplaySelectionRules.NormalizeSeries(ReAstralPartyModSettingsManager.PinnedTokenSeriesIds),
             PinnedDistortionComponentId = GameplaySelectionRules.NormalizeComponent(ReAstralPartyModSettingsManager.PinnedDistortionComponentId),
             BannedRelicIdsSerialized =
@@ -340,6 +344,7 @@ internal static class ReAstralPartyRunSettingsSync
             TokenSeriesMode = lobbySnapshot.TokenSeriesMode,
             EnableMechTideMode = lobbySnapshot.EnableMechTideMode,
             EnableAsterism = lobbySnapshot.EnableAsterism,
+            AsterismMode = ReAstralPartyModSettingsManager.NormalizeAsterismMode(lobbySnapshot.AsterismMode),
             PinnedTokenSeriesIds = GameplaySelectionRules.NormalizeSeries(lobbySnapshot.PinnedTokenSeriesIds),
             PinnedDistortionComponentId = GameplaySelectionRules.NormalizeComponent(lobbySnapshot.PinnedDistortionComponentId),
             BannedRelicIdsSerialized =

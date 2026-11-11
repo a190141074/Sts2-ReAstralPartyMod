@@ -66,6 +66,7 @@ public partial class Harness : Node
             await CheckEffects(run, player, teammate);
             CheckRunDataRestore(run);
             await CheckBasePlatforms(loc);
+            CheckAsterismModes();
             GD.Print($"NODE_PLATFORM_GODOT_PASS checks={_checks}; isolated runtime, no live multiplayer or mouse interaction");
             GetTree().Quit();
         }

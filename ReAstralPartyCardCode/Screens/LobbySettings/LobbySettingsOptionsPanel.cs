@@ -12,17 +12,20 @@ internal sealed partial class LobbySettingsOptionsPanel : Panel
     private readonly ScrollContainer _scroll;
     private readonly GridContainer _grid;
     private readonly Button _clear;
+    private readonly Button _toggle;
     private readonly Button _done;
     private readonly RichTextLabel _detail;
     private readonly Dictionary<string, LobbySettingCard> _cards = new();
     private Key? _key;
     private LobbySettingOption[] _options = [];
     private string _locked = "";
-    internal event Action<string, string>? Inspected;
+    private string? _inspectedId;
     internal event Action<LobbySettingOption>? Selected;
     internal event Action? Cleared;
+    internal event Action? ToggleRequested;
     internal event Action? Done;
-    internal Control DefaultFocus => _cards.Values.FirstOrDefault() ?? (Control)_done;
+    internal Control DefaultFocus => _cards.GetValueOrDefault(_options.FirstOrDefault(option => option.Selected)?.Id
+        ?? _inspectedId ?? "") ?? _cards.Values.Cast<Control>().FirstOrDefault() ?? _done;
 
     internal LobbySettingsOptionsPanel()
     {
@@ -51,6 +54,9 @@ internal sealed partial class LobbySettingsOptionsPanel : Panel
         _clear = LobbySettingsTheme.Button(LobbySettingCatalog.Text("clear"), () => Cleared?.Invoke());
         _clear.Position = new Vector2(24, 878); _clear.Size = new Vector2(150, 42);
         AddChild(_clear);
+        _toggle = LobbySettingsTheme.Button("", () => ToggleRequested?.Invoke());
+        _toggle.Position = new Vector2(24, 878); _toggle.Size = new Vector2(150, 42);
+        AddChild(_toggle);
         _done = LobbySettingsTheme.Button(LobbySettingCatalog.Text("done"), () => Done?.Invoke());
         _done.Position = new Vector2(300, 878); _done.Size = new Vector2(164, 42);
         AddChild(_done);
@@ -62,6 +68,8 @@ internal sealed partial class LobbySettingsOptionsPanel : Panel
         _locked = LobbySettingCatalog.LockReason(definition.Key, snapshot, room);
         if (!canEdit && string.IsNullOrEmpty(_locked)) _locked = LobbySettingCatalog.Text("readonly");
         var next = LobbySettingCatalog.Options(definition.Key, snapshot).ToArray();
+        var changedKey = _key != definition.Key;
+        if (changedKey) _inspectedId = null;
         if (_key != definition.Key || !_options.Select(option => option.Id).SequenceEqual(next.Select(option => option.Id)))
         {
             foreach (var card in _cards.Values) { _grid.RemoveChild(card); card.QueueFree(); }
@@ -75,6 +83,7 @@ internal sealed partial class LobbySettingsOptionsPanel : Panel
                 card.Inspected += () => Inspect(id);
                 card.Pressed += () =>
                 {
+                    _inspectedId = id;
                     var current = _options.FirstOrDefault(item => item.Id == id);
                     if (current is { Enabled: true } && _locked.Length == 0) Selected?.Invoke(current);
                 };
@@ -92,27 +101,36 @@ internal sealed partial class LobbySettingsOptionsPanel : Panel
                 ? LobbySettingCatalog.Text("always_included") : reason.Length > 0
                     ? (option.Selected ? LobbySettingCatalog.Text("selected") + " · " : "") + LobbySettingCatalog.Text("locked")
                 : option.Selected ? LobbySettingCatalog.Text("selected") : LobbySettingCatalog.Text("choose"),
-                option.Selected, reason.Length > 0, option.Id);
+                option.Selected, reason.Length > 0, option.Id, option.Title);
         }
         var multi = definition.Key == Key.PinnedTokenSeries;
         _counter.Text = _locked.Length > 0 ? _locked : multi
             ? $"{snapshot.PinnedTokenSeriesIds.Count} / 2 · {LobbySettingCatalog.Text("fill_random")}"
             : LobbySettingCatalog.Text("choose_one");
-        _detail.Text = LobbySettingsTheme.Bbcode(definition.Description);
+        if (_inspectedId == null || !_options.Any(option => option.Id == _inspectedId))
+            _inspectedId = _options.FirstOrDefault(option => option.Selected)?.Id
+                ?? (definition.Key == Key.Asterism ? snapshot.AsterismMode.ToString() : _options.FirstOrDefault()?.Id);
+        if (_inspectedId != null) Inspect(_inspectedId, changedKey);
+        else _detail.Text = LobbySettingsTheme.Bbcode(LobbySettingCatalog.Present(definition, snapshot).Description);
         _clear.Visible = multi;
         _clear.Disabled = _locked.Length > 0;
+        _toggle.Visible = definition.Key == Key.Asterism;
+        _toggle.Text = LobbySettingCatalog.Text(snapshot.EnableAsterism ? "on" : "off");
+        _toggle.Disabled = _locked.Length > 0;
         ConnectFocus();
     }
 
-    private void Inspect(string id)
+    private void Inspect(string id) => Inspect(id, true);
+
+    private void Inspect(string id, bool resetScroll)
     {
         var option = _options.FirstOrDefault(item => item.Id == id);
         if (option == null) return;
+        _inspectedId = id;
         var reason = option.Unfinished ? LobbySettingCatalog.Text("unfinished") : !option.Enabled
             ? LobbySettingCatalog.Text(_key == Key.PinnedTokenSeries ? "limit_two" : "always_included") : _locked;
         _detail.Text = LobbySettingsTheme.Bbcode(option.Title + "\n" + option.Description + (reason.Length > 0 ? "\n" + reason : ""));
-        _detail.ScrollToLine(0);
-        Inspected?.Invoke(option.Title, option.Description + (reason.Length > 0 ? "\n" + reason : ""));
+        if (resetScroll) _detail.ScrollToLine(0);
     }
 
     private void ConnectFocus()
@@ -127,6 +145,8 @@ internal sealed partial class LobbySettingsOptionsPanel : Panel
         }
         if (cards.Length > 0) _done.FocusNeighborTop = cards[^1].GetPath();
         _clear.FocusNeighborRight = _done.GetPath();
-        _done.FocusNeighborLeft = _clear.Visible ? _clear.GetPath() : _done.GetPath();
+        _toggle.FocusNeighborRight = _done.GetPath();
+        if (cards.Length > 0) _toggle.FocusNeighborTop = cards[^1].GetPath();
+        _done.FocusNeighborLeft = _toggle.Visible ? _toggle.GetPath() : _clear.Visible ? _clear.GetPath() : _done.GetPath();
     }
 }

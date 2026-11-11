@@ -68,8 +68,13 @@ internal sealed partial class LobbySettingsPopup : Control, IScreenContext
         AddChild(_canvas);
         BuildMain();
         _side = new LobbySettingsOptionsPanel { Visible = false };
-        _side.Inspected += ShowDescription;
         _side.Selected += ApplyOption;
+        _side.ToggleRequested += () =>
+        {
+            if (_selection != Key.Asterism || !CanChange(Key.Asterism)) return;
+            _update(snapshot => snapshot.EnableAsterism = !snapshot.EnableAsterism);
+            Refresh();
+        };
         _side.Done += Back;
         _side.Cleared += () =>
         {
@@ -122,10 +127,9 @@ internal sealed partial class LobbySettingsPopup : Control, IScreenContext
         {
             var card = _cards[definition.Key];
             card.Visible = AstralContentModeRegistry.GetAvailability(snapshot.CurrentContentMode, definition.Key, true) != AstralModeAvailability.Hidden;
-            var locked = !CanChange(definition.Key);
-            var active = LobbySettingCatalog.IsActive(definition, snapshot);
-            card.Present(LobbySettingCatalog.Summary(definition, snapshot), active, locked,
-                LobbySettingCatalog.ArtOptionId(definition.Key, snapshot));
+            var locked = !_canEdit() || LobbySettingCatalog.LockReason(definition.Key, snapshot, !_defaults).Length > 0;
+            var presentation = LobbySettingCatalog.Present(definition, snapshot);
+            card.Present(presentation.State, presentation.Active, locked, presentation.ArtId, presentation.Title);
         }
         if (_selection.HasValue)
         {
@@ -133,19 +137,22 @@ internal sealed partial class LobbySettingsPopup : Control, IScreenContext
             if (!_defaults && !_cards[definition.Key].Visible) _selection = null;
             else _side.Refresh(definition, snapshot, _canEdit(), !_defaults);
         }
-        if (_inspected.HasValue) Inspect(LobbySettingCatalog.All.Single(item => item.Key == _inspected));
+        if (_inspected.HasValue) Inspect(LobbySettingCatalog.All.Single(item => item.Key == _inspected), snapshot);
         ConnectFocus();
         Layout(true);
     }
 
     private bool CanChange(Key key) => _canEdit() && LobbySettingCatalog.LockReason(key, _read(), !_defaults).Length == 0;
 
-    private void Inspect(LobbySettingDefinition definition)
+    private void Inspect(LobbySettingDefinition definition) => Inspect(definition, _read());
+
+    private void Inspect(LobbySettingDefinition definition, Snapshot snapshot)
     {
         _inspected = definition.Key;
-        var reason = LobbySettingCatalog.LockReason(definition.Key, _read(), !_defaults);
+        var reason = LobbySettingCatalog.LockReason(definition.Key, snapshot, !_defaults);
         if (!_canEdit()) reason = LobbySettingCatalog.Text("readonly") + (reason.Length > 0 ? "\n" + reason : "");
-        ShowDescription(definition.Title, definition.Description + (reason.Length > 0 ? "\n" + reason : ""));
+        var presentation = LobbySettingCatalog.Present(definition, snapshot);
+        ShowDescription(presentation.Title, presentation.Description + (reason.Length > 0 ? "\n" + reason : ""));
     }
 
     private void ShowDescription(string title, string body)
@@ -156,7 +163,8 @@ internal sealed partial class LobbySettingsPopup : Control, IScreenContext
 
     private void Activate(LobbySettingDefinition definition)
     {
-        if (definition.WriteToggle != null)
+        _inspected = definition.Key;
+        if (definition.WriteToggle != null && definition.Key != Key.Asterism)
         {
             if (!CanChange(definition.Key)) { Inspect(definition); return; }
             _update(snapshot => definition.WriteToggle(snapshot, !definition.ReadToggle!(snapshot)));
@@ -175,11 +183,7 @@ internal sealed partial class LobbySettingsPopup : Control, IScreenContext
         var current = LobbySettingCatalog.Options(key, _read()).FirstOrDefault(item => item.Id == option.Id);
         if (current is not { Enabled: true }) return;
         _update(current.Apply);
-        if (key != Key.PinnedTokenSeries && !_defaults)
-        {
-            _selection = null;
-            _cards[key].GrabFocus();
-        }
+        _inspected = key;
         Refresh();
     }
 

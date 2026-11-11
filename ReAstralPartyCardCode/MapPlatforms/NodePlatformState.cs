@@ -23,8 +23,8 @@ public static class NodePlatformState
         using (RitsuLibFramework.BeginModDataRegistration(MainFile.ModId))
             _store = RitsuLibFramework.GetRunSavedDataStore(MainFile.ModId).Register("node_platforms",
                 static () => new NodePlatformRunData(), new RunSavedDataOptions
-                { SchemaVersion = 2, WritePolicy = RunSavedDataWritePolicy.WhenNonDefault,
-                    Migrations = [new BuildingLayerMigration()] });
+                { SchemaVersion = 3, WritePolicy = RunSavedDataWritePolicy.WhenNonDefault,
+                    Migrations = [new BuildingLayerMigration(), new PreparedMapsMigration()] });
     }
 
     public static NodePlatformRunData Get(RunState run) => _store.Get(run);
@@ -94,6 +94,24 @@ public static class NodePlatformState
     }
 
     private sealed record ScopeIdentity(string Value);
+
+    /// <summary>将旧路线标记为已生成，保留原地块、奖励和建造记录。</summary>
+    private sealed class PreparedMapsMigration : IMigration
+    {
+        public int FromVersion => 2;
+        public int ToVersion => 3;
+        public bool Migrate(JsonObject data)
+        {
+            if (data["PreparedMaps"] != null) return true;
+            var keys = (data["Routes"] as JsonArray ?? [])
+                .OfType<JsonObject>().Select(route => NodePlatformRunData.PreparedKey(
+                    route["Scope"]!.GetValue<string>(), route["Act"]!.GetValue<int>())).Distinct(StringComparer.Ordinal);
+            var prepared = new JsonArray();
+            foreach (var key in keys) prepared.Add(key);
+            data["PreparedMaps"] = prepared;
+            return true;
+        }
+    }
 
     private sealed class BuildingLayerMigration : IMigration
     {

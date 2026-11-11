@@ -233,5 +233,13 @@
   "RE_ASTRAL_PARTY_MOD_SETTINGS.enable_asterism.description": "各幕で終点に至るルートを1つ照らし、途中のノードに基本地形をランダムに配置する。",
   "RE_ASTRAL_PARTY_MOD_SETTINGS.card_ui.unfinished": "未完成",
   "RE_ASTRAL_PARTY_MOD_SETTINGS.card_ui.series_GardenCourtyard": "庭園の中庭",
-  "RE_ASTRAL_PARTY_MOD_SETTINGS.card_ui.series_AnomalousLibrary": "異変図書館"
+  "RE_ASTRAL_PARTY_MOD_SETTINGS.card_ui.series_AnomalousLibrary": "異変図書館",
+  "RE_ASTRAL_PARTY_MOD_SETTINGS.asterism_mode.label": "交響・星輝モード",
+  "RE_ASTRAL_PARTY_MOD_SETTINGS.asterism_mode.description": "交響・星輝、交響・星輝plus、交響・星輝maxから選択する。",
+  "RE_ASTRAL_PARTY_MOD_SETTINGS.asterism_mode.standard.label": "交響・星輝",
+  "RE_ASTRAL_PARTY_MOD_SETTINGS.asterism_mode.standard.description": "各幕で終点に至るルートを1つ照らし、途中のノードに基本地形をランダムに配置する。\n地形倍率：1",
+  "RE_ASTRAL_PARTY_MOD_SETTINGS.asterism_mode.plus.label": "交響・星輝plus",
+  "RE_ASTRAL_PARTY_MOD_SETTINGS.asterism_mode.plus.description": "各幕で終点に至るルートを2つ照らし（交差する場合がある）、途中のノードに基本地形をランダムに配置する。\n地形倍率：2",
+  "RE_ASTRAL_PARTY_MOD_SETTINGS.asterism_mode.max.label": "交響・星輝max",
+  "RE_ASTRAL_PARTY_MOD_SETTINGS.asterism_mode.max.description": "各幕のすべての通常ノードに基本地形をランダムに配置する。\n地形倍率：4"
 }

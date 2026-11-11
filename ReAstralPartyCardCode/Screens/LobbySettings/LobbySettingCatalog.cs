@@ -12,6 +12,8 @@ namespace ReAstralPartyMod.ReAstralPartyCardCode.Screens.LobbySettings;
 internal sealed record LobbySettingOption(string Id, string Title, string Description, bool Selected,
     bool Enabled, Action<Snapshot> Apply, bool Unfinished = false);
 
+internal sealed record LobbySettingPresentation(string Title, string State, string Description, string? ArtId, bool Active);
+
 internal sealed record LobbySettingDefinition(Key Key, Func<Snapshot, bool>? ReadToggle = null,
     Action<Snapshot, bool>? WriteToggle = null)
 {
@@ -73,6 +75,7 @@ internal static class LobbySettingCatalog
     /// <summary>卡图只使用稳定标识，翻译后的摘要不能作为资源名称。</summary>
     internal static string? ArtOptionId(Key key, Snapshot snapshot) => key switch
     {
+        Key.Asterism => snapshot.AsterismMode.ToString(),
         Key.StartingPersonMode => snapshot.StartingPersonMode.ToString(),
         Key.TokenSeriesMode => snapshot.TokenSeriesMode.ToString(),
         Key.NeowExtraOptionSelectionMode => snapshot.NeowExtraOptionSelectionMode.ToString(),
@@ -83,6 +86,8 @@ internal static class LobbySettingCatalog
 
     internal static string Summary(LobbySettingDefinition definition, Snapshot snapshot)
     {
+        if (definition.Key == Key.Asterism) return snapshot.EnableAsterism
+            ? ReAstralPartyModSettingsManager.GetAsterismModeTitle(snapshot.AsterismMode) : Text("off");
         if (definition.ReadToggle != null) return Text(definition.ReadToggle(snapshot) ? "on" : "off");
         return definition.Key switch
         {
@@ -97,10 +102,37 @@ internal static class LobbySettingCatalog
         };
     }
 
+    /// <summary>从同一完整快照解析主卡和详情，保留关闭档位并单独表达是否生效。</summary>
+    internal static LobbySettingPresentation Present(LobbySettingDefinition definition, Snapshot snapshot)
+    {
+        var key = definition.Key;
+        var id = ArtOptionId(key, snapshot);
+        var single = key is Key.Asterism or Key.StartingPersonMode or Key.TokenSeriesMode
+            or Key.NeowExtraOptionSelectionMode or Key.PinnedDistortionComponent;
+        var option = single ? Options(key, snapshot).FirstOrDefault(item => item.Id == id) : null;
+        var title = single && option != null ? option.Title : definition.Title;
+        var description = single && option != null ? option.Description : definition.Description;
+        var state = key == Key.Asterism ? Text(snapshot.EnableAsterism ? "on" : "off")
+            : key == Key.PinnedDistortionComponent ? Text(string.IsNullOrEmpty(id) ? "unassigned" : "selected")
+            : Summary(definition, snapshot);
+        if (key == Key.PinnedTokenSeries) description = state + "\n" + Text("fill_random") + "\n" + description;
+        if (definition.ReadToggle != null) description = state + "\n" + description;
+        return new(title, state, description, id, IsActive(definition, snapshot));
+    }
+
     internal static IEnumerable<LobbySettingOption> Options(Key key, Snapshot snapshot)
     {
         switch (key)
         {
+            case Key.Asterism:
+                return Enum.GetValues<AsterismMode>().Select(mode => new LobbySettingOption(mode.ToString(),
+                    ReAstralPartyModSettingsManager.GetAsterismModeTitle(mode),
+                    ReAstralPartyModSettingsManager.GetAsterismModeDescription(mode),
+                    snapshot.EnableAsterism && snapshot.AsterismMode == mode, true, s =>
+                    {
+                        s.EnableAsterism = !s.EnableAsterism || s.AsterismMode != mode;
+                        s.AsterismMode = mode;
+                    }));
             case Key.StartingPersonMode:
                 return Enum.GetValues<StartingPersonMode>().Select(mode => new LobbySettingOption(mode.ToString(),
                     ReAstralPartyModSettingsManager.GetStartingPersonaModeTitle(mode),
@@ -130,7 +162,8 @@ internal static class LobbySettingCatalog
                         string.IsNullOrEmpty(snapshot.PinnedDistortionComponentId), true, s => s.PinnedDistortionComponentId = "") }
                     .Concat(Enum.GetValues<FinalArenaDistortionComponent>().Select(component => new LobbySettingOption(component.ToString(),
                         ComponentTitle(component), ComponentDescription(component), snapshot.PinnedDistortionComponentId == component.ToString(),
-                        component != FinalArenaDistortionComponent.HumanAiDuel, s => s.PinnedDistortionComponentId = component.ToString())));
+                        component != FinalArenaDistortionComponent.HumanAiDuel, s => s.PinnedDistortionComponentId =
+                            s.PinnedDistortionComponentId == component.ToString() ? "" : component.ToString())));
             default: return [];
         }
     }
