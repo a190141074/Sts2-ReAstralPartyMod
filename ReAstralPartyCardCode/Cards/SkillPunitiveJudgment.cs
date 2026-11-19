@@ -61,7 +61,8 @@ public class SkillPunitiveJudgment : AstralPartyCardModel
         decimal amount,
         ValueProp props,
         Creature? dealer,
-        CardModel? cardSource)
+        CardModel? cardSource,
+        CardPlay? cardPlay)
     {
         if (cardSource != this)
             return 0m;

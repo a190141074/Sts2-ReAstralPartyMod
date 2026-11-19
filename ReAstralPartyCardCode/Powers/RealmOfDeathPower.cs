@@ -55,7 +55,8 @@ public sealed class RealmOfDeathPower : AstralPartyPowerModel
         decimal amount,
         ValueProp props,
         Creature? dealer,
-        CardModel? cardSource)
+        CardModel? cardSource,
+        CardPlay? cardPlay)
     {
         if (amount <= 0m || dealer == null || target == null)
             return 1m;

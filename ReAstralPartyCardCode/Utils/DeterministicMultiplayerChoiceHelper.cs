@@ -240,7 +240,7 @@ public static class DeterministicMultiplayerChoiceHelper
 
         var sessionKey = BuildSessionKey(AstralChoiceKind.CanonicalCardSelection, player, context);
         var choiceId = synchronizer.ReserveChoiceId(player);
-        await choiceContext.SignalPlayerChoiceBegun(PlayerChoiceOptions.None);
+        await choiceContext.SignalPlayerChoiceBegun(player, PlayerChoiceOptions.None);
         try
         {
             if (IsLocalPlayer(runManager, player))
@@ -338,7 +338,7 @@ public static class DeterministicMultiplayerChoiceHelper
 
         var sessionKey = BuildSessionKey(AstralChoiceKind.CanonicalCardSelection, player, context);
         var choiceId = synchronizer.ReserveChoiceId(player);
-        await choiceContext.SignalPlayerChoiceBegun(PlayerChoiceOptions.None);
+        await choiceContext.SignalPlayerChoiceBegun(player, PlayerChoiceOptions.None);
         try
         {
             if (IsLocalPlayer(runManager, player))

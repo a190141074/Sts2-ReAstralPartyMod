@@ -53,6 +53,9 @@ internal static class TerraprismaDirectLoadPatch
         ResourceInfo resources,
         bool skipCardPileVisuals)
     {
+        // 异步加载前固定战斗身份，旧战斗的收尾不能检查新战斗的手牌。
+        var combatManager = CombatManager.Instance;
+        var combatId = combatManager.CurrentCombatId;
         var contextPushed = false;
         choiceContext.PushModel(card);
         contextPushed = true;
@@ -60,7 +63,7 @@ internal static class TerraprismaDirectLoadPatch
         var owner = card.Owner;
         try
         {
-            await CombatManager.Instance.WaitForUnpause();
+            await combatManager.WaitForUnpause();
             if (card.CombatState == null || card.Owner?.Creature?.IsDead == true)
             {
                 await PlayOriginalAsync(card, choiceContext, target, isAutoPlay, resources, skipCardPileVisuals);
@@ -83,7 +86,7 @@ internal static class TerraprismaDirectLoadPatch
             }
 
             await card.MoveToResultPileWithoutPlaying(choiceContext);
-            await CombatManager.Instance.CheckForEmptyHand(choiceContext, owner);
+            await combatManager.CheckForEmptyHand(combatId, choiceContext, owner);
         }
         catch (Exception ex)
         {
@@ -104,7 +107,7 @@ internal static class TerraprismaDirectLoadPatch
             {
                 await card.MoveToResultPileWithoutPlaying(choiceContext);
                 if (owner != null)
-                    await CombatManager.Instance.CheckForEmptyHand(choiceContext, owner);
+                    await combatManager.CheckForEmptyHand(combatId, choiceContext, owner);
             }
             catch (Exception recoveryEx)
             {

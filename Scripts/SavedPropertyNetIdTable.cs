@@ -1,12 +1,12 @@
-// 用途：适配 v0.107.1 的原生持久化字段编号表，更新位宽并检查初始化后的映射不再变化。
-// 此版本没有公开的完整表重建 API；私有成员适配限定在本文件，不修改 RitsuLib 的设置或发布包。
+// 用途：核验 v0.111.1 统一序列化缓存中的持久化字段编号表，并检查初始化后的映射不再变化。
+// 本体已经生成映射、位宽和缓存哈希；这里只读取最终表，不能在其初始化后重新注入或排序。
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Numerics;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
-using MegaCrit.Sts2.Core.Saves.Runs;
+using MegaCrit.Sts2.Core.Multiplayer.Serialization;
 using STS2RitsuLib.Interop;
 
 namespace ReAstralPartyMod;
@@ -18,7 +18,7 @@ internal static class SavedPropertyNetIdTable
     internal static Type RitsuInjectionPatchType => typeof(ModTypeDiscoveryHub).Assembly.GetType(
         "STS2RitsuLib.Interop.Patches.SavedPropertiesTypeCacheInjectionPatch", true)!;
 
-    /// <summary>仅在启动阶段调用；沿用 RitsuLib 已实际启用的排序规则，并按完整表重新计算位宽。</summary>
+    /// <summary>仅在统一缓存初始化完成后核验完整表；保留本体及 RitsuLib 的编号顺序和缓存哈希。</summary>
     internal static SavedPropertyNetIdSnapshot FinalizeTable()
     {
         var names = GetNames();
@@ -29,18 +29,9 @@ internal static class SavedPropertyNetIdTable
             reverse.Count != finalNames.Length || finalNames.Any(name => !reverse.ContainsKey(name)))
             throw new InvalidOperationException("原生持久化字段正反向表的名称集合不一致，不能安全重建编号。");
 
-        if (sort)
-            Array.Sort(finalNames, StringComparer.Ordinal);
-        names.Clear();
-        names.AddRange(finalNames);
-        reverse.Clear();
-        for (var index = 0; index < finalNames.Length; index++)
-            reverse.Add(finalNames[index], index);
-
         var bits = ComputeBitSize(finalNames.Length);
-        var setter = typeof(SavedPropertiesTypeCache).GetProperty(nameof(SavedPropertiesTypeCache.NetIdBitSize), Static)
-            ?.GetSetMethod(true) ?? throw new InvalidOperationException("当前运行时缺少持久化字段位宽设置入口。");
-        setter.Invoke(null, [bits]);
+        if (ModelIdSerializationCache.PropertyIdBitSize != bits)
+            throw new InvalidOperationException("正式版统一序列化缓存的持久化字段位宽与完整表不一致。");
         var snapshot = new SavedPropertyNetIdSnapshot(Array.AsReadOnly(finalNames), bits, sort,
             ComputeFingerprint(finalNames, bits));
         AssertUnchanged(snapshot);
@@ -53,9 +44,9 @@ internal static class SavedPropertyNetIdTable
         var names = GetNames();
         var reverse = GetReverseMap();
         if (names.Count != snapshot.Names.Count || reverse.Count != snapshot.Names.Count ||
-            SavedPropertiesTypeCache.NetIdBitSize != snapshot.BitSize)
+            ModelIdSerializationCache.PropertyIdBitSize != snapshot.BitSize)
             throw new InvalidOperationException(
-                $"冻结后的持久化字段表发生变化：names={names.Count}/{snapshot.Names.Count}, reverse={reverse.Count}, bits={SavedPropertiesTypeCache.NetIdBitSize}/{snapshot.BitSize}。");
+                $"冻结后的持久化字段表发生变化：names={names.Count}/{snapshot.Names.Count}, reverse={reverse.Count}, bits={ModelIdSerializationCache.PropertyIdBitSize}/{snapshot.BitSize}。");
 
         for (var index = 0; index < names.Count; index++)
         {
@@ -82,11 +73,11 @@ internal static class SavedPropertyNetIdTable
 
     internal static int ComputeBitSize(int count) => count <= 1 ? 0 : BitOperations.Log2((uint)(count - 1)) + 1;
 
-    private static List<string> GetNames() => (List<string>?)typeof(SavedPropertiesTypeCache)
+    private static List<string> GetNames() => (List<string>?)typeof(ModelIdSerializationCache)
         .GetField("_netIdToPropertyNameMap", Static)?.GetValue(null)
         ?? throw new InvalidOperationException("当前运行时缺少持久化字段编号到名称表。");
 
-    private static Dictionary<string, int> GetReverseMap() => (Dictionary<string, int>?)typeof(SavedPropertiesTypeCache)
+    private static Dictionary<string, int> GetReverseMap() => (Dictionary<string, int>?)typeof(ModelIdSerializationCache)
         .GetField("_propertyNameToNetIdMap", Static)?.GetValue(null)
         ?? throw new InvalidOperationException("当前运行时缺少持久化字段名称到编号表。");
 

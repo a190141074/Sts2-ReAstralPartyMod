@@ -22,7 +22,8 @@ public class VigilCounterContextPower : AstralPartyPowerModel
         decimal amount,
         ValueProp props,
         Creature? dealer,
-        CardModel? cardSource)
+        CardModel? cardSource,
+        CardPlay? cardPlay)
     {
         if (Owner == null || amount <= 0m)
             return 0m;

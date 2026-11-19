@@ -63,19 +63,18 @@ public class SkillInvokeSpirits : AstralPartyCardModel
         await GrantTemporaryStatsFromTarget(target, ownerCreature);
     }
 
-    public override (PileType, CardPilePosition) ModifyCardPlayResultPileTypeAndPosition(
+    public override CardLocation ModifyCardPlayResultLocation(
         CardModel card,
         bool isAutoPlay,
         ResourceInfo resources,
-        PileType pileType,
-        CardPilePosition position)
+        CardLocation cardLocation)
     {
         if (card != this)
-            return (pileType, position);
+            return cardLocation;
 
         return HasOtherLivingPlayerTarget() && CurrentTarget?.Player != Owner
-            ? (pileType, position)
-            : (PileType.Hand, CardPilePosition.Top);
+            ? cardLocation
+            : cardLocation with { pileType = PileType.Hand, position = CardPilePosition.Top };
     }
 
     private async Task GrantTemporaryStatsFromTarget(Creature target, Creature ownerCreature)

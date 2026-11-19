@@ -121,7 +121,8 @@ public class CollectorsCardIAmDragon : AstralPartyCardModel
         decimal amount,
         ValueProp props,
         Creature? dealer,
-        CardModel? cardSource)
+        CardModel? cardSource,
+        CardPlay? cardPlay)
     {
         if (cardSource != this)
             return 0m;
@@ -129,17 +130,16 @@ public class CollectorsCardIAmDragon : AstralPartyCardModel
         return HasLostHpThisTurn() ? DynamicVars["BonusDamage"].BaseValue : 0m;
     }
 
-    public override (PileType, CardPilePosition) ModifyCardPlayResultPileTypeAndPosition(
+    public override CardLocation ModifyCardPlayResultLocation(
         CardModel card,
         bool isAutoPlay,
         ResourceInfo resources,
-        PileType pileType,
-        CardPilePosition position)
+        CardLocation cardLocation)
     {
         if (card != this)
-            return (pileType, position);
+            return cardLocation;
 
-        return (PileType.Exhaust, CardPilePosition.Top);
+        return cardLocation with { pileType = PileType.Exhaust, position = CardPilePosition.Top };
     }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)

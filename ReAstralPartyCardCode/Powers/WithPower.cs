@@ -33,7 +33,8 @@ public sealed class WithPower : AstralPartyPowerModel
         decimal amount,
         ValueProp props,
         Creature? dealer,
-        CardModel? cardSource)
+        CardModel? cardSource,
+        CardPlay? cardPlay)
     {
         if (dealer != Owner || props.HasFlag(ValueProp.Unpowered))
             return 1m;
@@ -46,7 +47,8 @@ public sealed class WithPower : AstralPartyPowerModel
         decimal amount,
         ValueProp props,
         Creature? dealer,
-        CardModel? cardSource)
+        CardModel? cardSource,
+        CardPlay? cardPlay)
     {
         if (dealer != Owner || props.HasFlag(ValueProp.Unpowered))
             return 0m;
@@ -54,17 +56,16 @@ public sealed class WithPower : AstralPartyPowerModel
         return Amount / 50m;
     }
 
-    public override (PileType, CardPilePosition) ModifyCardPlayResultPileTypeAndPosition(
+    public override CardLocation ModifyCardPlayResultLocation(
         CardModel card,
         bool isAutoPlay,
         ResourceInfo resources,
-        PileType pileType,
-        CardPilePosition position)
+        CardLocation cardLocation)
     {
         if (Owner == null || card.Owner?.Creature != Owner || card.Type != CardType.Skill || Amount < 300m)
-            return (pileType, position);
+            return cardLocation;
 
-        return (PileType.Exhaust, position);
+        return cardLocation with { pileType = PileType.Exhaust };
     }
 
     public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)

@@ -775,7 +775,9 @@ internal static class ProphecySoulDevourHelper
 
     private sealed class NoChoicePlayerChoiceContext : PlayerChoiceContext
     {
-        public override Task SignalPlayerChoiceBegun(PlayerChoiceOptions options)
+        public override ulong? OwnerId => null;
+
+        public override Task SignalPlayerChoiceBegun(Player chooser, PlayerChoiceOptions options)
         {
             return Task.CompletedTask;
         }

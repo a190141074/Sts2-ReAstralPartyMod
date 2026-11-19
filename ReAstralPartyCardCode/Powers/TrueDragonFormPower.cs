@@ -50,7 +50,8 @@ public class TrueDragonFormPower : AstralPartyPowerModel
         decimal amount,
         ValueProp props,
         Creature? dealer,
-        CardModel? cardSource)
+        CardModel? cardSource,
+        CardPlay? cardPlay)
     {
         if (dealer != Owner)
             return 0m;

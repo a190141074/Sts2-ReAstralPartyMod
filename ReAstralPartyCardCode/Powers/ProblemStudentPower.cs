@@ -40,7 +40,8 @@ public class ProblemStudentPower : AstralPartyPowerModel
         decimal amount,
         ValueProp props,
         Creature? dealer,
-        MegaCrit.Sts2.Core.Models.CardModel? cardSource)
+        MegaCrit.Sts2.Core.Models.CardModel? cardSource,
+        MegaCrit.Sts2.Core.Entities.Cards.CardPlay? cardPlay)
     {
         if (target != Owner || amount <= 0m)
             return 0m;

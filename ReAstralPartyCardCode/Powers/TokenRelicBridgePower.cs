@@ -255,10 +255,11 @@ public class TokenRelicBridgePower : AstralPartyPowerModel
         decimal amount,
         ValueProp props,
         Creature? dealer,
-        CardModel? cardSource)
+        CardModel? cardSource,
+        CardPlay? cardPlay)
     {
         return Forward(
-            relic => relic.ModifyDamageAdditive(target, amount, props, dealer, cardSource),
+            relic => relic.ModifyDamageAdditive(target, amount, props, dealer, cardSource, cardPlay),
             0m);
     }
 
@@ -414,7 +415,9 @@ public class TokenRelicBridgePower : AstralPartyPowerModel
     {
         public static readonly NoChoicePlayerChoiceContext Instance = new();
 
-        public override Task SignalPlayerChoiceBegun(PlayerChoiceOptions options)
+        public override ulong? OwnerId => null;
+
+        public override Task SignalPlayerChoiceBegun(Player chooser, PlayerChoiceOptions options)
         {
             return Task.CompletedTask;
         }

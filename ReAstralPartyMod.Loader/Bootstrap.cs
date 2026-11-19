@@ -114,7 +114,11 @@ public static class Bootstrap
                 ? ordered[^1]
                 : ordered.LastOrDefault(pair => pair.Version <= hostVersion);
             if (selected.Entry is null)
-                selected = ordered[^1];
+            {
+                // 已知游戏版本低于包内最低目标时拒绝加载，避免把正式版接口用于旧版。
+                Log.Error($"[ReAstralPartyMod.Loader] Game version {hostVersion} is below the minimum variant {ordered[0].Version}.");
+                return null;
+            }
             if (hostVersion is null)
                 Log.Info("[ReAstralPartyMod.Loader] Game version unknown; selecting newest valid variant.");
 

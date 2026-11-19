@@ -25,7 +25,8 @@ public sealed class PirateKingsOrderPower : AstralPartyPowerModel
         decimal amount,
         ValueProp props,
         Creature? dealer,
-        CardModel? cardSource)
+        CardModel? cardSource,
+        CardPlay? cardPlay)
     {
         if (Owner == null || dealer != Owner || amount <= 0m || Amount <= 0m)
             return 0m;

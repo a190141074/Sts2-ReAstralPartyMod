@@ -24,7 +24,8 @@ public sealed class SunsetGlowArcaneRiverDebuffPower : AstralPartyPowerModel
         decimal amount,
         ValueProp props,
         Creature? dealer,
-        CardModel? cardSource)
+        CardModel? cardSource,
+        CardPlay? cardPlay)
     {
         if (target != Owner || amount <= 0m || Amount <= 0m)
             return 0m;

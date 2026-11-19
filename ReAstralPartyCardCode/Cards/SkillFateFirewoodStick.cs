@@ -34,16 +34,15 @@ public sealed class SkillFateFirewoodStick : AstralPartyCardModel
     {
     }
 
-    public override (PileType, CardPilePosition) ModifyCardPlayResultPileTypeAndPosition(
+    public override CardLocation ModifyCardPlayResultLocation(
         CardModel card,
         bool isAutoPlay,
         ResourceInfo resources,
-        PileType pileType,
-        CardPilePosition position)
+        CardLocation cardLocation)
     {
         return card == this
-            ? (PileType.Exhaust, position)
-            : (pileType, position);
+            ? cardLocation with { pileType = PileType.Exhaust }
+            : cardLocation;
     }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)

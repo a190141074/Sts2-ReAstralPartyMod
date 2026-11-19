@@ -33,7 +33,7 @@ public sealed class SkillTokenLegendarySwordGawuCut : AstralPartyCardModel
             Owner.NetId, combatRound, CanonicalInstance?.Id.Entry ?? Id.Entry, Id.Entry);
 
         await DamageCmd.Attack(damage)
-            .FromCard(this)
+            .FromCard(this, cardPlay)
             .Unpowered()
             .Targeting(target)
             .Execute(choiceContext);

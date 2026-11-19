@@ -25,7 +25,8 @@ public sealed class VariantPersonTerraprisma : PersonRelicBase
         decimal amount,
         ValueProp props,
         MegaCrit.Sts2.Core.Entities.Creatures.Creature? dealer,
-        CardModel? cardSource)
+        CardModel? cardSource,
+        CardPlay? cardPlay)
     {
         if (Owner?.Creature == null
             || dealer != Owner.Creature

@@ -40,7 +40,8 @@ public class TokenGoldNinjaShuriken : AstralPartyRelicModel
         decimal amount,
         ValueProp props,
         Creature? dealer,
-        CardModel? cardSource)
+        CardModel? cardSource,
+        CardPlay? cardPlay)
     {
         if (!IsTrackedSkillDamage(target, amount, dealer, cardSource))
             return 0m;

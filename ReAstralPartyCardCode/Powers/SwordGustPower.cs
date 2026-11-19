@@ -46,7 +46,8 @@ public sealed class SwordGustPower : AstralPartyPowerModel
         decimal amount,
         ValueProp props,
         Creature? dealer,
-        CardModel? cardSource)
+        CardModel? cardSource,
+        CardPlay? cardPlay)
     {
         if (Owner == null || dealer != Owner || target == null || target.Side == Owner.Side)
             return 0m;

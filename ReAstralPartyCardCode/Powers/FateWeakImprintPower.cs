@@ -50,7 +50,8 @@ public class FateWeakImprintPower : AstralPartyPowerModel
         decimal amount,
         ValueProp props,
         Creature? dealer,
-        CardModel? cardSource)
+        CardModel? cardSource,
+        CardPlay? cardPlay)
     {
         // Apply the bonus before block so it also affects hits that are fully blocked.
         if (target != Owner)

@@ -144,6 +144,7 @@ internal static class AstralChoiceProtocol
 
     public static int ComputeStableHash(string value)
     {
-        return unchecked(StringHelper.GetDeterministicHashCode(value ?? "<null>"));
+        // 选择信封仍使用原有的 32 位字段，明确保留新版 64 位哈希的低 32 位。
+        return unchecked((int)StringHelper.GetDeterministicHashCode(value ?? "<null>"));
     }
 }

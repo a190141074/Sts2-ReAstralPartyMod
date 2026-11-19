@@ -41,7 +41,8 @@ public class TokenExclusiveAncientWand : AstralPartyRelicModel
         decimal amount,
         ValueProp props,
         Creature? dealer,
-        CardModel? cardSource)
+        CardModel? cardSource,
+        CardPlay? cardPlay)
     {
         if (Owner?.Creature == null || dealer != Owner.Creature)
             return 0m;

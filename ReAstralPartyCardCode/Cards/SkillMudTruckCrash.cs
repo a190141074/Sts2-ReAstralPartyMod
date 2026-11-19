@@ -40,7 +40,7 @@ public class SkillMudTruckCrash : AstralPartyCardModel
         ArgumentNullException.ThrowIfNull(Owner?.Creature);
 
         var attackCmd = new AttackCommand(DynamicVars.Damage.BaseValue)
-            .FromCard(this)
+            .FromCard(this, cardPlay)
             .Targeting(cardPlay.Target);
         await attackCmd.Execute(choiceContext);
         var primaryHits = attackCmd.Results.SelectMany(static hit => hit).ToList();

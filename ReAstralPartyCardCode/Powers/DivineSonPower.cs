@@ -16,7 +16,7 @@ public class DivineSonPower : AstralPartyPowerModel
     public override int DisplayAmount => (int)Amount;
 
     public override decimal ModifyDamageAdditive(Creature? target, decimal amount, ValueProp props, Creature? dealer,
-        CardModel? cardSource)
+        CardModel? cardSource, CardPlay? cardPlay)
     {
         if (Owner == null || target == null || amount <= 0m)
             return 0m;

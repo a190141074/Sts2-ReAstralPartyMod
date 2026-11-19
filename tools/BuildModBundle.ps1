@@ -1,5 +1,8 @@
+﻿# 用途：构建当前游戏目标并组成可按游戏版本切换的完整 bundle。
+# 额外变体须带 compat-target.txt；验证模式只读现有索引，不改写产物。
 param(
-    [string]$BetaDist = 'B:\Documents\re-astral-party-mod-beta\dist',
+    [Alias('BetaDist')]
+    [string[]]$AdditionalVariantDirs = @(),
     [string]$Sts2Dir = 'D:\Steam\steamapps\common\Slay the Spire 2',
     [switch]$ValidateOnly
 )
@@ -8,125 +11,167 @@ $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $bundleRoot = Join-Path $repoRoot '_build_out\ReAstralPartyMod'
 $libRoot = Join-Path $bundleRoot 'lib'
+$manifestFile = Join-Path $repoRoot 'ReAstralPartyMod.json'
+$variantManifestPath = Join-Path $bundleRoot 're-astral-party-variants.manifest'
 $loaderProject = Join-Path $repoRoot 'ReAstralPartyMod.Loader\ReAstralPartyMod.Loader.csproj'
 $loaderDll = Join-Path $repoRoot 'ReAstralPartyMod.Loader\bin\Debug\net9.0\ReAstralPartyMod.Loader.dll'
+$logRoot = Join-Path $repoRoot '_build_out\bundle-logs'
 
 function Get-Sha256([string]$Path) {
     return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
 }
 
+# 只接受完整三段数字目标，目录名须与该目标完全一致。
+function Read-Target([string]$Label) {
+    if ($Label -notmatch '^\d+\.\d+\.\d+$') { throw "Invalid compatibility target: $Label" }
+    return [version]$Label
+}
+
 function Assert-Variant([string]$Target) {
+    $null = Read-Target $Target
     $dir = Join-Path $libRoot $Target
-    $marker = Join-Path $dir 'compat-target.txt'
-    $dll = Join-Path $dir 'ReAstralPartyMod.dll'
-    $pck = Join-Path $dir 'ReAstralPartyMod.pck'
-    foreach ($path in @($marker, $dll, $pck)) {
+    foreach ($name in @('compat-target.txt', 'ReAstralPartyMod.dll', 'ReAstralPartyMod.pck')) {
+        $path = Join-Path $dir $name
         if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Variant $Target is missing $path" }
     }
-    if ((Get-Content -Raw -LiteralPath $marker).Trim() -ne $Target) { throw "Variant marker mismatch for $Target" }
-    return [pscustomobject]@{
+    if ((Get-Content -Raw -LiteralPath (Join-Path $dir 'compat-target.txt')).Trim() -cne $Target) {
+        throw "Variant marker mismatch for $Target"
+    }
+    return [pscustomobject][ordered]@{
         compatTarget = $Target
         directory = "lib/$Target"
         assembly = 'ReAstralPartyMod.dll'
-        dllSha256 = Get-Sha256 $dll
-        pckSha256 = Get-Sha256 $pck
+        dllSha256 = Get-Sha256 (Join-Path $dir 'ReAstralPartyMod.dll')
+        pckSha256 = Get-Sha256 (Join-Path $dir 'ReAstralPartyMod.pck')
     }
 }
 
-if (-not $ValidateOnly) {
-    if (-not (Test-Path -LiteralPath (Join-Path $BetaDist 'ReAstralPartyMod.dll')) -or
-        -not (Test-Path -LiteralPath (Join-Path $BetaDist 'ReAstralPartyMod.pck'))) {
-        throw "Beta DLL/PCK pair not found in $BetaDist"
+function Assert-DisplayMetadata([string]$Text, $Manifest) {
+    if ($Manifest.id -ne 'ReAstralPartyMod' -or $Manifest.has_pck -ne $false -or $Manifest.has_dll -ne $true) {
+        throw 'Root manifest must describe the loader with has_dll=true and has_pck=false.'
     }
-
-    $manifestFile = Join-Path $repoRoot 'ReAstralPartyMod.json'
-    $manifestText = [System.IO.File]::ReadAllText($manifestFile, [System.Text.Encoding]::UTF8)
-    $rootManifest = $manifestText | ConvertFrom-Json
-    if ($rootManifest.name -ne '星引擎MOD' -or $rootManifest.author -ne '雒邪' -or
-        $rootManifest.description -ne '交流反馈群：1095510315') {
-        throw 'The source manifest metadata does not match the expected Chinese display text.'
+    if ($Manifest.name -ne '星引擎MOD' -or $Manifest.author -ne '雒邪' -or
+        $Manifest.description -ne '交流反馈群：1095510315') {
+        throw 'The manifest metadata does not match the expected Chinese display text.'
     }
     foreach ($metadata in @('星引擎MOD', '雒邪', '交流反馈群：1095510315')) {
-        if (-not $manifestText.Contains($metadata)) {
-            throw "Manifest metadata must be stored as readable UTF-8 text: $metadata"
-        }
+        if (-not $Text.Contains($metadata)) { throw "Manifest metadata must be readable UTF-8 text: $metadata" }
     }
-    $currentVersion = [version]$rootManifest.version
-    if ($currentVersion.Build -lt 0 -or $currentVersion.Revision -ge 0) {
-        throw "Expected a three-part patch version, found '$($rootManifest.version)'"
-    }
-    $nextVersion = '{0}.{1}.{2}' -f $currentVersion.Major, $currentVersion.Minor, ($currentVersion.Build + 1)
-    $versionMatch = [regex]::Match($manifestText, '"version"\s*:\s*"' + [regex]::Escape($rootManifest.version) + '"')
-    if (-not $versionMatch.Success) { throw 'Could not locate the parsed manifest version in the source JSON.' }
-    $updatedManifestText = $manifestText.Substring(0, $versionMatch.Index) +
-        $versionMatch.Value.Replace($rootManifest.version, $nextVersion) +
-        $manifestText.Substring($versionMatch.Index + $versionMatch.Length)
-    [System.IO.File]::WriteAllText($manifestFile, $updatedManifestText, [System.Text.UTF8Encoding]::new($false))
-    Write-Host "Incremented mod version: $($rootManifest.version) -> $nextVersion"
+}
 
-    $businessLog = Join-Path $repoRoot '.bundle-business-build.log'
+$manifestText = [System.IO.File]::ReadAllText($manifestFile, [System.Text.Encoding]::UTF8)
+$sourceManifest = $manifestText | ConvertFrom-Json
+Assert-DisplayMetadata $manifestText $sourceManifest
+$minimumVersion = Read-Target $sourceManifest.min_game_version
+[xml]$project = Get-Content -Raw -LiteralPath (Join-Path $repoRoot 'ReAstralPartyMod.csproj')
+$targetNode = $project.SelectSingleNode('/Project/PropertyGroup/GameCompatTarget')
+if ($null -eq $targetNode) { throw 'The project does not declare a default GameCompatTarget.' }
+$currentTarget = $targetNode.InnerText
+$currentVersion = Read-Target $currentTarget
+if ($currentVersion -lt $minimumVersion) { throw 'The default project target is below min_game_version.' }
+
+if (-not $ValidateOnly) {
+    # 先核验额外输入，再递增版本和构建，不从 beta 仓库复制代码或猜测产物目标。
+    $additional = @{}
+    foreach ($sourceDir in $AdditionalVariantDirs) {
+        $resolved = (Resolve-Path -LiteralPath $sourceDir).Path
+        $marker = Join-Path $resolved 'compat-target.txt'
+        if (-not (Test-Path -LiteralPath $marker -PathType Leaf)) { throw "Missing compatibility marker: $marker" }
+        $target = (Get-Content -Raw -LiteralPath $marker).Trim()
+        if ((Read-Target $target) -lt $minimumVersion -or $target -eq $currentTarget -or $additional.ContainsKey($target)) {
+            throw "Additional target is obsolete, duplicated or would overwrite the current build: $target"
+        }
+        foreach ($name in @('ReAstralPartyMod.dll', 'ReAstralPartyMod.pck')) {
+            if (-not (Test-Path -LiteralPath (Join-Path $resolved $name) -PathType Leaf)) { throw "Missing $name in $resolved" }
+        }
+        $additional[$target] = $resolved
+    }
+
+    $modVersion = Read-Target $sourceManifest.version
+    $nextVersion = '{0}.{1}.{2}' -f $modVersion.Major, $modVersion.Minor, ($modVersion.Build + 1)
+    $versionMatch = [regex]::Match($manifestText, '"version"\s*:\s*"' + [regex]::Escape($sourceManifest.version) + '"')
+    if (-not $versionMatch.Success) { throw 'Could not locate the source manifest version.' }
+    $updatedText = $manifestText.Substring(0, $versionMatch.Index) +
+        $versionMatch.Value.Replace($sourceManifest.version, $nextVersion) +
+        $manifestText.Substring($versionMatch.Index + $versionMatch.Length)
+    [System.IO.File]::WriteAllText($manifestFile, $updatedText, [System.Text.UTF8Encoding]::new($false))
+    Write-Host "Incremented mod version: $($sourceManifest.version) -> $nextVersion"
+
+    New-Item -ItemType Directory -Force -Path $logRoot | Out-Null
+    $businessLog = Join-Path $logRoot "business-$nextVersion.log"
     & dotnet build (Join-Path $repoRoot 'ReAstralPartyMod.csproj') -p:Sts2Dir="$Sts2Dir" -p:RunPckExport=true *> $businessLog
     $businessExitCode = $LASTEXITCODE
     Get-Content -LiteralPath $businessLog -Tail 18
-    if ($businessExitCode -ne 0) { throw "Business project build/export failed with exit code $businessExitCode; see $businessLog" }
-    $loaderLog = Join-Path $repoRoot '.bundle-loader-build.log'
+    if ($businessExitCode -ne 0) { throw "Business build/export failed ($businessExitCode); see $businessLog" }
+    $loaderLog = Join-Path $logRoot "loader-$nextVersion.log"
     & dotnet build $loaderProject -p:Sts2Dir="$Sts2Dir" *> $loaderLog
     $loaderExitCode = $LASTEXITCODE
     Get-Content -LiteralPath $loaderLog -Tail 10
-    if ($loaderExitCode -ne 0) { throw "Loader build failed with exit code $loaderExitCode; see $loaderLog" }
-    Remove-Item -LiteralPath $businessLog, $loaderLog -Force
+    if ($loaderExitCode -ne 0) { throw "Loader build failed ($loaderExitCode); see $loaderLog" }
 
-    New-Item -ItemType Directory -Force -Path $bundleRoot, (Join-Path $libRoot '0.111.0') | Out-Null
     Copy-Item -LiteralPath $loaderDll -Destination (Join-Path $bundleRoot 'ReAstralPartyMod.dll') -Force
     Copy-Item -LiteralPath $manifestFile -Destination (Join-Path $bundleRoot 'ReAstralPartyMod.json') -Force
-    Copy-Item -LiteralPath (Join-Path $BetaDist 'ReAstralPartyMod.dll') -Destination (Join-Path $libRoot '0.111.0\ReAstralPartyMod.dll') -Force
-    Copy-Item -LiteralPath (Join-Path $BetaDist 'ReAstralPartyMod.pck') -Destination (Join-Path $libRoot '0.111.0\ReAstralPartyMod.pck') -Force
-    Set-Content -LiteralPath (Join-Path $libRoot '0.111.0\compat-target.txt') -Value '0.111.0' -Encoding UTF8
-}
-
-$manifestPath = Join-Path $bundleRoot 're-astral-party-variants.manifest'
-$variants = @((Assert-Variant '0.107.1'), (Assert-Variant '0.111.0'))
-$manifest = [ordered]@{ schema = 1; variants = $variants }
-$manifestJson = $manifest | ConvertTo-Json -Depth 5
-[System.IO.File]::WriteAllText($manifestPath, $manifestJson, [System.Text.UTF8Encoding]::new($false))
-
-$rootManifestPath = Join-Path $bundleRoot 'ReAstralPartyMod.json'
-$rootManifest = [System.IO.File]::ReadAllText($rootManifestPath, [System.Text.Encoding]::UTF8) | ConvertFrom-Json
-if ($rootManifest.id -ne 'ReAstralPartyMod' -or $rootManifest.has_pck -ne $false -or $rootManifest.has_dll -ne $true) {
-    throw 'Root manifest must describe the loader, share the mod ID, declare has_dll=true, and has_pck=false.'
-}
-$sourceManifest = [System.IO.File]::ReadAllText((Join-Path $repoRoot 'ReAstralPartyMod.json'), [System.Text.Encoding]::UTF8) | ConvertFrom-Json
-if ($rootManifest.version -ne $sourceManifest.version) { throw 'Bundle root manifest version does not match the source manifest.' }
-if ($rootManifest.name -ne '星引擎MOD' -or $rootManifest.author -ne '雒邪' -or
-    $rootManifest.description -ne '交流反馈群：1095510315') {
-    throw 'Bundle root manifest metadata does not parse to the expected Chinese display text.'
-}
-$bundleManifestText = [System.IO.File]::ReadAllText($rootManifestPath, [System.Text.Encoding]::UTF8)
-foreach ($metadata in @('星引擎MOD', '雒邪', '交流反馈群：1095510315')) {
-    if (-not $bundleManifestText.Contains($metadata)) {
-        throw "Bundle root manifest metadata is not readable UTF-8 text: $metadata"
+    foreach ($target in $additional.Keys) {
+        $destination = Join-Path $libRoot $target
+        New-Item -ItemType Directory -Force -Path $destination | Out-Null
+        foreach ($name in @('compat-target.txt', 'ReAstralPartyMod.dll', 'ReAstralPartyMod.pck')) {
+            Copy-Item -LiteralPath (Join-Path $additional[$target] $name) -Destination (Join-Path $destination $name) -Force
+        }
     }
-}
-if (Test-Path -LiteralPath (Join-Path $bundleRoot 'ReAstralPartyMod.pck')) {
-    throw 'The bundle root must not contain a PCK; it is loaded from the selected variant.'
-}
-if ((Get-Sha256 (Join-Path $BetaDist 'ReAstralPartyMod.dll')) -ne (Get-Sha256 (Join-Path $libRoot '0.111.0\ReAstralPartyMod.dll')) -or
-    (Get-Sha256 (Join-Path $BetaDist 'ReAstralPartyMod.pck')) -ne (Get-Sha256 (Join-Path $libRoot '0.111.0\ReAstralPartyMod.pck'))) {
-    throw 'The 0.111.0 variant does not byte-match the supplied beta DLL/PCK pair.'
+
+    # 最低版本提高后只清理暂存包中的旧数字版本目录，未来测试版变体继续保留。
+    $resolvedLibRoot = [System.IO.Path]::GetFullPath($libRoot).TrimEnd('\') + '\'
+    foreach ($directory in Get-ChildItem -LiteralPath $libRoot -Directory) {
+        $targetVersion = Read-Target $directory.Name
+        if ($targetVersion -ge $minimumVersion) { continue }
+        $resolvedDirectory = [System.IO.Path]::GetFullPath($directory.FullName)
+        if (-not $resolvedDirectory.StartsWith($resolvedLibRoot, [System.StringComparison]::OrdinalIgnoreCase) -or
+            $directory.Attributes.HasFlag([System.IO.FileAttributes]::ReparsePoint)) {
+            throw "Refusing to remove an unexpected directory: $resolvedDirectory"
+        }
+        Remove-Item -LiteralPath $resolvedDirectory -Recurse -Force
+        Write-Host "Removed obsolete staged variant: $($directory.Name)"
+    }
+    $variants = @(Get-ChildItem -LiteralPath $libRoot -Directory |
+        Sort-Object { [version]$_.Name } | ForEach-Object { Assert-Variant $_.Name })
+    $index = [ordered]@{ schema = 1; variants = $variants }
+    [System.IO.File]::WriteAllText($variantManifestPath, ($index | ConvertTo-Json -Depth 5), [System.Text.UTF8Encoding]::new($false))
+    $sourceManifest = $updatedText | ConvertFrom-Json
 }
 
-$loaded = [System.IO.File]::ReadAllText($manifestPath, [System.Text.Encoding]::UTF8) | ConvertFrom-Json
-$targets = @($loaded.variants | ForEach-Object { [version]$_.compatTarget } | Sort-Object)
-foreach ($hostVersionText in @('0.107.1', '0.111.0', '0.112.0')) {
-    $parsedHost = [version]$hostVersionText
-    $selected = @($targets | Where-Object { $_ -le $parsedHost } | Sort-Object | Select-Object -Last 1)
-    if ($selected.Count -eq 0) { $selected = @($targets | Sort-Object | Select-Object -Last 1) }
-    $expected = if ($parsedHost -lt [version]'0.111.0') { '0.107.1' } else { '0.111.0' }
-    if ([string]$selected[0] -ne $expected) { throw "Selection check failed: host $hostVersionText selected $selected, expected $expected" }
-    Write-Host "Selection: host=$hostVersionText variant=$selected"
+# 验证实际索引及对应文件，不能重新计算并写回索引来掩盖哈希错误。
+$rootManifestPath = Join-Path $bundleRoot 'ReAstralPartyMod.json'
+$bundleManifestText = [System.IO.File]::ReadAllText($rootManifestPath, [System.Text.Encoding]::UTF8)
+$rootManifest = $bundleManifestText | ConvertFrom-Json
+Assert-DisplayMetadata $bundleManifestText $rootManifest
+if ($rootManifest.version -ne $sourceManifest.version -or $rootManifest.min_game_version -ne $sourceManifest.min_game_version -or
+    ($rootManifest.dependencies | ConvertTo-Json -Compress) -cne ($sourceManifest.dependencies | ConvertTo-Json -Compress)) {
+    throw 'Bundle manifest version, minimum game version or dependencies do not match the source manifest.'
 }
-$unknownSelection = @($targets | Sort-Object | Select-Object -Last 1)
-if ([string]$unknownSelection[0] -ne '0.111.0') { throw "Unknown-version selection failed: $unknownSelection" }
-Write-Host "Selection: host=unknown variant=$unknownSelection"
-Write-Host "Bundle validated: $bundleRoot"
-Get-FileHash -LiteralPath (Join-Path $bundleRoot 'ReAstralPartyMod.dll'), (Join-Path $libRoot '0.107.1\ReAstralPartyMod.dll'), (Join-Path $libRoot '0.107.1\ReAstralPartyMod.pck'), (Join-Path $libRoot '0.111.0\ReAstralPartyMod.dll'), (Join-Path $libRoot '0.111.0\ReAstralPartyMod.pck') -Algorithm SHA256 | Format-Table Path, Hash -AutoSize
+if (Test-Path -LiteralPath (Join-Path $bundleRoot 'ReAstralPartyMod.pck')) { throw 'The bundle root must not contain a PCK.' }
+if (-not (Test-Path -LiteralPath (Join-Path $bundleRoot 'ReAstralPartyMod.dll') -PathType Leaf)) { throw 'The root loader DLL is missing.' }
+if ((Get-Sha256 (Join-Path $bundleRoot 'ReAstralPartyMod.dll')) -ne (Get-Sha256 $loaderDll)) { throw 'The root loader does not match its build output.' }
+
+$loaded = [System.IO.File]::ReadAllText($variantManifestPath, [System.Text.Encoding]::UTF8) | ConvertFrom-Json
+if ($loaded.schema -ne 1 -or @($loaded.variants).Count -eq 0) { throw 'The variant index has an unsupported schema or contains no variants.' }
+$seenTargets = @{}
+$fileList = @('ReAstralPartyMod.dll', 'ReAstralPartyMod.json', 're-astral-party-variants.manifest')
+foreach ($entry in $loaded.variants) {
+    $target = [string]$entry.compatTarget
+    if ((Read-Target $target) -lt $minimumVersion -or $seenTargets.ContainsKey($target)) { throw "Obsolete or duplicate indexed target: $target" }
+    $seenTargets[$target] = $true
+    $actual = Assert-Variant $target
+    foreach ($field in @('directory', 'assembly', 'dllSha256', 'pckSha256')) {
+        if ($entry.$field -cne $actual.$field) { throw "Variant $target has an index mismatch in $field" }
+    }
+    $fileList += @("lib/$target/ReAstralPartyMod.dll", "lib/$target/ReAstralPartyMod.pck", "lib/$target/compat-target.txt")
+    Write-Host "Validated variant: $target"
+}
+if (-not $seenTargets.ContainsKey($currentTarget)) { throw "The current target $currentTarget is not indexed." }
+$actualFiles = @(Get-ChildItem -LiteralPath $bundleRoot -Recurse -File | ForEach-Object {
+    $_.FullName.Substring($bundleRoot.Length + 1).Replace('\', '/')
+})
+if (@(Compare-Object ($fileList | Sort-Object) ($actualFiles | Sort-Object)).Count -ne 0) {
+    throw 'Bundle files do not exactly match the root files and indexed variant trios.'
+}
+Write-Host "Bundle validated: $bundleRoot (version=$($rootManifest.version), minimum=$minimumVersion, variants=$($seenTargets.Count), files=$($actualFiles.Count))"

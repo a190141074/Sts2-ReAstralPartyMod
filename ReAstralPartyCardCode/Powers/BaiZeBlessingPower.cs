@@ -22,7 +22,7 @@ public class BaiZeBlessingPower : AstralPartyPowerModel
     public override bool ShouldReceiveCombatHooks => true;
 
     public override decimal ModifyDamageAdditive(Creature? target, decimal amount, ValueProp props, Creature? dealer,
-        CardModel? cardSource)
+        CardModel? cardSource, CardPlay? cardPlay)
     {
         if (Owner == null || dealer != Owner)
             return 0m;

@@ -34,7 +34,7 @@ internal static class MousyBetaCommands
     public static bool CanAid(Player owner, Player? target) => target != null && target != owner
         && target.Creature is { IsDead: false } && target.PlayerCombatState != null
         && target.Creature.CombatState == owner.Creature.CombatState
-        && MegaCrit.Sts2.Core.Runs.RunManager.Instance.RunLobby?.ConnectedPlayerIds.Contains(target.NetId) == true;
+        && MegaCrit.Sts2.Core.Runs.RunManager.Instance.RunLobby?.PlayerIds.Contains(target.NetId) == true;
 
     /// <summary>检查指令当前可用性。入参为人格和指令，返回不可用原因键，空字符串表示可用，不主动抛出异常。</summary>
     public static string UnavailableReason(PersonMousyLianBeta relic, MousyBetaCommand command)

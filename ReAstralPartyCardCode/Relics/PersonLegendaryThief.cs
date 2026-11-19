@@ -80,7 +80,7 @@ public sealed class PersonLegendaryThief : CooldownPersonRelicBase
     }
 
     public override decimal ModifyDamageAdditive(Creature? target, decimal amount, ValueProp props, Creature? dealer,
-        CardModel? cardSource)
+        CardModel? cardSource, CardPlay? cardPlay)
     {
         if (Owner?.Creature == null || dealer != Owner.Creature || cardSource?.Owner != Owner ||
             cardSource.Type != CardType.Attack)

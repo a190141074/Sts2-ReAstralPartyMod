@@ -15,7 +15,7 @@ public static class CommonActions
         ArgumentNullException.ThrowIfNull(card.Owner?.Creature);
 
         return new AttackCommand(card.DynamicVars.Damage.BaseValue)
-            .FromCard(card)
+            .FromCard(card, cardPlay)
             .Targeting(cardPlay.Target)
             .WithHitCount(hitCount);
     }

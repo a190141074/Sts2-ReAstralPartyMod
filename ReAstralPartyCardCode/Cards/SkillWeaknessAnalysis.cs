@@ -43,16 +43,15 @@ public class SkillWeaknessAnalysis : AstralPartyCardModel
     {
     }
 
-    public override (PileType, CardPilePosition) ModifyCardPlayResultPileTypeAndPosition(
+    public override CardLocation ModifyCardPlayResultLocation(
         CardModel card,
         bool isAutoPlay,
         ResourceInfo resources,
-        PileType pileType,
-        CardPilePosition position)
+        CardLocation cardLocation)
     {
         return card == this
-            ? (PileType.Hand, CardPilePosition.Top)
-            : (pileType, position);
+            ? cardLocation with { pileType = PileType.Hand, position = CardPilePosition.Top }
+            : cardLocation;
     }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)

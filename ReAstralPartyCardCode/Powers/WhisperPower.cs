@@ -49,7 +49,8 @@ public class WhisperPower : AstralPartyPowerModel
         decimal amount,
         ValueProp props,
         Creature? dealer,
-        CardModel? cardSource)
+        CardModel? cardSource,
+        CardPlay? cardPlay)
     {
         var stacks = GetClampedStacks();
         if (stacks <= 0m || amount <= 0m || Owner == null)

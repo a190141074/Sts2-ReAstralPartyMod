@@ -35,7 +35,7 @@ public sealed class AstralLevitationPower : AstralPartyPowerModel
     }
 
     public override decimal ModifyDamageMultiplicative(Creature? target, decimal amount, ValueProp props,
-        Creature? dealer, CardModel? cardSource)
+        Creature? dealer, CardModel? cardSource, CardPlay? cardPlay)
     {
         if (target != Owner || dealer == null || dealer.Side == Owner?.Side || amount <= 0m)
             return 1m;

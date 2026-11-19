@@ -201,7 +201,8 @@ public static class CreatureCmdCompat
             amount,
             props,
             null,
-            cardSource);
+            cardSource,
+            null);
     }
 
     public static Task<IEnumerable<DamageResult>> Damage(
@@ -220,17 +221,18 @@ public static class CreatureCmdCompat
         decimal amount,
         ValueProp props,
         Creature? dealer,
-        CardModel? cardSource)
+        CardModel? cardSource,
+        CardPlay? cardPlay = null)
     {
-        // Always force the 6-arg overload here. The 5-arg cardSource overload dereferences cardSource.Owner
-        // and is unsafe when callers intentionally pass a null source for effect/self/debuff damage.
+        // 保留显式伤害来源，并传递本次出牌；无来源的效果伤害不能进入依赖卡牌持有者的重载。
         return MegaCrit.Sts2.Core.Commands.CreatureCmd.Damage(
             choiceContext,
             target,
             amount,
             props,
             dealer,
-            cardSource);
+            cardSource,
+            cardPlay);
     }
 
     public static Task<IEnumerable<DamageResult>> Damage(
@@ -239,10 +241,11 @@ public static class CreatureCmdCompat
         decimal amount,
         ValueProp props,
         Creature dealer,
-        CardModel? cardSource)
+        CardModel? cardSource,
+        CardPlay? cardPlay = null)
     {
         return MegaCrit.Sts2.Core.Commands.CreatureCmd.Damage(choiceContext, targets, amount, props, dealer,
-            cardSource);
+            cardSource, cardPlay);
     }
 
     public static Task GainBlock(

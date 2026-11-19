@@ -117,7 +117,8 @@ public static class AbyssalTentacleCombatHelper
                 damage,
                 ValueProp.Unpowered | ValueProp.SkipHurtAnim,
                 owner.Creature,
-                source);
+                source,
+                null);
         }
 
         if (target.IsAlive && target.GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.DexterityPower>() < 0m)

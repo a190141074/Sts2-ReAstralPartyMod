@@ -60,7 +60,7 @@ public sealed class TerraprismaCard : AstralPartyCardModel
             return;
 
         await DamageCmd.Attack(damage)
-            .FromCard(this)
+            .FromCard(this, cardPlay)
             .Unpowered()
             .Targeting(target)
             .BeforeDamage(() =>

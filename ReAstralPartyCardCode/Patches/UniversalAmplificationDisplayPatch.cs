@@ -315,7 +315,7 @@ public sealed class UniversalAmplificationDisplayAfterTurnEndPatch : IPatchMetho
     {
         return
         [
-            new ModPatchTarget(typeof(Hook), nameof(Hook.AfterTurnEnd),
+            new ModPatchTarget(typeof(Hook), nameof(Hook.AfterSideTurnEnd),
                 [typeof(ICombatState), typeof(CombatSide), typeof(IEnumerable<Creature>)])
         ];
     }

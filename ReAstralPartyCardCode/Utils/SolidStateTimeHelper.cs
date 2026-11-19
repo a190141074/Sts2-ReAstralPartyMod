@@ -257,6 +257,7 @@ internal static class SolidStateTimeHelper
         var cardPlay = new CardPlay
         {
             Card = card,
+            Player = card.Owner,
             Target = target,
             ResultPile = PileType.None,
             Resources = new ResourceInfo

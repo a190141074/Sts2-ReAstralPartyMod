@@ -13,13 +13,14 @@
 		<!-- 改成你的杀戮尖塔 2 目录 -->
 		<Sts2Dir>D:\Steam\steamapps\common\Slay the Spire 2</Sts2Dir>
 		<Sts2DataDir>$(Sts2Dir)\data_sts2_windows_x86_64</Sts2DataDir>
+		<GameCompatTarget Condition="'$(GameCompatTarget)' == ''">0.111.1</GameCompatTarget>
+		<RitsuLibCompatTarget Condition="'$(RitsuLibCompatTarget)' == ''">0.111.0</RitsuLibCompatTarget>
 		<GodotExportPreset>Windows Desktop</GodotExportPreset>
 		<ModOutputDir>$(MSBuildProjectDirectory)\_build_out\ReAstralPartyMod\</ModOutputDir>
-		<PckOutputPath>$(ModOutputDir)lib\0.107.1\$(MSBuildProjectName).pck</PckOutputPath>
-		<!-- RitsuLib 0.6.2 moved game-version variants from lib to compat. Keep the
-		     former path first so older Workshop installations remain buildable. -->
-		<RitsuLibDir Condition="'$(RitsuLibDir)' == '' and Exists('D:\Steam\steamapps\workshop\content\2868840\3747602295\lib\0.107.1\STS2-RitsuLib.dll')">D:\Steam\steamapps\workshop\content\2868840\3747602295\lib\0.107.1</RitsuLibDir>
-		<RitsuLibDir Condition="'$(RitsuLibDir)' == '' and Exists('D:\Steam\steamapps\workshop\content\2868840\3747602295\compat\0.107.1\STS2-RitsuLib.dll')">D:\Steam\steamapps\workshop\content\2868840\3747602295\compat\0.107.1</RitsuLibDir>
+		<PckOutputPath>$(ModOutputDir)lib\$(GameCompatTarget)\$(MSBuildProjectName).pck</PckOutputPath>
+		<!-- 引用与当前兼容目标一致的 RitsuLib 变体，并兼容旧包使用的 lib 目录。 -->
+		<RitsuLibDir Condition="'$(RitsuLibDir)' == '' and Exists('D:\Steam\steamapps\workshop\content\2868840\3747602295\lib\$(RitsuLibCompatTarget)\STS2-RitsuLib.dll')">D:\Steam\steamapps\workshop\content\2868840\3747602295\lib\$(RitsuLibCompatTarget)</RitsuLibDir>
+		<RitsuLibDir Condition="'$(RitsuLibDir)' == '' and Exists('D:\Steam\steamapps\workshop\content\2868840\3747602295\compat\$(RitsuLibCompatTarget)\STS2-RitsuLib.dll')">D:\Steam\steamapps\workshop\content\2868840\3747602295\compat\$(RitsuLibCompatTarget)</RitsuLibDir>
 		<RitsuLibSharedDir Condition="'$(RitsuLibSharedDir)' == ''">D:\Steam\steamapps\workshop\content\2868840\3747602295\shared</RitsuLibSharedDir>
 		<GodotEditorPath Condition="'$(GodotEditorPath)' == '' and Exists('D:\MOD\杀戮尖塔2mod制作\megadot-4.5.1-m.8-windows-x86_64-llvm-editor-csharp\MegaDot_v4.5.1-stable_mono_win64.exe')">D:\MOD\杀戮尖塔2mod制作\megadot-4.5.1-m.8-windows-x86_64-llvm-editor-csharp\MegaDot_v4.5.1-stable_mono_win64.exe</GodotEditorPath>
 	</PropertyGroup>
@@ -78,6 +79,8 @@
 
 	<ItemGroup>
 		<Compile Remove="doc\**\*.cs"/>
+		<!-- 独立 Loader 有自己的初始化入口，不能被业务程序集重复编译。 -->
+		<Compile Remove="ReAstralPartyMod.Loader\**\*.cs"/>
 		<!-- 本地测试档案中的辅助源码不能进入 Mod 运行程序集。 -->
 		<Compile Remove="_build_out\test-artifacts\**\*.cs"/>
 		<Compile Remove="_build_verify\**\*.cs"/>
@@ -700,7 +703,7 @@
 
 	<Target Name="ExportModPck" AfterTargets="Build" Condition="'$(RunPckExport)' == 'true' and '$(STS2_SKIP_PCK_EXPORT)' != '1' and Exists('$(GodotEditorPath)')">
 		<Message Text="Exporting mod pck to $(PckOutputPath)..." Importance="high"/>
-		<MakeDir Directories="$(ModOutputDir);$(MSBuildProjectDirectory)\_build_out\ReAstralPartyMod\lib\0.107.1"/>
+		<MakeDir Directories="$(ModOutputDir);$(ModOutputDir)lib\$(GameCompatTarget)"/>
 		<Exec
 				WorkingDirectory="$(MSBuildProjectDirectory)"
 				Command="&quot;$(GodotEditorPath)&quot; --headless --path &quot;$(MSBuildProjectDirectory)&quot; --import"
@@ -721,9 +724,9 @@
 	</Target>
 
 	<Target Name="StageCurrentVariant" AfterTargets="Build" DependsOnTargets="ExportModPck">
-		<MakeDir Directories="$(ModOutputDir)lib\0.107.1"/>
-		<Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ModOutputDir)lib\0.107.1\"/>
-		<WriteLinesToFile File="$(ModOutputDir)lib\0.107.1\compat-target.txt" Lines="0.107.1" Overwrite="true" Encoding="UTF-8"/>
+		<MakeDir Directories="$(ModOutputDir)lib\$(GameCompatTarget)"/>
+		<Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ModOutputDir)lib\$(GameCompatTarget)\"/>
+		<WriteLinesToFile File="$(ModOutputDir)lib\$(GameCompatTarget)\compat-target.txt" Lines="$(GameCompatTarget)" Overwrite="true" Encoding="UTF-8"/>
 		<Copy SourceFiles="$(MSBuildProjectDirectory)\ReAstralPartyMod.json" DestinationFolder="$(ModOutputDir)"/>
 	</Target>
 

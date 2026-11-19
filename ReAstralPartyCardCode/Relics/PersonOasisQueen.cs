@@ -62,7 +62,8 @@ public class PersonOasisQueen : LegacyCooldownPersonRelicBase
         decimal amount,
         ValueProp props,
         Creature? dealer,
-        CardModel? cardSource)
+        CardModel? cardSource,
+        CardPlay? cardPlay)
     {
         if (Owner?.Creature?.CombatState == null || Owner.Creature == null)
             return 0m;

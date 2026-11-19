@@ -1,3 +1,4 @@
+using MegaCrit.Sts2.Core.Entities.Cards;
 // 用途：提供仅能通过先古筹码专用入口获得的真·拳击手套。
 using MegaCrit.Sts2.Core.Entities.Relics;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -22,7 +23,8 @@ public sealed class TokenColorfulBoxingGloveReal : AstralPartyRelicModel
         decimal amount,
         ValueProp props,
         Creature? dealer,
-        CardModel? cardSource)
+        CardModel? cardSource,
+        CardPlay? cardPlay)
     {
         if (!IsMutable || Owner?.Creature == null)
             return 0m;

@@ -478,21 +478,27 @@ ReAstralPartyMod/
 |---------------------|--------------------------------------------------------------------------------------------------------------|
 | Slay the Spire 2 目录 | `D:\Steam\steamapps\common\Slay the Spire 2`                                                                 |
 | 备用游戏目录              | `D:\SteamLibrary\steamapps\common\Slay the Spire 2`                                                          |
-| RitsuLib 引用         | `D:\Steam\steamapps\workshop\content\2868840\3747602295\lib\0.107.1\STS2-RitsuLib.dll`                       |
+| 最低游戏版本              | `0.111.1`                                                                                                      |
+| RitsuLib 引用         | `D:\Steam\steamapps\workshop\content\2868840\3747602295\compat\0.111.0\STS2-RitsuLib.dll`                    |
 | Godot 编辑器           | `D:\MOD\杀戮尖塔2mod制作\megadot-4.5.1-m.8-windows-x86_64-llvm-editor-csharp\MegaDot_v4.5.1-stable_mono_win64.exe` |
-| 主输出目录               | `$(Sts2Dir)\mods\$(MSBuildProjectName)\`                                                                     |
-| 备用输出目录              | `$(SecondarySts2Dir)\mods\$(MSBuildProjectName)\`                                                            |
+| bundle 暂存目录        | `_build_out/ReAstralPartyMod/`                                                                                  |
+| 当前变体目录              | `_build_out/ReAstralPartyMod/lib/0.111.1/`                                                                       |
 
 常用构建命令：
 
 ```powershell
 dotnet build /p:RunPckExport=false
+# 构建业务 DLL/PCK 和根 Loader，并核验完整 bundle。
+powershell -NoProfile -File tools/BuildModBundle.ps1
+# 只验证已生成的索引和产物，不改写索引或递增版本。
+powershell -NoProfile -File tools/BuildModBundle.ps1 -ValidateOnly
 ```
 
 构建完成后会自动处理以下产物：
 
-- `dll` 复制到游戏 `mods/ReAstralPartyMod/` 目录。
-- 如果启用导出，则由 Godot 生成 `.pck` 并复制到相同目录。
+- `dll` 暂存到当前变体目录；启用导出时，Godot 在同一目录生成 `.pck`。
+- `BuildModBundle.ps1` 生成根 Loader、manifest 和包含变体哈希的索引；安装时整包同步到游戏 `mods/ReAstralPartyMod/`。
+- Loader 保留按游戏版本切换变体的能力。已导出的额外测试版目录可通过 `-AdditionalVariantDirs` 加入，目录必须含目标版本 marker 和 DLL/PCK。
 - 入口初始化时会记录 `dll / pck / manifest` 的 SHA256，便于排查联机和部署问题。
 
 ## 致谢

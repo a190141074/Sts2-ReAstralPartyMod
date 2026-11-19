@@ -1,9 +1,10 @@
-// 用途：在模型 ID 初始化结束后补齐本 Mod 的持久化缓存，并冻结用于联机编码的最终字段表。
-// BaseLib 的后期注册发生在 ModelDb.InitIds Prefix，不能在更早的模型创建事件中完成此检查。
+// 用途：在模型 ID 初始化结束后核验本 Mod 的持久化缓存，并冻结用于联机编码的最终字段表。
+// 正式版先初始化统一序列化缓存，再分配模型 ID；这里只核验最终结果，不进行后期注入。
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Multiplayer.Serialization;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Saves.Runs;
 using STS2RitsuLib;
@@ -31,7 +32,7 @@ internal static class SavedPropertyCacheBootstrap
         }
     }
 
-    /// <summary>补齐缺失类型，并在任何游戏状态网络编码之前冻结最终映射；失败后不再尝试局中重编号。</summary>
+    /// <summary>核验本体已经缓存全部持久化模型，并在网络编码之前冻结最终映射；缺失时阻止继续编码。</summary>
     internal static void CompleteInitialization(Assembly assembly)
     {
         ArgumentNullException.ThrowIfNull(assembly);
@@ -47,13 +48,10 @@ internal static class SavedPropertyCacheBootstrap
 
             try
             {
-                var injected = 0;
                 foreach (var type in GetModelTypes(assembly))
                 {
-                    if (SavedPropertiesTypeCache.GetJsonPropertiesForType(type) != null)
-                        continue;
-                    SavedPropertiesTypeCache.InjectTypeIntoCache(type);
-                    injected++;
+                    if (ModelIdSerializationCache.GetJsonPropertiesForType(type) == null)
+                        throw new InvalidOperationException($"正式版统一序列化缓存缺少持久化模型：{type.FullName}。");
                 }
 
                 var table = SavedPropertyNetIdTable.FinalizeTable();
@@ -63,7 +61,7 @@ internal static class SavedPropertyCacheBootstrap
 
                 _frozenTable = table;
                 MainFile.Logger.Info(
-                    $"{MainFile.ModId} saved properties final cache | injected_types={injected} | discovered_types={result.DiscoveredTypeCount} | cached_types={result.CachedTypeCount} | missing_types={result.MissingTypeCount} | discovered_properties={result.DiscoveredPropertyCount} | total_property_names={table.Names.Count} | net_id_bits={table.BitSize} | expected_net_id_bits={result.ExpectedNetIdBitSize} | deterministic_sort={table.DeterministicSort} | schema_fingerprint={result.SchemaFingerprint} | net_table_fingerprint={table.Fingerprint}");
+                    $"{MainFile.ModId} saved properties final cache | mode=verify_native_cache | discovered_types={result.DiscoveredTypeCount} | cached_types={result.CachedTypeCount} | missing_types={result.MissingTypeCount} | discovered_properties={result.DiscoveredPropertyCount} | total_property_names={table.Names.Count} | net_id_bits={table.BitSize} | expected_net_id_bits={result.ExpectedNetIdBitSize} | deterministic_sort={table.DeterministicSort} | schema_fingerprint={result.SchemaFingerprint} | net_table_fingerprint={table.Fingerprint}");
             }
             catch (Exception exception)
             {
@@ -161,12 +159,12 @@ internal static class SavedPropertyCacheBootstrap
     {
         ArgumentNullException.ThrowIfNull(assembly);
         var modelTypes = GetModelTypes(assembly);
-        var cached = modelTypes.Count(type => SavedPropertiesTypeCache.GetJsonPropertiesForType(type) != null);
+        var cached = modelTypes.Count(type => ModelIdSerializationCache.GetJsonPropertiesForType(type) != null);
         var count = SavedPropertyNetIdTable.GetPropertyNameCount();
         return new SavedPropertyCacheVerificationResult(
             modelTypes.Length, cached, modelTypes.Length - cached,
             modelTypes.Sum(type => GetSavedProperties(type).Count), count,
-            SavedPropertiesTypeCache.NetIdBitSize, SavedPropertyNetIdTable.ComputeBitSize(count),
+            ModelIdSerializationCache.PropertyIdBitSize, SavedPropertyNetIdTable.ComputeBitSize(count),
             ComputeSchemaFingerprint(modelTypes));
     }
 

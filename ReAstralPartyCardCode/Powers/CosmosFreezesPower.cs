@@ -1,3 +1,4 @@
+using MegaCrit.Sts2.Core.Entities.Cards;
 using System;
 using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Commands;
@@ -58,7 +59,8 @@ public class CosmosFreezesPower : AstralPartyPowerModel
         decimal amount,
         ValueProp props,
         Creature? dealer,
-        CardModel? cardSource)
+        CardModel? cardSource,
+        CardPlay? cardPlay)
     {
         if (dealer != Owner)
             return 0m;

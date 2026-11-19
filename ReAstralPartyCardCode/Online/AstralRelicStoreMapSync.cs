@@ -101,7 +101,7 @@ internal static class AstralRelicStoreMapSync
                 throw new InvalidOperationException("筹码商店同步未取得房主身份。");
             var round = new AstralRelicStoreSyncRound(isHost, hostId, scope,
                 isHost ? session.Revision : session.AppliedRevision,
-                session.Lobby.ConnectedPlayerIds.Where(id => id != session.Net.NetId),
+                session.Lobby.PlayerIds.Where(id => id != session.Net.NetId),
                 isHost ? CaptureState(run) : null,
                 session.Send, state =>
                 {
@@ -235,7 +235,7 @@ internal static class AstralRelicStoreMapSync
             if (IsDisposed || packet.Scope.RunSeed != Run.Rng.StringSeed)
                 return;
             var hostId = LobbyGameplayNetRoleHelper.GetHostNetId(Net);
-            if (Net.Type == NetGameType.Client ? sender != hostId : !Lobby.ConnectedPlayerIds.Contains(sender))
+            if (Net.Type == NetGameType.Client ? sender != hostId : !Lobby.PlayerIds.Contains(sender))
                 return;
             if (Net.Type == NetGameType.Client)
             {
@@ -310,10 +310,10 @@ internal static class AstralRelicStoreMapSync
             Round?.Receive(packet, sender);
         }
 
-        private void OnPlayerRejoined(ulong peer)
+        private void OnPlayerRejoined(RunLobbyPlayer peer)
         {
-            _rejoinedPeers.Add(peer);
-            Round?.AddPeer(peer);
+            _rejoinedPeers.Add(peer.id);
+            Round?.AddPeer(peer.id);
         }
 
         private void OnPeerDisconnected(ulong peer)

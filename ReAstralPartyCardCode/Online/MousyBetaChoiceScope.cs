@@ -70,7 +70,7 @@ internal sealed class MousyBetaChoiceScope : IAsyncDisposable
         foreach (var scope in Active.ToArray())
         {
             var connected = scope._manager.NetService.Type is not (NetGameType.Host or NetGameType.Client)
-                || scope._manager.RunLobby?.ConnectedPlayerIds.Contains(scope._relic.Owner.NetId) == true;
+                || scope._manager.RunLobby?.PlayerIds.Contains(scope._relic.Owner.NetId) == true;
             if (!scope.IsValid || !connected) scope.Cancel(!scope.CanSynchronize);
         }
     }
@@ -95,7 +95,7 @@ internal sealed class MousyBetaChoiceScope : IAsyncDisposable
     public async Task Begin(PlayerChoiceOptions options)
     {
         Token.ThrowIfCancellationRequested();
-        var task = _context.SignalPlayerChoiceBegun(options);
+        var task = _context.SignalPlayerChoiceBegun(_relic.Owner, options);
         _lifetime.Begin();
         await task;
     }
@@ -131,7 +131,7 @@ internal sealed class MousyBetaChoiceScope : IAsyncDisposable
             if (action.State is GameActionState.Canceled or GameActionState.Finished) return;
             // 持有者断线后由主机恢复已暂停动作，其他端仍通过原版恢复广播继续。
             if (_manager.NetService.Type == NetGameType.Host && action.State == GameActionState.GatheringPlayerChoice
-                && _manager.RunLobby?.ConnectedPlayerIds.Contains(_relic.Owner.NetId) != true)
+                && _manager.RunLobby?.PlayerIds.Contains(_relic.Owner.NetId) != true)
                 _manager.ActionQueueSynchronizer.RequestResumeActionAfterPlayerChoice(action);
         }
         var task = _context.SignalPlayerChoiceEnded();

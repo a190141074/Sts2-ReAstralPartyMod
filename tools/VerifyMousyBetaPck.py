@@ -8,9 +8,15 @@ import pathlib
 import struct
 
 
-def verify(root):
+def verify(root, pck_path=None):
     """核验产物与源文件。入参为仓库目录，返回目录项数量；格式或内容错误抛出异常。"""
-    pck = root / "_build_out/ReAstralPartyMod/lib/0.107.1/ReAstralPartyMod.pck"
+    if pck_path is None:
+        import xml.etree.ElementTree as etree
+        target = etree.parse(root / "ReAstralPartyMod.csproj").findtext(".//GameCompatTarget")
+        assert target, "项目没有声明默认游戏兼容目标。"
+        pck = root / "_build_out/ReAstralPartyMod/lib" / target / "ReAstralPartyMod.pck"
+    else:
+        pck = pck_path
     results = []
     with pck.open("rb") as stream:
         assert stream.read(4) == b"GDPC", "文件不是 Godot PCK。"
@@ -67,4 +73,6 @@ def verify(root):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=pathlib.Path, default=pathlib.Path(__file__).resolve().parent.parent)
-    verify(parser.parse_args().root)
+    parser.add_argument("--pck", type=pathlib.Path)
+    args = parser.parse_args()
+    verify(args.root, args.pck)

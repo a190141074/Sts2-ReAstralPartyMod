@@ -51,7 +51,8 @@ public abstract class ArtKnifeRelicBase : AstralPartyRelicModel
         decimal amount,
         ValueProp props,
         Creature? dealer,
-        CardModel? cardSource)
+        CardModel? cardSource,
+        CardPlay? cardPlay)
     {
         if (!IsAtFullHp())
             return 0m;
