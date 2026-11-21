@@ -76,6 +76,7 @@ public class MainFile
         NeowOptionInjectionHelper.Register();
         CombatEntryDiagnostics.Register();
         RestRoomChecksumDiagnostics.Register();
+        ReAstralPartyCardCode.Compat.Networking.WineFoxBeginRunTailCompatibility.Register();
         ReAstralPartyCardCode.UI.MousyBeta.MousyBetaUiController.Register();
         GameplayPatchRegistry.RegisterAndApply();
         AstralTelemetry.Initialize();
