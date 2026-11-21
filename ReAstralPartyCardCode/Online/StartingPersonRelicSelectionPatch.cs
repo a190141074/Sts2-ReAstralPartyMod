@@ -141,6 +141,11 @@ public sealed class StartingPersonRelicSelectionPatch : IPatchMethod
             EndSelection(runKey, true);
             return true;
         }
+        catch (OperationCanceledException) when (screen.RelicPickingFinished().IsCanceled)
+        {
+            EndSelection(runKey, false);
+            return false;
+        }
         catch
         {
             EndSelection(runKey, false);

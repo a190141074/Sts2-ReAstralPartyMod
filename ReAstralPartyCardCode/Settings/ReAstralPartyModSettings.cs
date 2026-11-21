@@ -1431,7 +1431,7 @@ public static partial class ReAstralPartyModSettingsManager
                     T("RE_ASTRAL_PARTY_MOD_SETTINGS.neow_extra_option_selection_mode.label",
                         "Forced Neow Extra Option"),
                     neowExtraOptionSelectionMode,
-                    value => ModSettingsText.Literal(GetNeowExtraOptionSelectionModeTitle(value)),
+                    CreateNeowExtraOptionSelectionModeTitleText,
                     T("RE_ASTRAL_PARTY_MOD_SETTINGS.neow_extra_option_selection_mode.description",
                         "Choose the extra Neow option for this room, or keep the existing deterministic random behavior."),
                     ModSettingsChoicePresentation.Dropdown)
@@ -2048,9 +2048,15 @@ public static partial class ReAstralPartyModSettingsManager
 
     internal static string GetNeowExtraOptionSelectionModeTitle(NeowExtraOptionSelectionMode mode)
     {
+        return CreateNeowExtraOptionSelectionModeTitleText(mode).Resolve();
+    }
+
+    /// <summary>设置注册早于 LocManager 初始化，只保留既有文案键和回退文本，显示时按当前语言解析。</summary>
+    private static ModSettingsText CreateNeowExtraOptionSelectionModeTitleText(NeowExtraOptionSelectionMode mode)
+    {
         var key = GetNeowExtraOptionSelectionModeLocKey(mode)
                   ?? "RE_ASTRAL_PARTY_MOD_SETTINGS.neow_extra_option_selection_mode.option_default_random";
-        return TryGetSettingsUiText(key, GetNeowExtraOptionSelectionModeTitleFallback(mode));
+        return T(key, GetNeowExtraOptionSelectionModeTitleFallback(mode));
     }
 
     internal static string GetNeowExtraOptionSelectionModeDescription(NeowExtraOptionSelectionMode mode)

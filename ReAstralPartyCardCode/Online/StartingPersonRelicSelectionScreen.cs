@@ -162,6 +162,9 @@ public sealed partial class StartingPersonRelicSelectionScreen : Control, IOverl
 
     public void AfterOverlayOpened()
     {
+        if (_closed)
+            return;
+
         Visible = true;
 
         if (_opened)
@@ -176,27 +179,51 @@ public sealed partial class StartingPersonRelicSelectionScreen : Control, IOverl
         if (_closed)
             return;
 
-        _closed = true;
-        _overlayClosedSource.TrySetResult();
+        CompleteOverlayClosed();
         QueueFree();
+    }
+
+    /// <summary>直接移出节点树时同样停止选择等待，不递归释放节点。</summary>
+    public override void _ExitTree()
+    {
+        CompleteOverlayClosed();
     }
 
     public void AfterOverlayShown()
     {
+        if (_closed)
+            return;
+
         Visible = true;
     }
 
     public void AfterOverlayHidden()
     {
+        if (_closed)
+            return;
+
         Visible = false;
     }
 
     private async Task OpenOverlayAsync()
     {
-        await BuildRelicHoldersIfNeededAsync();
-        AnimateIn();
-        _openedTicks = Time.GetTicksMsec();
-        _ = RunSelectionFlow();
+        try
+        {
+            ThrowIfOverlayClosed();
+            await BuildRelicHoldersIfNeededAsync();
+            ThrowIfOverlayClosed();
+            AnimateIn();
+            _openedTicks = Time.GetTicksMsec();
+            _ = RunSelectionFlow();
+        }
+        catch (OperationCanceledException) when (_closed)
+        {
+            _completionSource.TrySetCanceled();
+        }
+        catch (ObjectDisposedException) when (_closed)
+        {
+            _completionSource.TrySetCanceled();
+        }
     }
 
     private void BuildStaticUi()
@@ -345,6 +372,7 @@ public sealed partial class StartingPersonRelicSelectionScreen : Control, IOverl
         }
 
         await AwaitProcessFrameIfInsideTreeAsync();
+        ThrowIfOverlayClosed();
 
         foreach (var entry in _holdersByIndex.OrderBy(entry => entry.Key))
         {
@@ -356,7 +384,12 @@ public sealed partial class StartingPersonRelicSelectionScreen : Control, IOverl
                 continue;
             }
 
+#if STS2_AT_LEAST_0_113_0
+            // 新版 Relic 由 Initialize 动态创建，Ready 阶段只能核对持有者和投票节点。
+            if (!holder.IsNodeReady() || !IsInstanceValid(holder.VoteContainer))
+#else
             if (holder.Relic == null || holder.VoteContainer == null)
+#endif
             {
                 LogWarn("P131",
                     $"Starting persona selection holder missing ready dependencies after add-child: index={entry.Key} relicReady={holder.Relic != null} voteReady={holder.VoteContainer != null}.");
@@ -364,6 +397,14 @@ public sealed partial class StartingPersonRelicSelectionScreen : Control, IOverl
             }
 
             holder.Initialize(_relicOptions[entry.Key], _runState);
+#if STS2_AT_LEAST_0_113_0
+            if (!IsInstanceValid(holder.Relic))
+            {
+                LogWarn("P131",
+                    $"Starting persona selection holder did not create a relic during initialization: index={entry.Key}.");
+                continue;
+            }
+#endif
             RebindVoteContainer(holder);
         }
 
@@ -388,6 +429,9 @@ public sealed partial class StartingPersonRelicSelectionScreen : Control, IOverl
                 .SetTrans(Tween.TransitionType.Back);
             tween.TweenCallback(Callable.From(delegate
             {
+                if (_closed || !IsInstanceValid(holder))
+                    return;
+
                 if (_displayMode == StartingPersonDisplayMode.Automatic)
                 {
                     holder.MouseFilter = MouseFilterEnum.Ignore;
@@ -413,13 +457,24 @@ public sealed partial class StartingPersonRelicSelectionScreen : Control, IOverl
         try
         {
             LogInfo("P101", "Starting persona selection flow started.");
+            ThrowIfOverlayClosed();
             await CollectSelectionsAsync();
+            ThrowIfOverlayClosed();
             var results = ResolveSelectionResults();
             LogInfo("P108", $"Starting persona selection resolved {results.Count} results.");
             await AnimateSelectionResultsAsync(results);
+            ThrowIfOverlayClosed();
             await AwardRelicsAsync(results);
             LogInfo("P110", "Starting persona selection awarding completed.");
             _completionSource.TrySetResult();
+        }
+        catch (OperationCanceledException) when (_closed)
+        {
+            _completionSource.TrySetCanceled();
+        }
+        catch (ObjectDisposedException) when (_closed)
+        {
+            _completionSource.TrySetCanceled();
         }
         catch (Exception ex)
         {
@@ -446,6 +501,7 @@ public sealed partial class StartingPersonRelicSelectionScreen : Control, IOverl
 
         if (RunManager.Instance.NetService.Type is NetGameType.Singleplayer or NetGameType.None)
         {
+            await AwaitWhileOpenAsync(_singlePlayerChoiceSource.Task);
             var selectedIndex = await _singlePlayerChoiceSource.Task;
             ApplySelection(_localPlayer ?? _orderedPlayers[0], selectedIndex);
             AstralTelemetry.RecordPersonaChoice(
@@ -477,7 +533,8 @@ public sealed partial class StartingPersonRelicSelectionScreen : Control, IOverl
         }
 
         var timeoutTask = WaitForTimeoutAsync(SelectionCommitTimeoutMilliseconds);
-        var completedTask = await Task.WhenAny(_multiplayerCommitSource.Task, timeoutTask);
+        var completedTask = await Task.WhenAny(_multiplayerCommitSource.Task, timeoutTask, _overlayClosedSource.Task);
+        ThrowIfOverlayClosed();
         if (completedTask != _multiplayerCommitSource.Task)
         {
             LogWarn("P104",
@@ -489,11 +546,13 @@ public sealed partial class StartingPersonRelicSelectionScreen : Control, IOverl
                 "全员选完后未能及时收到最终锁定，正在尝试自动补救。",
                 "等待最终提交");
             var timeoutSnapshot = await ResolveTimeoutFallbackAsync();
+            ThrowIfOverlayClosed();
             ApplyCommittedSelections(timeoutSnapshot);
             return;
         }
 
         var committedSnapshot = await _multiplayerCommitSource.Task;
+        ThrowIfOverlayClosed();
         LogInfo("P105",
             $"Starting persona selection received committed snapshot with {committedSnapshot.SelectedIndexes.Count} players.");
         ApplyCommittedSelections(committedSnapshot);
@@ -504,6 +563,7 @@ public sealed partial class StartingPersonRelicSelectionScreen : Control, IOverl
         if (RunManager.Instance.NetService.Type is NetGameType.Singleplayer or NetGameType.None)
         {
             await RunAutomaticCountdownAsync();
+            ThrowIfOverlayClosed();
             ApplyCommittedSelections(new CommittedSelectionSnapshot
             {
                 SelectedIndexes = BuildAutomaticCommittedSelectionIndexes()
@@ -527,13 +587,16 @@ public sealed partial class StartingPersonRelicSelectionScreen : Control, IOverl
 
         var countdownTask = RunAutomaticCountdownAsync();
         var timeoutTask = WaitForTimeoutAsync(SelectionCommitTimeoutMilliseconds);
-        var completedTask = await Task.WhenAny(_multiplayerCommitSource.Task, timeoutTask, countdownTask);
+        var completedTask = await Task.WhenAny(_multiplayerCommitSource.Task, timeoutTask, countdownTask,
+            _overlayClosedSource.Task);
+        ThrowIfOverlayClosed();
 
         if (completedTask == timeoutTask)
         {
             LogWarn("P104",
                 "Starting persona automatic selection timed out while waiting for the final synchronized lock; applying deterministic timeout fallback.");
             var timeoutSnapshot = await ResolveTimeoutFallbackAsync();
+            ThrowIfOverlayClosed();
             ApplyCommittedSelections(timeoutSnapshot);
             return;
         }
@@ -541,11 +604,13 @@ public sealed partial class StartingPersonRelicSelectionScreen : Control, IOverl
         if (completedTask == countdownTask && !_multiplayerCommitSource.Task.IsCompleted)
         {
             var automaticSnapshot = await ResolveAutomaticCommitAfterCountdownAsync();
+            ThrowIfOverlayClosed();
             ApplyCommittedSelections(automaticSnapshot);
             return;
         }
 
         var committedSnapshot = await _multiplayerCommitSource.Task;
+        ThrowIfOverlayClosed();
         LogInfo("P105",
             $"Starting persona automatic selection received committed snapshot with {committedSnapshot.SelectedIndexes.Count} players.");
         ApplyCommittedSelections(committedSnapshot);
@@ -880,7 +945,7 @@ public sealed partial class StartingPersonRelicSelectionScreen : Control, IOverl
 
             holder.AnimateAwayVotes();
             if (previousType.HasValue && previousType != result.type)
-                await Cmd.Wait(0.45f);
+                await AwaitWhileOpenAsync(Cmd.Wait(0.45f));
 
             if (result.type == RelicPickingResultType.FoughtOver)
             {
@@ -893,7 +958,7 @@ public sealed partial class StartingPersonRelicSelectionScreen : Control, IOverl
                 tween.TweenProperty(holder, "global_position", (GetViewportRect().Size - holder.Size) * 0.5f, 0.25f)
                     .SetTrans(Tween.TransitionType.Back)
                     .SetEase(Tween.EaseType.In);
-                await ToSignal(tween, Tween.SignalName.Finished);
+                await AwaitWhileOpenAsync(AwaitSignalAsync(tween, Tween.SignalName.Finished));
 
                 if (result.fight != null)
                     await AnimateFightSummaryAsync(result.fight, result.relic);
@@ -902,7 +967,7 @@ public sealed partial class StartingPersonRelicSelectionScreen : Control, IOverl
 
                 var fadeTween = CreateTween();
                 fadeTween.TweenProperty(_fightBackstop, "modulate:a", 0f, 0.25f);
-                await ToSignal(fadeTween, Tween.SignalName.Finished);
+                await AwaitWhileOpenAsync(AwaitSignalAsync(fadeTween, Tween.SignalName.Finished));
                 _fightBackstop.Visible = false;
                 holder.ZIndex = 0;
             }
@@ -926,13 +991,13 @@ public sealed partial class StartingPersonRelicSelectionScreen : Control, IOverl
         }
 
         if (_runState.Players.Count > 1)
-            await Cmd.Wait(0.7f);
+            await AwaitWhileOpenAsync(Cmd.Wait(0.7f));
     }
 
     private async Task AnimateFightSummaryAsync(RelicPickingFight fight, RelicModel relic)
     {
         _fightLabel.Text = $"【{relic.Title.GetFormattedText()}】发生冲突，正在稳定判定归属";
-        await Cmd.Wait(0.8f);
+        await AwaitWhileOpenAsync(Cmd.Wait(0.8f));
 
         for (var roundIndex = 0; roundIndex < fight.rounds.Count; roundIndex++)
         {
@@ -950,7 +1015,7 @@ public sealed partial class StartingPersonRelicSelectionScreen : Control, IOverl
                     : $"第 {roundIndex + 1} 轮结束：平局，继续";
             }
 
-            await Cmd.Wait(0.55f);
+            await AwaitWhileOpenAsync(Cmd.Wait(0.55f));
         }
     }
 
@@ -968,12 +1033,12 @@ public sealed partial class StartingPersonRelicSelectionScreen : Control, IOverl
             .SetEase(Tween.EaseType.Out)
             .SetTrans(Tween.TransitionType.Cubic);
         tween.TweenProperty(holder, "scale", new Vector2(0.85f, 0.85f), 0.35f);
-        await ToSignal(tween, Tween.SignalName.Finished);
+        await AwaitWhileOpenAsync(AwaitSignalAsync(tween, Tween.SignalName.Finished));
 
         var flashTween = CreateTween().SetParallel();
         flashTween.TweenProperty(holder, "modulate", new Color(1f, 1f, 1f, 0.35f), 0.12f);
         flashTween.TweenProperty(holder, "modulate", Colors.White, 0.18f).SetDelay(0.12f);
-        await ToSignal(flashTween, Tween.SignalName.Finished);
+        await AwaitWhileOpenAsync(AwaitSignalAsync(flashTween, Tween.SignalName.Finished));
 
         holder.Scale = Vector2.One;
 
@@ -1001,6 +1066,7 @@ public sealed partial class StartingPersonRelicSelectionScreen : Control, IOverl
 
         foreach (var result in results)
         {
+            ThrowIfOverlayClosed();
             if (result.player == null)
                 continue;
 
@@ -1026,9 +1092,13 @@ public sealed partial class StartingPersonRelicSelectionScreen : Control, IOverl
             }
 
             awardedResults.Add((result.player, relic));
+            // 已发出的原生命令必须等待完成，关闭后才停止下一笔发放和后续保存。
+            ThrowIfOverlayClosed();
         }
 
+        ThrowIfOverlayClosed();
         await PersistStartingPersonaSelectionAsync(awardedResults);
+        // 发放和保存已经完成时，最后的显示延迟不再把成功结果改为取消。
         await Cmd.Wait(0.2f);
     }
 
@@ -1054,7 +1124,7 @@ public sealed partial class StartingPersonRelicSelectionScreen : Control, IOverl
 
     private void OnHolderSelected(NTreasureRoomRelicHolder holder)
     {
-        if (_selectionFinalized)
+        if (_closed || _selectionFinalized)
             return;
 
         if (_displayMode == StartingPersonDisplayMode.Automatic)
@@ -1297,14 +1367,18 @@ public sealed partial class StartingPersonRelicSelectionScreen : Control, IOverl
             {
                 var choiceId = _nextChoiceIdsByPlayer[player.NetId];
                 var waitTask = synchronizer.WaitForRemoteChoice(player, choiceId);
-                var completedTask = await Task.WhenAny(waitTask, _multiplayerCommitSource.Task);
-                if (completedTask != waitTask)
+                var completedTask = await Task.WhenAny(waitTask, _multiplayerCommitSource.Task,
+                    _overlayClosedSource.Task);
+                if (_closed || completedTask != waitTask)
                 {
                     ObserveTaskFault(waitTask);
                     return;
                 }
 
                 var remoteChoice = await waitTask;
+                if (_closed)
+                    return;
+
                 if (TryDecodeSelectionUpdate(remoteChoice, out var sequence, out var selectedIndex))
                 {
                     _nextChoiceIdsByPlayer[player.NetId] = synchronizer.ReserveChoiceId(player);
@@ -1381,7 +1455,7 @@ public sealed partial class StartingPersonRelicSelectionScreen : Control, IOverl
 
     private void MaybeCommitSelections()
     {
-        if (_selectionFinalized || _multiplayerCommitSent || _multiplayerSynchronizer == null ||
+        if (_closed || _selectionFinalized || _multiplayerCommitSent || _multiplayerSynchronizer == null ||
             _authorityPlayer == null)
             return;
 
@@ -1420,6 +1494,7 @@ public sealed partial class StartingPersonRelicSelectionScreen : Control, IOverl
 
     private async Task<CommittedSelectionSnapshot> ResolveTimeoutFallbackAsync()
     {
+        ThrowIfOverlayClosed();
         if (_multiplayerCommitSource.Task.IsCompleted)
             return await _multiplayerCommitSource.Task;
 
@@ -1438,7 +1513,8 @@ public sealed partial class StartingPersonRelicSelectionScreen : Control, IOverl
         }
 
         var graceTask = WaitForTimeoutAsync(SelectionCommitGraceMilliseconds);
-        var completedTask = await Task.WhenAny(_multiplayerCommitSource.Task, graceTask);
+        var completedTask = await Task.WhenAny(_multiplayerCommitSource.Task, graceTask, _overlayClosedSource.Task);
+        ThrowIfOverlayClosed();
         if (completedTask == _multiplayerCommitSource.Task)
             return await _multiplayerCommitSource.Task;
 
@@ -1456,6 +1532,7 @@ public sealed partial class StartingPersonRelicSelectionScreen : Control, IOverl
 
     private async Task<CommittedSelectionSnapshot> ResolveAutomaticCommitAfterCountdownAsync()
     {
+        ThrowIfOverlayClosed();
         if (_multiplayerCommitSource.Task.IsCompleted)
             return await _multiplayerCommitSource.Task;
 
@@ -1750,6 +1827,7 @@ public sealed partial class StartingPersonRelicSelectionScreen : Control, IOverl
         var runManager = RunManager.Instance;
         for (var frame = 0; frame < MaxSynchronizerWaitFrames; frame++)
         {
+            ThrowIfOverlayClosed();
             if (runManager.PlayerChoiceSynchronizer != null)
                 return runManager.PlayerChoiceSynchronizer;
 
@@ -1759,6 +1837,7 @@ public sealed partial class StartingPersonRelicSelectionScreen : Control, IOverl
                 await Task.Yield();
         }
 
+        ThrowIfOverlayClosed();
         LogWarn("P129",
             $"Starting persona selection did not acquire PlayerChoiceSynchronizer within {MaxSynchronizerWaitFrames} frames.");
         AstralNotificationService.ShowDiagnosticWarning(
@@ -1810,8 +1889,7 @@ public sealed partial class StartingPersonRelicSelectionScreen : Control, IOverl
                 }
                 else
                 {
-                    _closed = true;
-                    _overlayClosedSource.TrySetResult();
+                    CompleteOverlayClosed();
                     QueueFree();
                 }
             }
@@ -1832,15 +1910,57 @@ public sealed partial class StartingPersonRelicSelectionScreen : Control, IOverl
 
     private async Task<bool> AwaitProcessFrameIfInsideTreeAsync()
     {
-        if (!IsInsideTree())
+        if (_closed || !IsInsideTree())
             return false;
 
         var tree = GetTree();
         if (tree == null)
             return false;
 
-        await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
-        return IsInsideTree();
+        var frameTask = AwaitSignalAsync(tree, SceneTree.SignalName.ProcessFrame);
+        await Task.WhenAny(frameTask, _overlayClosedSource.Task);
+        if (_closed)
+        {
+            ObserveTaskFault(frameTask);
+            return false;
+        }
+
+        await frameTask;
+        return !_closed && IsInsideTree();
+    }
+
+    /// <summary>关闭只唤醒等待；由正在运行的打开或选择流程收束后完成取消。</summary>
+    private void CompleteOverlayClosed()
+    {
+        _closed = true;
+        _overlayClosedSource.TrySetResult();
+        if (!_opened)
+            _completionSource.TrySetCanceled();
+    }
+
+    private void ThrowIfOverlayClosed()
+    {
+        if (_closed)
+            throw new OperationCanceledException("Starting persona selection overlay was closed.");
+    }
+
+    /// <summary>仅取消界面和选择等待，不用于中断已发出的遗物或保存命令。</summary>
+    private async Task AwaitWhileOpenAsync(Task waitTask)
+    {
+        await Task.WhenAny(waitTask, _overlayClosedSource.Task);
+        if (_closed)
+        {
+            ObserveTaskFault(waitTask);
+            ThrowIfOverlayClosed();
+        }
+
+        await waitTask;
+        ThrowIfOverlayClosed();
+    }
+
+    private static async Task AwaitSignalAsync(GodotObject emitter, StringName signal)
+    {
+        await emitter.ToSignal(emitter, signal);
     }
 
     private static PlayerChoiceResult CreateSelectionUpdateChoiceResult(int sequence, int selectedIndex)

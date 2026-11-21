@@ -116,9 +116,19 @@ internal static class CharacterSelectGameplayPreviewExitPatch
 
     public static void Postfix(NCharacterSelectScreen __instance, StartRunLobby? __state)
     {
-        __instance.GetNodeOrNull<CharacterSelectGameplayPreviewPanel>(CharacterSelectGameplayPreviewReadyPatch.PreviewNodeName)
-            ?.EndLobby(__state);
-        LobbyGameplaySettingsSync.EndLobby(__state);
+        try
+        {
+            // 开局任务完成时角色页可能已经释放，失效托管壳不能再进入节点查找或第三方重写链。
+            if (!GodotObject.IsInstanceValid(__instance)) return;
+            var preview = __instance.GetNodeOrNull<CharacterSelectGameplayPreviewPanel>(
+                CharacterSelectGameplayPreviewReadyPatch.PreviewNodeName);
+            if (GodotObject.IsInstanceValid(preview)) preview.EndLobby(__state);
+        }
+        finally
+        {
+            // 页面存活与房间订阅是独立生命周期，始终按捕获身份清理，且不能影响新房间。
+            LobbyGameplaySettingsSync.EndLobby(__state);
+        }
     }
 }
 
