@@ -131,7 +131,11 @@ public sealed class AutumnwoodMirageCombatHooks : HookedSingletonModel
         return Task.CompletedTask;
     }
 
-    public override Task AfterDeath(PlayerChoiceContext choiceContext, Creature target, bool wasRemovalPrevented, float deathAnimLength)
+    public override Task AfterDeath(PlayerChoiceContext choiceContext, Creature target,
+#if STS2_AT_LEAST_0_113_0
+        CardModel? source,
+#endif
+        bool wasRemovalPrevented, float deathAnimLength)
     {
         if (CurrentRunState is RunState run && CurrentCombatState is { } combat)
             AutumnwoodMirageEffects.AfterDeath(run, combat, target, wasRemovalPrevented);

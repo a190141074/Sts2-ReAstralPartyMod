@@ -274,13 +274,20 @@ public static class CreatureCmdCompat
         return MegaCrit.Sts2.Core.Commands.CreatureCmd.Heal(creature, amount, playAnim);
     }
 
+    /// <summary>
+    /// 保留选择上下文和实际卡牌来源；非卡牌效果传入空来源，旧版按来源是否存在映射原布尔参数。
+    /// </summary>
     public static Task LoseMaxHp(
         PlayerChoiceContext choiceContext,
         Creature creature,
         decimal amount,
-        bool isFromCard)
+        CardModel? cardSource)
     {
-        return MegaCrit.Sts2.Core.Commands.CreatureCmd.LoseMaxHp(choiceContext, creature, amount, isFromCard);
+#if STS2_AT_LEAST_0_113_0
+        return MegaCrit.Sts2.Core.Commands.CreatureCmd.LoseMaxHp(choiceContext, creature, amount, cardSource);
+#else
+        return MegaCrit.Sts2.Core.Commands.CreatureCmd.LoseMaxHp(choiceContext, creature, amount, cardSource is not null);
+#endif
     }
 
     public static Task SetCurrentHp(Creature creature, decimal amount)

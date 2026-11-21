@@ -205,15 +205,11 @@ public sealed class PersonalityDerivativeSolidStateTime : AstralPartyRelicModel
             record.Completions,
             record.Progress,
             record.NextThreshold);
-        return new HoverTip(
+        return Compat.Core.HoverTipCompat.WithIdentity(new HoverTip(
             new LocString("relics", $"{Id.Entry}.stats_title"),
             $"{previewCard.Title}\n{body}",
-            GD.Load<Texture2D>(PackedIconPath))
-        {
-            IsInstanced = true,
-            Id =
-                $"{Id.Entry}:{SolidStateTimeHelper.GetRecordStateKey(record)}:{record.Completions}:{record.Progress}:{record.NextThreshold}"
-        };
+            GD.Load<Texture2D>(PackedIconPath)),
+            $"{Id.Entry}:{SolidStateTimeHelper.GetRecordStateKey(record)}:{record.Completions}:{record.Progress}:{record.NextThreshold}");
     }
 
     private SolidStateTimeRecord? GetPrimaryRecord()

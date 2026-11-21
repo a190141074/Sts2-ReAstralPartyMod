@@ -150,11 +150,9 @@ public class PersonalityDerivativeMascotGirlMimiTokenMemory : AstralPartyRelicMo
         var bodyTemplate = new LocString("relics", $"{Id.Entry}.entry_description").GetRawText();
         var body = $"记忆次数：{string.Format(bodyTemplate, entry.Count, RewardThreshold)}";
 
-        return new HoverTip(entry.TokenRelic.Title, body, entry.TokenRelic.Icon)
-        {
-            IsInstanced = true,
-            Id = $"{Id.Entry}:{entry.TokenRelic.Id}:{entry.Count}:{entry.IsReadyReward}"
-        };
+        return Compat.Core.HoverTipCompat.WithIdentity(
+            new HoverTip(entry.TokenRelic.Title, body, entry.TokenRelic.Icon),
+            $"{Id.Entry}:{entry.TokenRelic.Id}:{entry.Count}:{entry.IsReadyReward}");
     }
 
     private IEnumerable<(RelicModel TokenRelic, int Count, bool IsReadyReward, bool IsOwned)> GetRecordedEntries()

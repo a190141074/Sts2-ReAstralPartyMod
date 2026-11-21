@@ -209,7 +209,11 @@ public class ProphecySoulDevour : AstralPartyRelicModel
             var smithOption = options.OfType<SmithRestSiteOption>().FirstOrDefault();
             if (smithOption != null)
             {
+#if STS2_AT_LEAST_0_113_0
+                // 新版不再公开 SmithCount；既有锻造补丁在选择时读取同一持久化计数。
+#else
                 smithOption.SmithCount += AstralParty_ProphecySoulDevourPendingSmithBonusCounter;
+#endif
                 modified = true;
             }
         }

@@ -309,8 +309,14 @@ internal static class GameplayStaticPatchCatalog
                 harmonyMethodType: MethodType.Getter),
             new ModPatchInfo(
                 "astral_levitation_debuff_suppression_patch",
+#if STS2_AT_LEAST_0_113_0
+                // 抽象基类没有可补丁的方法体；减益状态沿用 PowerModel 的实际属性入口。
+                typeof(PowerModel),
+                nameof(PowerModel.ShouldReceiveCombatHooks),
+#else
                 typeof(AbstractModel),
                 nameof(AbstractModel.ShouldReceiveCombatHooks),
+#endif
                 typeof(AstralLevitationDebuffSuppressionPatch),
                 false,
                 "Gameplay patch: temporarily suppress combat hooks from debuffs while Astral Levitation is active",
@@ -691,6 +697,13 @@ internal static class GameplayDynamicPatchCatalog
         var cooldownPrefix = DynamicPatchBuilder.FromMethod(
             typeof(CooldownEnchantmentGrantPatch),
             nameof(CooldownEnchantmentGrantPatch.Prefix));
+
+        // 0.113 使用创建者玩家取代旧布尔参数；按实际签名注册，保留旧版入口。
+        TryRegisterCooldownBridgePatch(
+            builder,
+            "cooldown_enchantment_grant_creator_4arg",
+            [typeof(CardModel), typeof(PileType), typeof(Player), typeof(CardPilePosition)],
+            cooldownPrefix);
 
         TryRegisterCooldownBridgePatch(
             builder,

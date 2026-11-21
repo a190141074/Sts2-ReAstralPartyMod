@@ -84,7 +84,7 @@ public class PersonSlimeLulu : CooldownPersonRelicBase
             new ThrowingPlayerChoiceContext(),
             Owner.Creature,
             10m,
-            false
+            null
         );
     }
 

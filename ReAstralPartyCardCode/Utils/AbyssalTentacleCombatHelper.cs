@@ -36,7 +36,12 @@ public sealed class AbyssalTentacleMonster : ModMonsterTemplate
 
     public override bool HasHurtSfx => false;
 
+#if STS2_AT_LEAST_0_113_0
+    // 新版以同一静态属性隐藏血条并禁止交互，与原有节点禁交互规则保持一致。
+    public override bool IsInteractable => false;
+#else
     public override bool IsHealthBarVisible => false;
+#endif
 
     public override string? CustomVisualsPath => SceneHelper.GetScenePath("creature_visuals/osty");
 
@@ -154,7 +159,11 @@ public static class AbyssalTentacleCombatHelper
             if (node == null)
                 continue;
 
+#if STS2_AT_LEAST_0_113_0
+            node.SetIsInteractable(false, true);
+#else
             node.ToggleIsInteractable(false);
+#endif
             node.IntentContainer.Visible = false;
             node.Hide();
         }
@@ -203,7 +212,11 @@ public static class AbyssalTentacleCombatHelper
             node.Visuals.Modulate = new Color(1f, 1f, 1f, 0.62f);
             node.Position = ownerNode.Position + offset;
             node.SetDefaultScaleTo(0.54f, 0f);
+#if STS2_AT_LEAST_0_113_0
+            node.SetIsInteractable(false, true);
+#else
             node.ToggleIsInteractable(false);
+#endif
             node.Visuals.Bounds.Visible = false;
             node.IntentContainer.Visible = false;
         }

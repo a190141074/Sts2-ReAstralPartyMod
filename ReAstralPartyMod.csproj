@@ -11,10 +11,12 @@
 		<GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
 
 		<!-- 改成你的杀戮尖塔 2 目录 -->
-		<Sts2Dir>D:\Steam\steamapps\common\Slay the Spire 2</Sts2Dir>
-		<Sts2DataDir>$(Sts2Dir)\data_sts2_windows_x86_64</Sts2DataDir>
-		<GameCompatTarget Condition="'$(GameCompatTarget)' == ''">0.111.1</GameCompatTarget>
-		<RitsuLibCompatTarget Condition="'$(RitsuLibCompatTarget)' == ''">0.111.0</RitsuLibCompatTarget>
+		<Sts2Dir Condition="'$(Sts2Dir)' == ''">D:\Steam\steamapps\common\Slay the Spire 2</Sts2Dir>
+		<Sts2DataDir Condition="'$(Sts2DataDir)' == ''">$(Sts2Dir)\data_sts2_windows_x86_64</Sts2DataDir>
+		<Sts2ReleaseInfoPath Condition="'$(Sts2ReleaseInfoPath)' == ''">$(Sts2DataDir)\..\release_info.json</Sts2ReleaseInfoPath>
+		<GameCompatTarget Condition="'$(GameCompatTarget)' == ''">0.113.1</GameCompatTarget>
+		<RitsuLibCompatTarget Condition="'$(RitsuLibCompatTarget)' == ''">0.113.0</RitsuLibCompatTarget>
+		<DefineConstants Condition="$([System.Version]::Parse('$(GameCompatTarget)').CompareTo($([System.Version]::Parse('0.113.0')))) &gt;= 0">$(DefineConstants);STS2_AT_LEAST_0_113_0</DefineConstants>
 		<GodotExportPreset>Windows Desktop</GodotExportPreset>
 		<ModOutputDir>$(MSBuildProjectDirectory)\_build_out\ReAstralPartyMod\</ModOutputDir>
 		<PckOutputPath>$(ModOutputDir)lib\$(GameCompatTarget)\$(MSBuildProjectName).pck</PckOutputPath>
@@ -32,6 +34,11 @@
 
 	<Target Name="ValidateChineseLocalization" BeforeTargets="BeforeBuild">
 		<Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\tools\ValidateLocalization.ps1&quot; -LocalizationDir &quot;$(MSBuildProjectDirectory)\ReAstralPartyMod\localization\zhs&quot;"/>
+	</Target>
+
+	<!-- 构建前核验真实游戏元数据和前置变体，防止仅改目录标签造成跨版本混编。 -->
+	<Target Name="ValidateBuildCompatibility" BeforeTargets="BeforeBuild;ResolveAssemblyReferences" Condition="'$(DesignTimeBuild)' != 'true'">
+		<Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\tools\BuildModBundle.ps1&quot; -ValidateBuildTargetOnly -GameCompatTarget &quot;$(GameCompatTarget)&quot; -RitsuLibCompatTarget &quot;$(RitsuLibCompatTarget)&quot; -Sts2DataDir &quot;$(Sts2DataDir)&quot; -Sts2ReleaseInfoPath &quot;$(Sts2ReleaseInfoPath)&quot; -RitsuLibDir &quot;$(RitsuLibDir)&quot; -RitsuLibSharedDir &quot;$(RitsuLibSharedDir)&quot;" />
 	</Target>
 
 	<ItemGroup>
@@ -707,13 +714,13 @@
 		<Exec
 				WorkingDirectory="$(MSBuildProjectDirectory)"
 				Command="&quot;$(GodotEditorPath)&quot; --headless --path &quot;$(MSBuildProjectDirectory)&quot; --import"
-				EnvironmentVariables="STS2_SKIP_PCK_EXPORT=1"
+				EnvironmentVariables="STS2_SKIP_PCK_EXPORT=1;Sts2Dir=$(Sts2Dir);Sts2DataDir=$(Sts2DataDir);Sts2ReleaseInfoPath=$(Sts2ReleaseInfoPath);GameCompatTarget=$(GameCompatTarget);RitsuLibCompatTarget=$(RitsuLibCompatTarget);RitsuLibDir=$(RitsuLibDir);RitsuLibSharedDir=$(RitsuLibSharedDir)"
 				IgnoreExitCode="false"
 				IgnoreStandardErrorWarningFormat="true"/>
 		<Exec
 				WorkingDirectory="$(MSBuildProjectDirectory)"
 				Command="&quot;$(GodotEditorPath)&quot; --headless --path &quot;$(MSBuildProjectDirectory)&quot; --export-pack &quot;$(GodotExportPreset)&quot; &quot;$(PckOutputPath)&quot;"
-				EnvironmentVariables="STS2_SKIP_PCK_EXPORT=1"
+				EnvironmentVariables="STS2_SKIP_PCK_EXPORT=1;Sts2Dir=$(Sts2Dir);Sts2DataDir=$(Sts2DataDir);Sts2ReleaseInfoPath=$(Sts2ReleaseInfoPath);GameCompatTarget=$(GameCompatTarget);RitsuLibCompatTarget=$(RitsuLibCompatTarget);RitsuLibDir=$(RitsuLibDir);RitsuLibSharedDir=$(RitsuLibSharedDir)"
 				IgnoreExitCode="true"
 				IgnoreStandardErrorWarningFormat="true"/>
 		<Error Condition="!Exists('$(PckOutputPath)')" Text="Godot export did not produce $(PckOutputPath)."/>

@@ -88,7 +88,11 @@ public sealed class PersonLegendaryThief : CooldownPersonRelicBase
         return amount > 0m ? -1m : 0m;
     }
 
-    public override async Task AfterDeath(PlayerChoiceContext choiceContext, Creature target, bool wasRemovalPrevented,
+    public override async Task AfterDeath(PlayerChoiceContext choiceContext, Creature target,
+#if STS2_AT_LEAST_0_113_0
+        CardModel? source,
+#endif
+        bool wasRemovalPrevented,
         float deathAnimLength)
     {
         if (Owner?.Creature == null || target != Owner.Creature || wasRemovalPrevented)

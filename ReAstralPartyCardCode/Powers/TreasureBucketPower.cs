@@ -81,6 +81,9 @@ public sealed class TreasureBucketPower : AstralPartyPowerModel
     public override Task AfterDeath(
         PlayerChoiceContext choiceContext,
         Creature creature,
+#if STS2_AT_LEAST_0_113_0
+        CardModel? source,
+#endif
         bool wasRemovalPrevented,
         float deathAnimLength)
     {

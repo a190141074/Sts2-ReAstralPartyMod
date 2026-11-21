@@ -777,6 +777,10 @@ internal static class ProphecySoulDevourHelper
     {
         public override ulong? OwnerId => null;
 
+#if STS2_AT_LEAST_0_113_0
+        public override GameActionType? GameActionType => null;
+#endif
+
         public override Task SignalPlayerChoiceBegun(Player chooser, PlayerChoiceOptions options)
         {
             return Task.CompletedTask;

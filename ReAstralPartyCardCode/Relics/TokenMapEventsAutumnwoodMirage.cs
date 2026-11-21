@@ -15,7 +15,11 @@ public sealed class TokenMapEventsAutumnwoodMirage : AstralPartyRelicModel
     protected override string IconBasePath => "res://ReAstralPartyMod/images/relic/token_events_autumnwood_mirage";
     public override RelicRarity Rarity => RelicRarity.Event;
     public override bool IsAllowedInShops => false;
+#if STS2_AT_LEAST_0_113_0
+    protected override bool IsAllowedInternal(IRunState runState) => false;
+#else
     public override bool IsAllowed(IRunState runState) => false;
+#endif
     public override bool IsAllowedAtNeow(Player player) => false;
     public override bool ShouldReceiveCombatHooks => false;
     public override bool ShowCounter => true;

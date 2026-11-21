@@ -17,7 +17,11 @@ public abstract class BuildingTokenRelicBase : AstralPartyRelicModel
     public override RelicRarity Rarity => RelicRarity.Ancient;
     public override bool IsStackable => true;
     public override bool IsAllowedInShops => false;
+#if STS2_AT_LEAST_0_113_0
+    protected override bool IsAllowedInternal(IRunState runState) => false;
+#else
     public override bool IsAllowed(IRunState runState) => false;
+#endif
     public override bool IsAllowedAtNeow(Player player) => false;
     public override bool ShouldReceiveCombatHooks => false;
     public override bool ShowCounter => true;

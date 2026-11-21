@@ -39,10 +39,9 @@ internal static class MousyBetaText
             description.Add("Amount", cost);
             if (reason == "" && relic?.AstralParty_MousyBetaPromotions >= 5) reason = "promotion_limit";
         }
-        return new HoverTip(Loc($"{command}.tip_title"), description.GetFormattedText()
-            + (reason == "" ? "" : "\n" + Get(reason)))
-        {
-            Id = Prefix + command + ".tip", IsInstanced = true
-        };
+        return Compat.Core.HoverTipCompat.WithIdentity(
+            new HoverTip(Loc($"{command}.tip_title"), description.GetFormattedText()
+                + (reason == "" ? "" : "\n" + Get(reason))),
+            Prefix + command + ".tip");
     }
 }

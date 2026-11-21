@@ -4,7 +4,14 @@ param(
     [Alias('BetaDist')]
     [string[]]$AdditionalVariantDirs = @(),
     [string]$Sts2Dir = 'D:\Steam\steamapps\common\Slay the Spire 2',
-    [switch]$ValidateOnly
+    [string]$Sts2DataDir,
+    [string]$Sts2ReleaseInfoPath,
+    [string]$GameCompatTarget,
+    [string]$RitsuLibCompatTarget,
+    [string]$RitsuLibDir,
+    [string]$RitsuLibSharedDir = 'D:\Steam\steamapps\workshop\content\2868840\3747602295\shared',
+    [switch]$ValidateOnly,
+    [switch]$ValidateBuildTargetOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -25,6 +32,54 @@ function Get-Sha256([string]$Path) {
 function Read-Target([string]$Label) {
     if ($Label -notmatch '^\d+\.\d+\.\d+$') { throw "Invalid compatibility target: $Label" }
     return [version]$Label
+}
+
+# 使用真实发布元数据和 DLL 内的提交标识校验引用，不接受根据目录名猜测的游戏版本。
+function Assert-BuildTarget {
+    $targetVersion = Read-Target $GameCompatTarget
+    $ritsuVersion = Read-Target $RitsuLibCompatTarget
+    $root = 'D:\Steam\steamapps\workshop\content\2868840\3747602295'
+    if ([string]::IsNullOrWhiteSpace($Sts2DataDir)) { $script:Sts2DataDir = Join-Path $Sts2Dir 'data_sts2_windows_x86_64' }
+    if ([string]::IsNullOrWhiteSpace($Sts2ReleaseInfoPath)) { $script:Sts2ReleaseInfoPath = Join-Path $Sts2DataDir '..\release_info.json' }
+    if ([string]::IsNullOrWhiteSpace($RitsuLibDir)) {
+        foreach ($layout in @('compat', 'lib')) {
+            $candidate = Join-Path $root "$layout\$RitsuLibCompatTarget"
+            if (Test-Path -LiteralPath (Join-Path $candidate 'STS2-RitsuLib.dll') -PathType Leaf) {
+                $script:RitsuLibDir = $candidate
+                break
+            }
+        }
+    }
+    if (-not (Test-Path -LiteralPath $Sts2ReleaseInfoPath -PathType Leaf)) {
+        throw "Game release metadata is missing: $Sts2ReleaseInfoPath. Supply Sts2ReleaseInfoPath from the same verified snapshot; a directory label is not version evidence."
+    }
+    $release = Get-Content -LiteralPath $Sts2ReleaseInfoPath -Raw | ConvertFrom-Json
+    $releaseLabel = [string]$release.version
+    if ($releaseLabel -notmatch '^v?(\d+\.\d+\.\d+)(?:[-+].*)?$' -or (Read-Target $Matches[1]) -ne $targetVersion) {
+        throw "Game reference version $releaseLabel does not match GameCompatTarget $GameCompatTarget."
+    }
+    foreach ($name in @('sts2.dll', '0Harmony.dll', 'GodotSharp.dll')) {
+        if (-not (Test-Path -LiteralPath (Join-Path $Sts2DataDir $name) -PathType Leaf)) { throw "Missing game reference: $name in $Sts2DataDir" }
+    }
+    $productVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $Sts2DataDir 'sts2.dll')).ProductVersion
+    $releaseCommit = [string]$release.commit
+    $dllCommit = if ($productVersion -match '\+([0-9a-fA-F]{8,40})$') { $Matches[1] } else { '' }
+    if ($releaseCommit -notmatch '^[0-9a-fA-F]{8,40}$' -or -not $dllCommit.StartsWith($releaseCommit, [StringComparison]::OrdinalIgnoreCase)) {
+        throw "Game DLL commit ($productVersion) does not match release metadata commit ($releaseCommit)."
+    }
+    if ($ritsuVersion.Major -ne $targetVersion.Major -or $ritsuVersion.Minor -ne $targetVersion.Minor -or $ritsuVersion -gt $targetVersion) {
+        throw "RitsuLib target $RitsuLibCompatTarget does not match the game API family $GameCompatTarget."
+    }
+    if ([string]::IsNullOrWhiteSpace($RitsuLibDir)) { throw "No RitsuLib reference directory was found for $RitsuLibCompatTarget." }
+    $marker = Join-Path $RitsuLibDir 'compat-target.txt'
+    if (-not (Test-Path -LiteralPath $marker -PathType Leaf) -or (Get-Content -Raw -LiteralPath $marker).Trim() -cne $RitsuLibCompatTarget) {
+        throw "RitsuLib reference marker does not match target $RitsuLibCompatTarget in $RitsuLibDir."
+    }
+    foreach ($path in @((Join-Path $RitsuLibDir 'STS2-RitsuLib.dll'), (Join-Path $RitsuLibDir 'STS2-RitsuLib.Runtime.dll'),
+        (Join-Path $RitsuLibSharedDir 'STS2-RitsuLib.Shared.dll'), (Join-Path $RitsuLibSharedDir 'STS2-RitsuLib.Ui.dll'), (Join-Path $RitsuLibSharedDir 'STS2-RitsuLib.Settings.dll'))) {
+        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing RitsuLib reference: $path" }
+    }
+    Write-Host "Build references validated: game=$GameCompatTarget commit=$releaseCommit ritsulib=$RitsuLibCompatTarget data=$Sts2DataDir"
 }
 
 function Assert-Variant([string]$Target) {
@@ -59,6 +114,12 @@ function Assert-DisplayMetadata([string]$Text, $Manifest) {
     }
 }
 
+if ($ValidateOnly -and $ValidateBuildTargetOnly) { throw 'Choose only one validation mode.' }
+if ($ValidateBuildTargetOnly) {
+    Assert-BuildTarget
+    return
+}
+
 $manifestText = [System.IO.File]::ReadAllText($manifestFile, [System.Text.Encoding]::UTF8)
 $sourceManifest = $manifestText | ConvertFrom-Json
 Assert-DisplayMetadata $manifestText $sourceManifest
@@ -66,11 +127,16 @@ $minimumVersion = Read-Target $sourceManifest.min_game_version
 [xml]$project = Get-Content -Raw -LiteralPath (Join-Path $repoRoot 'ReAstralPartyMod.csproj')
 $targetNode = $project.SelectSingleNode('/Project/PropertyGroup/GameCompatTarget')
 if ($null -eq $targetNode) { throw 'The project does not declare a default GameCompatTarget.' }
-$currentTarget = $targetNode.InnerText
+$currentTarget = if ([string]::IsNullOrWhiteSpace($GameCompatTarget)) { $targetNode.InnerText } else { $GameCompatTarget }
+$GameCompatTarget = $currentTarget
+if ([string]::IsNullOrWhiteSpace($RitsuLibCompatTarget)) {
+    $RitsuLibCompatTarget = $project.SelectSingleNode('/Project/PropertyGroup/RitsuLibCompatTarget').InnerText
+}
 $currentVersion = Read-Target $currentTarget
 if ($currentVersion -lt $minimumVersion) { throw 'The default project target is below min_game_version.' }
 
 if (-not $ValidateOnly) {
+    Assert-BuildTarget
     # 先核验额外输入，再递增版本和构建，不从 beta 仓库复制代码或猜测产物目标。
     $additional = @{}
     foreach ($sourceDir in $AdditionalVariantDirs) {
@@ -99,12 +165,14 @@ if (-not $ValidateOnly) {
 
     New-Item -ItemType Directory -Force -Path $logRoot | Out-Null
     $businessLog = Join-Path $logRoot "business-$nextVersion.log"
-    & dotnet build (Join-Path $repoRoot 'ReAstralPartyMod.csproj') -p:Sts2Dir="$Sts2Dir" -p:RunPckExport=true *> $businessLog
+    $buildProperties = @("-p:Sts2Dir=$Sts2Dir", "-p:Sts2DataDir=$Sts2DataDir", "-p:Sts2ReleaseInfoPath=$Sts2ReleaseInfoPath",
+        "-p:GameCompatTarget=$GameCompatTarget", "-p:RitsuLibCompatTarget=$RitsuLibCompatTarget", "-p:RitsuLibDir=$RitsuLibDir", "-p:RitsuLibSharedDir=$RitsuLibSharedDir")
+    & dotnet build (Join-Path $repoRoot 'ReAstralPartyMod.csproj') @buildProperties -p:RunPckExport=true *> $businessLog
     $businessExitCode = $LASTEXITCODE
     Get-Content -LiteralPath $businessLog -Tail 18
     if ($businessExitCode -ne 0) { throw "Business build/export failed ($businessExitCode); see $businessLog" }
     $loaderLog = Join-Path $logRoot "loader-$nextVersion.log"
-    & dotnet build $loaderProject -p:Sts2Dir="$Sts2Dir" *> $loaderLog
+    & dotnet build $loaderProject "-p:Sts2Dir=$Sts2Dir" "-p:Sts2DataDir=$Sts2DataDir" *> $loaderLog
     $loaderExitCode = $LASTEXITCODE
     Get-Content -LiteralPath $loaderLog -Tail 10
     if ($loaderExitCode -ne 0) { throw "Loader build failed ($loaderExitCode); see $loaderLog" }

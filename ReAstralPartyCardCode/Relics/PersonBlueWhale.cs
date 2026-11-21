@@ -84,6 +84,9 @@ public class PersonBlueWhale : CooldownPersonRelicBase
     public override async Task AfterDeath(
         PlayerChoiceContext choiceContext,
         Creature target,
+#if STS2_AT_LEAST_0_113_0
+        CardModel? source,
+#endif
         bool wasRemovalPrevented,
         float deathAnimLength)
     {

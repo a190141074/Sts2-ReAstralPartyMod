@@ -1,3 +1,5 @@
+// 用途：在四类商店条目的原生内部购买任务完成后，追加老板娘替身的消费记录及退款。
+// 沿用本体各端确定性购买链，不从补丁直接发起购买或跳过原生失败结果。
 using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Entities.Merchant;
 using ReAstralPartyMod.ReAstralPartyCardCode.Utils;
@@ -7,6 +9,12 @@ namespace ReAstralPartyMod.ReAstralPartyCardCode.Patches;
 
 internal static class ProprietressDoppelgangerShopPatchHelper
 {
+#if STS2_AT_LEAST_0_113_0
+    public const string PurchaseMethodName = "OnTryPurchaseInternal";
+#else
+    public const string PurchaseMethodName = "OnTryPurchase";
+#endif
+
     public static async Task<(bool, int)> HandlePostPurchaseAsync(Task<(bool, int)> originalTask,
         MerchantInventory? inventory)
     {
@@ -29,7 +37,8 @@ public sealed class ProprietressDoppelgangerShopRelicPurchasePatch : IPatchMetho
     {
         return
         [
-            new ModPatchTarget(typeof(MerchantRelicEntry), "OnTryPurchase", [typeof(MerchantInventory), typeof(bool)])
+            new ModPatchTarget(typeof(MerchantRelicEntry), ProprietressDoppelgangerShopPatchHelper.PurchaseMethodName,
+                [typeof(MerchantInventory), typeof(bool)])
         ];
     }
 
@@ -49,7 +58,8 @@ public sealed class ProprietressDoppelgangerShopCardPurchasePatch : IPatchMethod
     {
         return
         [
-            new ModPatchTarget(typeof(MerchantCardEntry), "OnTryPurchase", [typeof(MerchantInventory), typeof(bool)])
+            new ModPatchTarget(typeof(MerchantCardEntry), ProprietressDoppelgangerShopPatchHelper.PurchaseMethodName,
+                [typeof(MerchantInventory), typeof(bool)])
         ];
     }
 
@@ -69,7 +79,8 @@ public sealed class ProprietressDoppelgangerShopPotionPurchasePatch : IPatchMeth
     {
         return
         [
-            new ModPatchTarget(typeof(MerchantPotionEntry), "OnTryPurchase", [typeof(MerchantInventory), typeof(bool)])
+            new ModPatchTarget(typeof(MerchantPotionEntry), ProprietressDoppelgangerShopPatchHelper.PurchaseMethodName,
+                [typeof(MerchantInventory), typeof(bool)])
         ];
     }
 
@@ -92,7 +103,7 @@ public sealed class ProprietressDoppelgangerShopRemovalPurchasePatch : IPatchMet
     {
         return
         [
-            new ModPatchTarget(typeof(MerchantCardRemovalEntry), "OnTryPurchase",
+            new ModPatchTarget(typeof(MerchantCardRemovalEntry), ProprietressDoppelgangerShopPatchHelper.PurchaseMethodName,
                 [typeof(MerchantInventory), typeof(bool)])
         ];
     }

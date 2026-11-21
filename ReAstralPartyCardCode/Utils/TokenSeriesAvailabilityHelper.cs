@@ -529,11 +529,9 @@ public static class TokenSeriesAvailabilityHelper
         var description = titleKey != null && LocString.Exists("relics", titleKey)
             ? string.Join("\n", descriptionLines)
             : $"【拓展{extensionIndex}：{seriesTitle}】\n{string.Join("\n", descriptionLines)}";
-        return new HoverTip(title, description, icon)
-        {
-            Id = $"reastralparty.open_token_series.extension_{extensionIndex}_{series}",
-            IsInstanced = true
-        };
+        return Compat.Core.HoverTipCompat.WithIdentity(
+            new HoverTip(title, description, icon),
+            $"reastralparty.open_token_series.extension_{extensionIndex}_{series}");
     }
 
     private static string ResolveRelicTitle(RelicModel relic)
