@@ -52,6 +52,12 @@
 			<Private>true</Private>
 		</Reference>
 
+		<!-- 只引用游戏已提供的校验库，不将其再次复制或随 Mod 打包。 -->
+		<Reference Include="System.IO.Hashing">
+			<HintPath>$(Sts2DataDir)\System.IO.Hashing.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
+
 		<!-- 本地引用，当前运行时 RitsuLib 来自 Workshop 变体目录 -->
 		<Reference Include="STS2-RitsuLib">
 			<HintPath>$(RitsuLibDir)\STS2-RitsuLib.dll</HintPath>
