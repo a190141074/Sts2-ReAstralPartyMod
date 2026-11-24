@@ -1,4 +1,4 @@
-// 用途：显式启用后，将休息房原生 checksum 的实际快照和编码字节保存到 B 盘。
+// 用途：显式启用后，将休息房原生 checksum 的实际快照和编码字节默认保存到游戏目录下。
 // 事件同步回调只读取现有状态；禁止重新生成 checksum、编码映射或玩法命令。
 using System.Globalization;
 using System.IO.Hashing;
@@ -66,7 +66,7 @@ internal static class RestRoomChecksumDiagnostics
         }
     }
 
-    /// <summary>环境变量优先于业务 DLL 旁的 JSON；只接受明确的 B 盘绝对目录。</summary>
+    /// <summary>环境变量优先于业务 DLL 旁的 JSON；相对路径以游戏可执行文件目录为基准，绝对路径不限制盘符。</summary>
     private static string? ReadOutputDirectory()
     {
         var output = Environment.GetEnvironmentVariable("ASTRAL_REST_CHECKSUM_CAPTURE_DIR");
@@ -77,16 +77,21 @@ internal static class RestRoomChecksumDiagnostics
             var path = Path.Combine(directory, "rest-checksum-diagnostics.json");
             if (!File.Exists(path)) return null;
             using var config = JsonDocument.Parse(File.ReadAllText(path));
-            if (!config.RootElement.TryGetProperty("outputDirectory", out var property)
-                || property.ValueKind != JsonValueKind.String) throw new InvalidDataException("显式配置缺少 outputDirectory。");
-            output = property.GetString();
+            if (config.RootElement.TryGetProperty("outputDirectory", out var property))
+            {
+                if (property.ValueKind != JsonValueKind.String) throw new InvalidDataException("outputDirectory 必须是字符串。");
+                output = property.GetString();
+            }
+            else output = Path.Combine("logs", "ReAstralPartyMod", "rest-checksum");
         }
-        if (string.IsNullOrWhiteSpace(output) || !Path.IsPathFullyQualified(output))
-            throw new InvalidDataException("诊断输出必须是明确的 B 盘绝对目录。");
-        var fullPath = Path.GetFullPath(output);
-        if (!string.Equals(Path.GetPathRoot(fullPath), "B:\\", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException("诊断输出目录必须位于 B 盘。");
-        return fullPath;
+        if (string.IsNullOrWhiteSpace(output) || (Path.IsPathRooted(output) && !Path.IsPathFullyQualified(output)))
+            throw new InvalidDataException("诊断输出必须是完整绝对目录或相对路径。");
+        if (Path.IsPathFullyQualified(output)) return Path.GetFullPath(output);
+        // 业务 DLL 可能位于 Workshop 或版本子目录，当前工作目录也不能代表游戏安装位置。
+        var gameDirectory = Path.GetDirectoryName(OS.GetExecutablePath());
+        if (string.IsNullOrWhiteSpace(gameDirectory) || !Path.IsPathFullyQualified(gameDirectory))
+            throw new InvalidDataException("无法确定游戏可执行文件目录。");
+        return Path.GetFullPath(output, gameDirectory);
     }
 
     /// <summary>绑定真实当前局的 tracker；换局先解绑旧实例，旧局事件不能替换当前绑定。</summary>
