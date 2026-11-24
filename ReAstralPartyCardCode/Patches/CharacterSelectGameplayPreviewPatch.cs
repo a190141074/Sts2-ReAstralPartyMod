@@ -5,7 +5,6 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Multiplayer.Game.Lobby;
-using MegaCrit.Sts2.Core.Nodes.Screens.CharacterSelect;
 using MegaCrit.Sts2.Core.Runs;
 using ReAstralPartyMod.ReAstralPartyCardCode.Settings;
 using ReAstralPartyMod.ReAstralPartyCardCode.Screens.LobbySettings;
@@ -17,43 +16,49 @@ internal static class CharacterSelectGameplayPreviewPatchRegistrar
 {
     public static void TryRegister(DynamicPatchBuilder builder)
     {
-        var targetType =
-            AccessTools.TypeByName("MegaCrit.Sts2.Core.Nodes.Screens.CharacterSelect.NCharacterSelectScreen");
-        if (targetType == null)
-            return;
+        // 普通局和恐惧局使用独立准备页，但共享真实 StartRunLobby 和同一份权威设置。
+        // 旧游戏没有恐惧页时跳过该类型，不让旧变体硬引用新版本类型。
+        foreach (var (typeName, patchId) in new[]
+                 {
+                     ("MegaCrit.Sts2.Core.Nodes.Screens.CharacterSelect.NCharacterSelectScreen", "character_select_gameplay_preview"),
+                     ("MegaCrit.Sts2.Core.Nodes.Screens.Dread.NDreadScreen", "dread_gameplay_preview")
+                 })
+        {
+            var targetType = AccessTools.TypeByName(typeName);
+            if (targetType == null) continue;
+            var readyMethod = AccessTools.DeclaredMethod(targetType, "_Ready", Type.EmptyTypes);
+            if (readyMethod != null)
+                builder.Add(
+                    readyMethod,
+                    postfix: DynamicPatchBuilder.FromMethod(
+                        typeof(CharacterSelectGameplayPreviewReadyPatch),
+                        nameof(CharacterSelectGameplayPreviewReadyPatch.Postfix)),
+                    isCritical: false,
+                    description: "UI patch: inject the shared gameplay-settings window into the run lobby",
+                    patchId: patchId);
 
-        var readyMethod = AccessTools.DeclaredMethod(targetType, "_Ready", Type.EmptyTypes);
-        if (readyMethod != null)
-            builder.Add(
-                readyMethod,
-                postfix: DynamicPatchBuilder.FromMethod(
-                    typeof(CharacterSelectGameplayPreviewReadyPatch),
-                    nameof(CharacterSelectGameplayPreviewReadyPatch.Postfix)),
-                isCritical: false,
-                description: "UI patch: inject a draggable lobby gameplay-settings window into character select",
-                patchId: "character_select_gameplay_preview");
+            var initializedMethod = AccessTools.DeclaredMethod(targetType, "AfterInitialized", Type.EmptyTypes);
+            if (initializedMethod != null)
+                builder.Add(
+                    initializedMethod,
+                    postfix: DynamicPatchBuilder.FromMethod(typeof(CharacterSelectGameplayPreviewInitializedPatch),
+                        nameof(CharacterSelectGameplayPreviewInitializedPatch.Postfix)),
+                    isCritical: false,
+                    description: "UI patch: bind gameplay settings after the actual lobby is initialized",
+                    patchId: patchId + "_initialized");
 
-        var initializedMethod = AccessTools.DeclaredMethod(targetType, "AfterInitialized", Type.EmptyTypes);
-        if (initializedMethod != null)
-            builder.Add(
-                initializedMethod,
-                postfix: DynamicPatchBuilder.FromMethod(typeof(CharacterSelectGameplayPreviewInitializedPatch),
-                    nameof(CharacterSelectGameplayPreviewInitializedPatch.Postfix)),
-                isCritical: false,
-                description: "UI patch: bind gameplay settings after the actual lobby is initialized",
-                patchId: "character_select_gameplay_preview_initialized");
-
-        var cleanupMethod = AccessTools.DeclaredMethod(targetType, "CleanUpLobby");
-        if (cleanupMethod != null)
-            builder.Add(
-                cleanupMethod,
-                prefix: DynamicPatchBuilder.FromMethod(typeof(CharacterSelectGameplayPreviewExitPatch),
-                    nameof(CharacterSelectGameplayPreviewExitPatch.Prefix)),
-                postfix: DynamicPatchBuilder.FromMethod(typeof(CharacterSelectGameplayPreviewExitPatch),
-                    nameof(CharacterSelectGameplayPreviewExitPatch.Postfix)),
-                isCritical: false,
-                description: "UI patch: clear lobby gameplay-settings state when character select closes",
-                patchId: "character_select_gameplay_preview_exit");
+            var cleanupMethod = AccessTools.DeclaredMethod(targetType, "CleanUpLobby");
+            if (cleanupMethod != null)
+                builder.Add(
+                    cleanupMethod,
+                    prefix: DynamicPatchBuilder.FromMethod(typeof(CharacterSelectGameplayPreviewExitPatch),
+                        nameof(CharacterSelectGameplayPreviewExitPatch.Prefix)),
+                    postfix: DynamicPatchBuilder.FromMethod(typeof(CharacterSelectGameplayPreviewExitPatch),
+                        nameof(CharacterSelectGameplayPreviewExitPatch.Postfix)),
+                    isCritical: false,
+                    description: "UI patch: clear gameplay-settings state when the run lobby closes",
+                    patchId: patchId + "_exit");
+        }
 
         var loadGameScreenType =
             AccessTools.TypeByName("MegaCrit.Sts2.Core.Nodes.Screens.CharacterSelect.NMultiplayerLoadGameScreen");
@@ -90,31 +95,35 @@ internal static class CharacterSelectGameplayPreviewReadyPatch
         __instance.AddChildSafely(preview);
 
         MainFile.Logger.Info(
-            "Character select gameplay settings panel attached to MegaCrit.Sts2.Core.Nodes.Screens.CharacterSelect.NCharacterSelectScreen.");
+            $"Lobby gameplay settings panel attached to {__instance.GetType().FullName}.");
     }
 }
 
 internal static class CharacterSelectGameplayPreviewInitializedPatch
 {
-    public static void Postfix(NCharacterSelectScreen __instance)
+    public static void Postfix(Control __instance)
     {
-        var lobby = __instance.Lobby;
+        var lobby = GetLobby(__instance);
         if (lobby == null) return;
         LobbyGameplaySettingsSync.BeginLobby(lobby);
         __instance.GetNodeOrNull<CharacterSelectGameplayPreviewPanel>(CharacterSelectGameplayPreviewReadyPatch.PreviewNodeName)
             ?.BeginLobby(lobby);
     }
+
+    /// <summary>读取已确认准备页的托管 Lobby 属性，兼容不同模式及页面释放后的原房间清理。</summary>
+    internal static StartRunLobby? GetLobby(Control screen) =>
+        AccessTools.Property(screen.GetType(), "Lobby")?.GetValue(screen) as StartRunLobby;
 }
 
 internal static class CharacterSelectGameplayPreviewExitPatch
 {
-    public static void Prefix(NCharacterSelectScreen __instance, out StartRunLobby? __state)
+    public static void Prefix(Control __instance, out StartRunLobby? __state)
     {
         // 原生清理会将 Lobby 置空，先捕获身份，收尾时只能清理同一房间。
-        __state = __instance.Lobby;
+        __state = CharacterSelectGameplayPreviewInitializedPatch.GetLobby(__instance);
     }
 
-    public static void Postfix(NCharacterSelectScreen __instance, StartRunLobby? __state)
+    public static void Postfix(Control __instance, StartRunLobby? __state)
     {
         try
         {
