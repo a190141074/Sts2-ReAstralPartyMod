@@ -276,5 +276,9 @@
   "RE_ASTRAL_PARTY_MOD_CARD_SKILL_MAGIC_LEVITATION.title": "Magic Levitation",
   "RE_ASTRAL_PARTY_MOD_CARD_SKILL_MAGIC_LEVITATION.description": "Gain [gold]Levitation[/gold] for one turn.",
   "RE_ASTRAL_PARTY_MOD_CARD_SKILL_MIRACLE_OVERFLOWING_FORTUNE.title": "Overflowing Fortune",
-  "RE_ASTRAL_PARTY_MOD_CARD_SKILL_MIRACLE_OVERFLOWING_FORTUNE.description": "Gain 8 Energy this turn;\nGain 888 Gold;\nGain 8 [gold]Strength[/gold];\nAll players heal 88 HP.\n(Each player can play this only once per combat.)"
+  "RE_ASTRAL_PARTY_MOD_CARD_SKILL_MIRACLE_OVERFLOWING_FORTUNE.description": "Gain 8 Energy this turn;\nGain 888 Gold;\nGain 8 [gold]Strength[/gold];\nAll players heal 88 HP.\n(Each player can play this only once per combat.)",
+  "RE_ASTRAL_PARTY_MOD_CARD_SKILL_LING_LING_CHOOSE_BLOCK.title": "Block",
+  "RE_ASTRAL_PARTY_MOD_CARD_SKILL_LING_LING_CHOOSE_BLOCK.description": "Gain 6 [gold]Block[/gold].",
+  "RE_ASTRAL_PARTY_MOD_CARD_SKILL_LING_LING_CHOOSE_VIGOR.title": "Vigor",
+  "RE_ASTRAL_PARTY_MOD_CARD_SKILL_LING_LING_CHOOSE_VIGOR.description": "Gain 6 [gold]Vigor[/gold]."
 }

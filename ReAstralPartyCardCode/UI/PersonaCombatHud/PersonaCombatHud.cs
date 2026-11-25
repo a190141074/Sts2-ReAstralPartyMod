@@ -177,8 +177,8 @@ internal sealed partial class PersonaCombatHud : Control
                 PersonSkillActivationAction.Request(relic, null);
                 return;
             }
-            var skill = PersonSkillCatalog.GetCanonicalSkill(relic);
-            if (skill == null) return;
+            var targetType = PersonSkillCatalog.GetTargetType(relic);
+            if (targetType == null) return;
             var manager = NTargetManager.Instance;
             if (manager.IsInSelection) return;
             var generation = ++_selectionGeneration;
@@ -187,7 +187,7 @@ internal sealed partial class PersonaCombatHud : Control
             _ownedTargetManager = manager;
             _view.Skill.Disabled = true;
             _view.EndTurn.Disabled = true;
-            manager.StartTargeting(skill.TargetType, _view.Skill, TargetMode.ClickMouseToTarget,
+            manager.StartTargeting(targetType.Value, _view.Skill, TargetMode.ClickMouseToTarget,
                 () => generation != _selectionGeneration || !GodotObject.IsInstanceValid(this) || !IsInsideTree()
                     || !IsActiveScreen() || relic.Owner.Creature.CombatState != combat
                     || relic.Owner.PlayerCombatState?.TurnNumber != turn || !PersonSkillActivationAction.CanRequest(relic),

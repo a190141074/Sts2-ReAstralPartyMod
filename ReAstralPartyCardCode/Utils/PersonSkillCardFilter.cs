@@ -29,6 +29,9 @@ public static class PersonSkillCardFilter
 
     public static bool AllowNaturalObtain(CardModel? card, IRunState? runState)
     {
+        if (!CompatContentGate.IsGameplayCardAvailable(card))
+            return false;
+
         if (IsPersonSkill(card))
             return false;
 

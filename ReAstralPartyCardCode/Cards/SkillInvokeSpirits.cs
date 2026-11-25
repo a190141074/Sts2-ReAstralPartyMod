@@ -63,20 +63,6 @@ public class SkillInvokeSpirits : AstralPartyCardModel
         await GrantTemporaryStatsFromTarget(target, ownerCreature);
     }
 
-    public override CardLocation ModifyCardPlayResultLocation(
-        CardModel card,
-        bool isAutoPlay,
-        ResourceInfo resources,
-        CardLocation cardLocation)
-    {
-        if (card != this)
-            return cardLocation;
-
-        return HasOtherLivingPlayerTarget() && CurrentTarget?.Player != Owner
-            ? cardLocation
-            : cardLocation with { pileType = PileType.Hand, position = CardPilePosition.Top };
-    }
-
     private async Task GrantTemporaryStatsFromTarget(Creature target, Creature ownerCreature)
     {
         var strengthAmount = RoundUpPercent(target.GetPowerAmount<StrengthPower>(), 0.5m);

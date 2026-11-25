@@ -31,7 +31,8 @@ public abstract partial class AstralPartyCardModel : ModCardTemplate
 
     /// <summary>以临时战斗模型结算独立技能，不进入手牌、生成观察者或原生出牌结算链。</summary>
     internal async Task ExecutePersonSkillEffect(PlayerChoiceContext choiceContext, Creature? target,
-        int sequence, Func<CardPlay, Task> afterEffect)
+        int sequence, Func<CardPlay, Task> afterEffect,
+        Func<PlayerChoiceContext, CardPlay, Task>? effectOverride = null)
     {
         if (Owner?.Creature?.CombatState == null || !IsIndependentPersonSkillPlayable)
             throw new InvalidOperationException("人格技能当前不能发动。");
@@ -51,7 +52,10 @@ public abstract partial class AstralPartyCardModel : ModCardTemplate
             choiceContext.PushModel(this);
             try
             {
-                await OnPlay(choiceContext, cardPlay);
+                if (effectOverride == null)
+                    await OnPlay(choiceContext, cardPlay);
+                else
+                    await effectOverride(choiceContext, cardPlay);
                 await afterEffect(cardPlay);
                 if (!Owner.Creature.IsDead)
                     InvokeExecutionFinished();

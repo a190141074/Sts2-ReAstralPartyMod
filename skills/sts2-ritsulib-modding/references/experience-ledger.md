@@ -4,6 +4,11 @@
 并且不能用一次新案例覆盖旧条目。若新代码与账本冲突，先停下来取证，再更新实现或
 明确记录一个局部例外。
 
+## 2026-11-26 特殊主动技能与人格移除边界
+
+- 修改位置：Relics/PersonSkills/PersonSkillSpecialEffects、PersonSkillCatalog、Online/PersonSkillActivationAction，以及凛、风水、玲玲的冷却入口。原错误是把保留的技能牌当作主动技能本身，并把玲玲的逐敌易伤错误分给风水。依据为用户逐项确认：凛主动发动调查发现；风水祝福所选玩家，自己获得福祸相依；只有玲玲为每名敌人独立随机0或1层易伤。修正为按钮专属效果委托，实体牌源码保持不变；玲玲按稳定敌人快照逐敌抽取CombatTargets随机数，选择继续使用真实PlayerChoiceContext。下次自检逐个人格对照目标、资源归属、主动效果、保留卡牌及冷却，不能把相邻句子的主体合并；随机数必须每敌各取一次。三种效果的边界与逐端顺序隔离检查通过，实机联机尚待确认。
+- 修改位置：Compat/Core/CompatContentGate与Utils/PersonSkillCardFilter。风险是只从适配清单删去希罗，却仍由人格候选、外部角色强制异格、图鉴或自然获取入口提供该内容。依据为当前PersonRelicRegistry、AstralRelicAvailabilityHelper、BannedRelicRegistry和原兼容门共同使用可用性过滤。修正为关闭希罗人格及三张专属牌的可用性，去掉其强制开启异格池的条件；类型、ID和本地化留作旧存档解析。下次自检覆盖外部模组已加载、原型与实例、候选及图鉴、自然获取、强制池条件，并核对逐风者兼容不受影响。门禁隔离检查通过，实际新局与旧存档界面仍待验证。
+
 ## 启动、注册与版本
 
 - 2026-11-26 战斗操作区接入当前 0.114：`Online/TreasureRoomRelicSessionHelper.SubmitLocalPick` 的旧两参数 `OnPicked` 在当前 DLL 编译失败，首错为缺少 `roundIndex`。当前 `sts2.xml` 与 `TreasureRoomRelicSynchronizer` 源码确认第三参数必须匹配 `_currentRound`；仅在 `STS2_AT_LEAST_0_114_0` 分支读取当前轮次，旧目标保留两参数调用。下次自检先查实际 DLL、XML 与当前轮次校验，不能固定传零或扩大修改人格候选、Neow 与选择流程。本次只做必要编译适配，不代表旧参考选择流程已获实机验证。

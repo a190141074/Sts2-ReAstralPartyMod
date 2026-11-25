@@ -272,5 +272,9 @@
   "RE_ASTRAL_PARTY_MOD_CARD_SKILL_MAGIC_LEVITATION.title": "浮遊魔法",
   "RE_ASTRAL_PARTY_MOD_CARD_SKILL_MAGIC_LEVITATION.description": "[gold]浮遊[/gold]を1ターン得る。",
   "RE_ASTRAL_PARTY_MOD_CARD_SKILL_MIRACLE_OVERFLOWING_FORTUNE.title": "吉星高照",
-  "RE_ASTRAL_PARTY_MOD_CARD_SKILL_MIRACLE_OVERFLOWING_FORTUNE.description": "このターン、エナジー+8；\nゴールド+888；\n[gold]筋力[/gold]を8得る；\n全プレイヤーのHPを88回復する。\n（各プレイヤーは戦闘ごとに1回のみ使用できる。）"
+  "RE_ASTRAL_PARTY_MOD_CARD_SKILL_MIRACLE_OVERFLOWING_FORTUNE.description": "このターン、エナジー+8；\nゴールド+888；\n[gold]筋力[/gold]を8得る；\n全プレイヤーのHPを88回復する。\n（各プレイヤーは戦闘ごとに1回のみ使用できる。）",
+  "RE_ASTRAL_PARTY_MOD_CARD_SKILL_LING_LING_CHOOSE_BLOCK.title": "ブロック",
+  "RE_ASTRAL_PARTY_MOD_CARD_SKILL_LING_LING_CHOOSE_BLOCK.description": "[gold]ブロック[/gold]を6得る。",
+  "RE_ASTRAL_PARTY_MOD_CARD_SKILL_LING_LING_CHOOSE_VIGOR.title": "活力",
+  "RE_ASTRAL_PARTY_MOD_CARD_SKILL_LING_LING_CHOOSE_VIGOR.description": "[gold]活力[/gold]を6得る。"
 }

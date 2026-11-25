@@ -92,15 +92,7 @@ public class PersonDeityLin : CooldownPersonRelicBase
         return Task.CompletedTask;
     }
 
-    protected override async Task GrantCooldownCard()
-    {
-        if (Owner?.Creature == null)
-            return;
-
-        Flash();
-        Owner.GetRelic<PersonalityDerivativeLivingFolio>()?.AddStacksCapped(1);
-        await PowerCmd.Apply<SurveyFindsPower>(Owner.Creature, 1m, Owner.Creature, null, false);
-    }
+    protected override Task GrantCooldownCard() => Task.CompletedTask;
 
     public int GetLivingFolioPermanentDamageBonus()
     {

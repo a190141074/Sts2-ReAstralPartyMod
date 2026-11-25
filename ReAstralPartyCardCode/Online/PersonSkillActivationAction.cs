@@ -72,6 +72,7 @@ internal static class PersonSkillActivationAction
     private static bool HasIntrinsicConditions(CooldownPersonRelicBase relic) => relic switch
     {
         PersonProprietress => relic.Owner.Gold >= 5,
+        PersonZhao => BaseAbilityHelper.HasOtherLivingPlayerTarget(relic.Owner),
         VariantPersonShadowScion => relic.Owner.GetRelic<PersonalityDerivativeFallenHeavenlyKing>()
                 ?.AstralParty_FallenHeavenlyKingDeckReplaced != true
             && BaseAbilityHelper.HasOtherLivingPlayerTarget(relic.Owner),
@@ -79,7 +80,7 @@ internal static class PersonSkillActivationAction
     };
 
     internal static bool RequiresTargetSelection(CooldownPersonRelicBase relic) =>
-        PersonSkillCatalog.GetCanonicalSkill(relic)?.TargetType is { } target
+        PersonSkillCatalog.GetTargetType(relic) is { } target
         && target is not (TargetType.None or TargetType.Self or TargetType.AllEnemies or TargetType.RandomEnemy);
 
     /// <summary>检查目标仍属于当前战斗且符合技能目标类型，自定义偷天换日沿用已有目标规则。</summary>
@@ -91,7 +92,7 @@ internal static class PersonSkillActivationAction
         var card = PersonSkillCatalog.GetCanonicalSkill(relic);
         if (card is SkillSleightOfHand)
             return CandyPotionTargetingHelper.IsOtherLivingPlayerOrEnemy(target, owner);
-        return card?.TargetType switch
+        return PersonSkillCatalog.GetTargetType(relic) switch
         {
             TargetType.AnyEnemy => target.Side != owner.Creature.Side,
             TargetType.AnyAlly => target.Player != null && target.Player != owner,
@@ -141,7 +142,7 @@ internal static class PersonSkillActivationAction
         if (!RequiresTargetSelection(relic) && request.TargetCombatId.HasValue) return;
         if (PersonSkillCatalog.GetCanonicalSkill(relic) is not { } canonical) return;
         var card = (AstralPartyCardModel)combat.CreateCard(canonical, context.Player);
-        target ??= canonical.TargetType == TargetType.Self ? context.Player.Creature : null;
+        target ??= PersonSkillCatalog.GetTargetType(relic) == TargetType.Self ? context.Player.Creature : null;
         var branching = new BranchingPlayerChoiceContext(card, RunManager.Instance.NetService.NetId,
             context.PlayerChoiceContext);
         // 跨玩家选择产生分支动作；完整效果任务自行持有临时牌及收尾，暂停时不会提前释放。
@@ -158,7 +159,8 @@ internal static class PersonSkillActivationAction
         {
             relic.Flash();
             await card.ExecutePersonSkillEffect(choiceContext, target, request.Sequence,
-                play => relic.NotifyButtonSkillActivated(choiceContext, play));
+                play => relic.NotifyButtonSkillActivated(choiceContext, play),
+                PersonSkillSpecialEffects.GetEffect(relic, card, request.Sequence));
             MainFile.Logger.Info($"[人格技能] 发动成功：玩家={relic.Owner.NetId} 人格={relic.Id} "
                 + $"战斗={request.Combat} 回合={request.Turn} 序号={request.Sequence} 冷却={relic.ButtonSkillCooldownRemaining}");
         }

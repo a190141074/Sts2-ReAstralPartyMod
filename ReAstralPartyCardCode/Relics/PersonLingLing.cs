@@ -18,9 +18,23 @@ using ReAstralPartyMod.ReAstralPartyCardCode.cards;
 namespace ReAstralPartyMod.ReAstralPartyCardCode.Relics;
 
 [RegisterRelic(typeof(EventRelicPool))]
-public sealed class PersonLingLing : PersonRelicBase
+public sealed class PersonLingLing : CooldownPersonRelicBase
 {
     [SavedProperty] public bool AstralParty_PersonLingLingPendingNextCombatEffect { get; set; }
+    [SavedProperty] public int AstralParty_PersonLingLingCounter { get; set; } = 1;
+    [SavedProperty] public bool AstralParty_PersonLingLingPendingCombatStartCard { get; set; } = true;
+
+    protected override int CounterValue
+    {
+        get => AstralParty_PersonLingLingCounter;
+        set => AstralParty_PersonLingLingCounter = value;
+    }
+
+    protected override bool PendingCombatStartCard
+    {
+        get => AstralParty_PersonLingLingPendingCombatStartCard;
+        set => AstralParty_PersonLingLingPendingCombatStartCard = value;
+    }
 
     protected override string RelicId => "person_ling_ling";
 
@@ -32,7 +46,9 @@ public sealed class PersonLingLing : PersonRelicBase
     [
         HoverTipFactory.FromCard<SkillReinforcedDenial>(),
         HoverTipFactory.FromPower<LingHunLianJiePower>(),
-        HoverTipFactory.FromPower<DexterityPower>()
+        HoverTipFactory.FromPower<DexterityPower>(),
+        HoverTipFactory.FromPower<VigorPower>(),
+        HoverTipFactory.FromPower<VulnerablePower>()
     ];
 
     public override async Task BeforeCombatStart()
@@ -50,10 +66,10 @@ public sealed class PersonLingLing : PersonRelicBase
         await AstralTemporaryDexterityPower.Apply(Owner.Creature, 2m, this, Owner.Creature, null);
     }
 
-    public override Task AfterCombatEnd(CombatRoom room)
+    public override async Task AfterCombatEnd(CombatRoom room)
     {
         AstralParty_PersonLingLingPendingNextCombatEffect = IsVictoryForOwner();
-        return Task.CompletedTask;
+        await base.AfterCombatEnd(room);
     }
 
     private bool IsVictoryForOwner()
@@ -71,4 +87,6 @@ public sealed class PersonLingLing : PersonRelicBase
             .GetOpponentsOf(ownerCreature)
             .All(enemy => !enemy.IsAlive);
     }
+
+    protected override Task GrantCooldownCard() => Task.CompletedTask;
 }
