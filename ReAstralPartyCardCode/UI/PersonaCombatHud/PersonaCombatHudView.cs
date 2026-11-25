@@ -163,12 +163,9 @@ internal sealed partial class PersonaCombatHudView : Control
 
     private static void EmptyButtonSkin(Button button)
     {
-        foreach (var state in new[] { "normal", "hover", "pressed", "disabled" })
+        // 焦点反馈沿用原贴图，额外描边会与 PNG 的透明边距错位。
+        foreach (var state in new[] { "normal", "hover", "pressed", "disabled", "focus" })
             button.AddThemeStyleboxOverride(state, new StyleBoxEmpty());
-        var focus = new StyleBoxFlat { BgColor = Colors.Transparent, BorderColor = new Color("68d9ff") };
-        focus.SetBorderWidthAll(3);
-        focus.SetCornerRadiusAll(105);
-        button.AddThemeStyleboxOverride("focus", focus);
         button.PivotOffset = button.Size / 2;
     }
 
