@@ -73,8 +73,9 @@ internal sealed partial class PersonaCombatHud : Control
             }
             SkinNativeButton();
             _view.Show();
-            // 与当前原生按钮一起跟随飞入、飞出和分辨率变化，不另写回合显示状态。
-            _view.Position = _ui.EndTurnButton.Position + new Vector2(-221, -58);
+            // 读取原生固定显示位置以适配分辨率，不能跟随敌方回合的退场动画位置。
+            _view.Position = _ui.EndTurnButton.Get(NEndTurnButton.PropertyName.ShowPos).AsVector2()
+                + new Vector2(-221, -58);
             _view.Scale = Vector2.One * 0.85f;
             RefreshSkills(player);
             var language = LocManager.Instance.Language;
