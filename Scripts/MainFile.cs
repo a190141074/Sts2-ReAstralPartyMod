@@ -78,6 +78,8 @@ public class MainFile
         RestRoomChecksumDiagnostics.Register();
         ReAstralPartyCardCode.Compat.Networking.WineFoxBeginRunTailCompatibility.Register();
         ReAstralPartyCardCode.UI.MousyBeta.MousyBetaUiController.Register();
+        PersonSkillActivationAction.Register();
+        ReAstralPartyCardCode.UI.PersonaCombatHud.PersonaCombatHudSystem.Register();
         GameplayPatchRegistry.RegisterAndApply();
         AstralTelemetry.Initialize();
         AstralChoiceProtocol.LogStartupDiagnostics();

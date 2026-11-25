@@ -6,6 +6,8 @@
 
 ## 启动、注册与版本
 
+- 2026-11-26 战斗操作区接入当前 0.114：`Online/TreasureRoomRelicSessionHelper.SubmitLocalPick` 的旧两参数 `OnPicked` 在当前 DLL 编译失败，首错为缺少 `roundIndex`。当前 `sts2.xml` 与 `TreasureRoomRelicSynchronizer` 源码确认第三参数必须匹配 `_currentRound`；仅在 `STS2_AT_LEAST_0_114_0` 分支读取当前轮次，旧目标保留两参数调用。下次自检先查实际 DLL、XML 与当前轮次校验，不能固定传零或扩大修改人格候选、Neow 与选择流程。本次只做必要编译适配，不代表旧参考选择流程已获实机验证。
+
 - “内容不出现”先查启动和注册链，再查业务逻辑：manifest、`min_game_version`、依赖
   对象写法与 `min_version`、`[ModInitializer]`、`EnsureGodotScriptsRegistered`、
   `ModTypeDiscoveryHub.RegisterModAssembly`、Harmony 初始化、实际加载 DLL/PCK。

@@ -30,6 +30,8 @@ public class SkillTransfer : AstralPartyCardModel
         && Owner.Gold >= TransferGoldCost
         && HasAnyLivingPlayerTarget();
 
+    internal override bool IsIndependentPersonSkillPlayable => IsPlayable;
+
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
     [
         HoverTipFactory.FromPower<EffectsStarlightPower>()

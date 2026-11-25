@@ -13,6 +13,12 @@ namespace ReAstralPartyMod.ReAstralPartyCardCode.Online;
 // The current starting persona selection no longer uses this as its main synchronization path.
 internal static class TreasureRoomRelicSessionHelper
 {
+#if STS2_AT_LEAST_0_114_0
+    // 0.114 投票命令要求当前轮次，不能把旧入口固定当作第零轮。
+    private static readonly FieldInfo CurrentRoundField =
+        AccessTools.Field(typeof(TreasureRoomRelicSynchronizer), "_currentRound")
+        ?? throw new MissingFieldException(typeof(TreasureRoomRelicSynchronizer).FullName, "_currentRound");
+#endif
     private static readonly FieldInfo LocalPlayerIdField =
         AccessTools.Field(typeof(TreasureRoomRelicSynchronizer), "_localPlayerId")
         ?? throw new MissingFieldException(typeof(TreasureRoomRelicSynchronizer).FullName, "_localPlayerId");
@@ -78,7 +84,11 @@ internal static class TreasureRoomRelicSessionHelper
         if (localPlayer == null)
             throw new InvalidOperationException("Local player was not found for starting persona selection.");
 
+#if STS2_AT_LEAST_0_114_0
+        synchronizer.OnPicked(localPlayer, index, (int)CurrentRoundField.GetValue(synchronizer)!);
+#else
         synchronizer.OnPicked(localPlayer, index);
+#endif
     }
 
     public static void EndSessionSafely(TreasureRoomRelicSynchronizer synchronizer)

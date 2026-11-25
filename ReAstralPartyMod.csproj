@@ -14,9 +14,10 @@
 		<Sts2Dir Condition="'$(Sts2Dir)' == ''">D:\Steam\steamapps\common\Slay the Spire 2</Sts2Dir>
 		<Sts2DataDir Condition="'$(Sts2DataDir)' == ''">$(Sts2Dir)\data_sts2_windows_x86_64</Sts2DataDir>
 		<Sts2ReleaseInfoPath Condition="'$(Sts2ReleaseInfoPath)' == ''">$(Sts2DataDir)\..\release_info.json</Sts2ReleaseInfoPath>
-		<GameCompatTarget Condition="'$(GameCompatTarget)' == ''">0.113.1</GameCompatTarget>
-		<RitsuLibCompatTarget Condition="'$(RitsuLibCompatTarget)' == ''">0.113.0</RitsuLibCompatTarget>
+		<GameCompatTarget Condition="'$(GameCompatTarget)' == ''">0.114.0</GameCompatTarget>
+		<RitsuLibCompatTarget Condition="'$(RitsuLibCompatTarget)' == ''">0.114.0</RitsuLibCompatTarget>
 		<DefineConstants Condition="$([System.Version]::Parse('$(GameCompatTarget)').CompareTo($([System.Version]::Parse('0.113.0')))) &gt;= 0">$(DefineConstants);STS2_AT_LEAST_0_113_0</DefineConstants>
+		<DefineConstants Condition="$([System.Version]::Parse('$(GameCompatTarget)').CompareTo($([System.Version]::Parse('0.114.0')))) &gt;= 0">$(DefineConstants);STS2_AT_LEAST_0_114_0</DefineConstants>
 		<GodotExportPreset>Windows Desktop</GodotExportPreset>
 		<ModOutputDir>$(MSBuildProjectDirectory)\_build_out\ReAstralPartyMod\</ModOutputDir>
 		<PckOutputPath>$(ModOutputDir)lib\$(GameCompatTarget)\$(MSBuildProjectName).pck</PckOutputPath>

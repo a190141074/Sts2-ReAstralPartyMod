@@ -81,7 +81,14 @@ public class PersonSlimeLuluDoppelganger : CooldownPersonRelicBase
         RefreshCooldownDisplay();
     }
 
-    public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    public override Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay) =>
+        ApplyMucusAfterHealingSlime(choiceContext, cardPlay);
+
+    protected override Task AfterButtonSkillActivated(PlayerChoiceContext choiceContext, CardPlay cardPlay) =>
+        ApplyMucusAfterHealingSlime(choiceContext, cardPlay);
+
+    /// <summary>仅在持有者完成治愈黏液β后，沿原目标顺序及随机流向一名敌人施加黏液。</summary>
+    private async Task ApplyMucusAfterHealingSlime(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         if (Owner?.Creature == null)
             return;

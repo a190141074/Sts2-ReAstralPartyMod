@@ -87,7 +87,14 @@ public class PersonSupermanMegas : LegacyCooldownPersonRelicBase
         }
     }
 
-    public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    public override Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay) =>
+        DrawAfterSolarBombardment(choiceContext, cardPlay);
+
+    protected override Task AfterButtonSkillActivated(PlayerChoiceContext choiceContext, CardPlay cardPlay) =>
+        DrawAfterSolarBombardment(choiceContext, cardPlay);
+
+    /// <summary>仅在持有者完成轨道轰炸后补抽一张牌，供原卡牌和独立技能入口共同使用。</summary>
+    private async Task DrawAfterSolarBombardment(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         if (Owner?.Creature?.CombatState == null)
             return;

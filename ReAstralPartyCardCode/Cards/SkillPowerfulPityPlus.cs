@@ -32,6 +32,8 @@ public sealed class SkillPowerfulPityPlus : AstralPartyCardModel
 
     protected override bool IsPlayable => BaseAbilityHelper.HasOtherLivingPlayerTarget(Owner);
 
+    internal override bool IsIndependentPersonSkillPlayable => IsPlayable;
+
     public SkillPowerfulPityPlus() : base(0, CardType.Skill, CardRarity.Ancient, TargetType.AnyAlly)
     {
     }

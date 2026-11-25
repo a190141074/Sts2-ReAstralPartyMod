@@ -93,6 +93,7 @@ public sealed class SkillSleightOfHand : PersonSkillCardModel
 
     private static int GetCombatPlaySequence(CardPlay cardPlay)
     {
-        return cardPlay.PlayIndex;
+        // 独立技能没有出牌历史索引，使用各端一致的请求序号，保留普通出牌的原随机来源。
+        return (cardPlay.Card as AstralPartyCardModel)?.IndependentPersonSkillSequence ?? cardPlay.PlayIndex;
     }
 }

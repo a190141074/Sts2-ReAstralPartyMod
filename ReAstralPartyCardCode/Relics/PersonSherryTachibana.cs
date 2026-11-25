@@ -19,10 +19,27 @@ using ReAstralPartyMod.ReAstralPartyCardCode.Utils;
 namespace ReAstralPartyMod.ReAstralPartyCardCode.Relics;
 
 [RegisterRelic(typeof(EventRelicPool), StableEntryStem = "person_sherry_tachibana")]
-public sealed class PersonSherryTachibana : PersonRelicBase
+public sealed class PersonSherryTachibana : CooldownPersonRelicBase
 {
+    [SavedProperty] public int AstralParty_PersonSherryTachibanaCounter { get; set; } = 1;
+    // 旧存档缺少新冷却字段时，保留雪莉原来的开场技能机会。
+    [SavedProperty] public bool AstralParty_PersonSherryTachibanaPendingCombatStartCard { get; set; } = true;
     [SavedProperty] public int AstralParty_PersonSherryTachibanaTurnCount { get; set; }
     [SavedProperty] public bool AstralParty_PersonSherryTachibanaFirstAttackTriggered { get; set; }
+
+    protected override int CounterValue
+    {
+        get => AstralParty_PersonSherryTachibanaCounter;
+        set => AstralParty_PersonSherryTachibanaCounter = value;
+    }
+
+    protected override bool PendingCombatStartCard
+    {
+        get => AstralParty_PersonSherryTachibanaPendingCombatStartCard;
+        set => AstralParty_PersonSherryTachibanaPendingCombatStartCard = value;
+    }
+
+    protected override int BaseMaxCounter => 3;
 
     public override RelicRarity Rarity => RelicRarity.Ancient;
     public override bool ShouldReceiveCombatHooks => true;
@@ -35,6 +52,7 @@ public sealed class PersonSherryTachibana : PersonRelicBase
 
     public override async Task BeforeCombatStart()
     {
+        await base.BeforeCombatStart();
         AstralParty_PersonSherryTachibanaTurnCount = 0;
         AstralParty_PersonSherryTachibanaFirstAttackTriggered = false;
         await EnsureDetectivePower();
@@ -48,9 +66,6 @@ public sealed class PersonSherryTachibana : PersonRelicBase
         AstralParty_PersonSherryTachibanaTurnCount++;
         AstralParty_PersonSherryTachibanaFirstAttackTriggered = false;
         await EnsureDetectivePower();
-
-        if ((AstralParty_PersonSherryTachibanaTurnCount & 1) == 1)
-            await AddMightyThrowToHand();
     }
 
     public override async Task AfterDamageGiven(PlayerChoiceContext choiceContext, Creature? dealer,
@@ -91,4 +106,6 @@ public sealed class PersonSherryTachibana : PersonRelicBase
         var card = Owner.Creature.CombatState.CreateCard(ModelDb.Card<SkillMightyThrow>(), Owner);
         await PersonMultiplayerEffectHelper.AddGeneratedCardToHandAndNotify(card, true, CardPilePosition.Top, this);
     }
+
+    protected override Task GrantCooldownCard() => AddMightyThrowToHand();
 }
