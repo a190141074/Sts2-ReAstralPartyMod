@@ -73,6 +73,7 @@ public class MainFile
         contentRegistry.RegisterCardLibraryCompendiumSharedPoolFilter<AstralEventCardPool>(
             "astral_event_card_pool",
             "res://ReAstralPartyMod/images/ui/astral_event_card_pool.png");
+        TokenRelicOutlineHelper.Register();
         NeowOptionInjectionHelper.Register();
         CombatEntryDiagnostics.Register();
         RestRoomChecksumDiagnostics.Register();

@@ -214,6 +214,13 @@ internal static class GameplayStaticPatchCatalog
                 "UI patch: append current open token series icon to the normal-mode top bar",
                 [typeof(IRunState)]),
             new ModPatchInfo(
+                "token_relic_quality_outline",
+                typeof(MegaCrit.Sts2.Core.Nodes.Relics.NRelic),
+                "Reload",
+                typeof(TokenRelicOutlinePatch),
+                false,
+                "按筹码实际品质设置原生小图轮廓颜色"),
+            new ModPatchInfo(
                 "event_option_locked_hover_focus_patch",
                 typeof(MegaCrit.Sts2.Core.Nodes.Events.NEventOptionButton),
                 "OnFocus",

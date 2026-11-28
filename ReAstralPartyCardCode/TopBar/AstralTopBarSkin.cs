@@ -1,4 +1,4 @@
-// 用途：仅替换局内顶部四项信息的图标、数字字体和底纹，不修改遗物栏、输入或游戏状态。
+// 用途：仅替换局内顶部信息的图标、数字字体和底纹，不修改遗物栏、输入或游戏状态。
 // 约束：在原生顶栏初始化完成后应用；保留原控件、共享材质与数值更新，离场恢复局部显示属性。
 using Godot;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
@@ -28,13 +28,14 @@ internal sealed partial class AstralTopBarSkin : Control
         try
         {
             TextureRect[] icons = [Need<TextureRect>(bar.Hp, "HpIcon"), Need<TextureRect>(bar.Gold, "GoldIcon"),
-                Need<TextureRect>(bar.Deck, "Control/Icon"), Need<TextureRect>(bar.FloorIcon, "FloorIconPositioner/FloorInfoIcon")];
+                Need<TextureRect>(bar.Deck, "Control/Icon"), Need<TextureRect>(bar.FloorIcon, "FloorIconPositioner/FloorInfoIcon"),
+                Need<TextureRect>(bar, "RightAlignedStuff/TimerContainer/TimerIcon")];
             MegaLabel[] labels = [Need<MegaLabel>(bar.Hp, "%HpLabel"), Need<MegaLabel>(bar.Gold, "%GoldLabel"),
                 Need<MegaLabel>(bar.Deck, "DeckCardCount"), Need<MegaLabel>(bar.FloorIcon, "FloorNumLabel"),
                 Need<MegaLabel>(bar, "%GoldPopup")];
             var background = Need<TextureRect>(bar, "%BgImage");
             var height = Need<Control>(bar, "LeftAlignedStuff").Size.Y;
-            var textures = new[] { "health.png", "gold.png", "cards.png", "floor.png" }
+            var textures = new[] { "health.png", "gold.png", "cards.png", "floor.png", "timer.png" }
                 .Select(name => Load<Texture2D>(AssetRoot + name)).ToArray();
             var stripes = Load<Texture2D>(AssetRoot + "stripes.png");
             var font = Load<Font>("res://ReAstralPartyMod/fonts/ShowcardGothic.ttf");
