@@ -7,6 +7,7 @@ using MegaCrit.Sts2.Core.Nodes.HoverTips;
 using MegaCrit.Sts2.Core.Runs;
 using ReAstralPartyMod.ReAstralPartyCardCode.Distortion;
 using ReAstralPartyMod.ReAstralPartyCardCode.Modifiers;
+using ReAstralPartyMod.ReAstralPartyCardCode.TopBar;
 using ReAstralPartyMod.ReAstralPartyCardCode.Utils;
 
 namespace ReAstralPartyMod.ReAstralPartyCardCode.Patches;
@@ -19,6 +20,7 @@ public static partial class NTopBarOpenTokenSeriesPatch
     [HarmonyPostfix]
     public static void Postfix(NTopBar __instance, IRunState runState)
     {
+        AstralTopBarSkin.Apply(__instance);
         if (!TokenSeriesAvailabilityHelper.TryGetState(runState, out _))
             return;
 

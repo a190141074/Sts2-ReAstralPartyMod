@@ -9,6 +9,11 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $requiredResources = @(
+    'ReAstralPartyMod/images/ui/top_bar/health.png',
+    'ReAstralPartyMod/images/ui/top_bar/gold.png',
+    'ReAstralPartyMod/images/ui/top_bar/cards.png',
+    'ReAstralPartyMod/images/ui/top_bar/floor.png',
+    'ReAstralPartyMod/images/ui/top_bar/stripes.png',
     'ReAstralPartyMod/images/relic/token_build_fortune_tree.png',
     'ReAstralPartyMod/images/relic/token_build_celestial_starfruit.png',
     'ReAstralPartyMod/images/relic/token_build_fragrant_peacht.png',
