@@ -1,5 +1,5 @@
-// 用途：绘制原版粉色圆按钮、技能胶囊与计数，只接受控制器传入的展示状态。
-// 约束：原 PNG 的透明边距与偏移保留；字体复用已有荆南波波黑，冷却数字使用 Showcard Gothic。
+// 用途：绘制独立技能胶囊与出牌计数，只接受控制器传入的展示状态。
+// 约束：结束回合由原生按钮接收输入，本节点不再创建或代理结束回合按钮。
 using Godot;
 
 namespace ReAstralPartyMod.ReAstralPartyCardCode.UI.PersonaCombatHud;
@@ -10,19 +10,13 @@ internal sealed partial class PersonaCombatHudView : Control
     internal const string CountdownFontPath = "res://ReAstralPartyMod/fonts/ShowcardGothic.ttf";
     internal const string CirclePath = "res://ReAstralPartyMod/images/ui/persona_combat/circle.png";
     internal const string CircleHoverPath = "res://ReAstralPartyMod/images/ui/persona_combat/circle-hover.png";
-    internal Button EndTurn { get; }
     internal Button Skill { get; }
     internal OptionButton Selector { get; }
-    private readonly Label _endLabel;
-    private readonly Label _endSubTitle;
     private readonly Label _skillLabel;
     private readonly Label _countLabel;
     private readonly Label _cooldownLabel;
     private readonly Panel _cooldownMask;
-    private readonly TextureRect _circle;
     private readonly Font _partyFont;
-    private readonly Texture2D _normalTexture;
-    private readonly Texture2D _hoverTexture;
 
     /// <summary>创建展示节点；资源缺失时抛出明确异常，由挂载控制器恢复原生视觉。</summary>
     public PersonaCombatHudView()
@@ -34,37 +28,6 @@ internal sealed partial class PersonaCombatHudView : Control
             ?? throw new InvalidOperationException("人格操作区的荆南波波黑字体缺失。");
         var countdownFont = ResourceLoader.Load<Font>(CountdownFontPath)
             ?? throw new InvalidOperationException("人格操作区的冷却字体缺失。");
-        _normalTexture = ResourceLoader.Load<Texture2D>(CirclePath)
-            ?? throw new InvalidOperationException("人格操作区的圆按钮贴图缺失。");
-        _hoverTexture = ResourceLoader.Load<Texture2D>(CircleHoverPath)
-            ?? throw new InvalidOperationException("人格操作区的圆按钮悬停贴图缺失。");
-
-        EndTurn = new Button { Name = "EndTurn", Position = new Vector2(187, 0), Size = new Vector2(210, 210) };
-        EmptyButtonSkin(EndTurn);
-        AddChild(EndTurn);
-        _circle = new TextureRect { Name = "Circle", ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            Texture = _normalTexture, Position = new Vector2(-14, -12), Size = new Vector2(240, 240),
-            StretchMode = TextureRect.StretchModeEnum.Scale, MouseFilter = MouseFilterEnum.Ignore };
-        EndTurn.AddChild(_circle);
-        _endLabel = CreateLabel("EndTitle", _partyFont, 54, Colors.Black, Colors.White, 6);
-        _endLabel.Position = new Vector2(21, 57.5f);
-        _endLabel.Size = new Vector2(170, 93);
-        _endLabel.PivotOffset = _endLabel.Size / 2;
-        _endLabel.RotationDegrees = -15;
-        EndTurn.AddChild(_endLabel);
-        _endSubTitle = CreateLabel("EndSubTitle", _partyFont, 24, Colors.Black, Colors.Transparent, 0);
-        _endSubTitle.Text = "GO GO GO";
-        _endSubTitle.Position = new Vector2(34, 103.5f);
-        _endSubTitle.Size = new Vector2(170, 93);
-        _endSubTitle.PivotOffset = _endSubTitle.Size / 2;
-        _endSubTitle.RotationDegrees = -15;
-        EndTurn.AddChild(_endSubTitle);
-        EndTurn.MouseEntered += HoverEnd;
-        EndTurn.MouseExited += ResetEnd;
-        EndTurn.FocusEntered += HoverEnd;
-        EndTurn.FocusExited += ResetEnd;
-        EndTurn.ButtonDown += PressEnd;
-        EndTurn.ButtonUp += ReleaseEnd;
 
         Skill = new Button { Name = "ActivateSkill", Position = new Vector2(26, 27), Size = new Vector2(150, 62) };
         foreach (var state in new[] { "normal", "hover", "pressed", "disabled", "focus" })
@@ -111,19 +74,9 @@ internal sealed partial class PersonaCombatHudView : Control
     }
 
     /// <summary>更新只读文字、可用性和冷却遮罩；未登记人格不显示技能胶囊。</summary>
-    internal void Refresh(string language, string endText, bool endEnabled, string count,
+    internal void Refresh(string language, string count,
         bool hasSkill, bool skillEnabled, int cooldown, bool pending)
     {
-        var displayedEndText = endText.StartsWith("结束回合", StringComparison.Ordinal)
-            ? "结束\n" + endText[2..] : endText;
-        _endLabel.Text = displayedEndText;
-        FitText(_endLabel, displayedEndText, 54, 170, 93);
-        // 中文结束回合比原来的移动多一行，副标题下移，避免两组文字重叠。
-        var twoLines = displayedEndText.Contains('\n');
-        _endSubTitle.Position = new Vector2(34, twoLines ? 121.5f : 103.5f);
-        _endSubTitle.AddThemeFontSizeOverride("font_size", twoLines ? 20 : 24);
-        EndTurn.Disabled = !endEnabled;
-        EndTurn.Modulate = endEnabled ? Colors.White : new Color(0.6f, 0.6f, 0.6f);
         Skill.Visible = hasSkill;
         Skill.Disabled = !skillEnabled;
         _skillLabel.Text = PersonaCombatHudText.Activate(language);
@@ -133,12 +86,11 @@ internal sealed partial class PersonaCombatHudView : Control
         _cooldownMask.Visible = hasSkill && (cooldown > 0 || pending);
         _cooldownLabel.Visible = hasSkill && cooldown > 0;
         _cooldownLabel.Text = cooldown.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        if (!endEnabled) ResetEnd();
         if (!skillEnabled) ReleaseSkill();
     }
 
     /// <summary>根据实际字体宽度缩小文字，避免不同语言及长回合数越过原版文本框。</summary>
-    private void FitText(Label label, string text, int fontSize, float width, float height = float.MaxValue)
+    internal static void FitText(Label label, string text, int fontSize, float width, float height = float.MaxValue)
     {
         var lines = text.Split('\n');
         var font = label.GetThemeFont("font");
@@ -149,7 +101,7 @@ internal sealed partial class PersonaCombatHudView : Control
         label.AddThemeFontSizeOverride("font_size", Math.Max(12, (int)(fontSize * ratio)));
     }
 
-    private static Label CreateLabel(string name, Font font, int size, Color fill, Color outline, int outlineSize)
+    internal static Label CreateLabel(string name, Font font, int size, Color fill, Color outline, int outlineSize)
     {
         var label = new Label { Name = name, MouseFilter = MouseFilterEnum.Ignore,
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
@@ -161,18 +113,6 @@ internal sealed partial class PersonaCombatHudView : Control
         return label;
     }
 
-    private static void EmptyButtonSkin(Button button)
-    {
-        // 焦点反馈沿用原贴图，额外描边会与 PNG 的透明边距错位。
-        foreach (var state in new[] { "normal", "hover", "pressed", "disabled", "focus" })
-            button.AddThemeStyleboxOverride(state, new StyleBoxEmpty());
-        button.PivotOffset = button.Size / 2;
-    }
-
-    private void HoverEnd() { if (!EndTurn.Disabled) _circle.Texture = _hoverTexture; }
-    private void ResetEnd() { _circle.Texture = _normalTexture; EndTurn.Scale = Vector2.One; }
-    private void PressEnd() { if (!EndTurn.Disabled) EndTurn.Scale = Vector2.One * 0.75f; }
-    private void ReleaseEnd() { EndTurn.Scale = Vector2.One; if (EndTurn.HasFocus()) HoverEnd(); }
     private void PressSkill() { if (!Skill.Disabled) Skill.Scale = Vector2.One * 0.8f; }
     private void ReleaseSkill() => Skill.Scale = Vector2.One;
 }

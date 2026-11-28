@@ -160,6 +160,22 @@ internal static class GameplayStaticPatchCatalog
                 false,
                 "UI patch: refresh the Astral content mode main menu shortcut visibility"),
             new ModPatchInfo(
+                "persona_end_turn_shown_position",
+                typeof(MegaCrit.Sts2.Core.Nodes.Combat.NEndTurnButton),
+                "ShowPos",
+                typeof(PersonaEndTurnShownPositionPatch),
+                false,
+                "调整已换肤原生结束按钮的显示锚点",
+                harmonyMethodType: MethodType.Getter),
+            new ModPatchInfo(
+                "persona_end_turn_hidden_position",
+                typeof(MegaCrit.Sts2.Core.Nodes.Combat.NEndTurnButton),
+                "HidePos",
+                typeof(PersonaEndTurnHiddenPositionPatch),
+                false,
+                "保持已换肤原生结束按钮在敌方回合的位置",
+                harmonyMethodType: MethodType.Getter),
+            new ModPatchInfo(
                 "choose_relic_header_patch",
                 typeof(NChooseARelicSelection),
                 "_Ready",

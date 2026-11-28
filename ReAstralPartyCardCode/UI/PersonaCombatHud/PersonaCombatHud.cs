@@ -14,7 +14,6 @@ using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
-using MegaCrit.Sts2.addons.mega_text;
 using ReAstralPartyMod.ReAstralPartyCardCode.Distortion;
 using ReAstralPartyMod.ReAstralPartyCardCode.Online;
 using ReAstralPartyMod.ReAstralPartyCardCode.Relics;
@@ -26,11 +25,7 @@ internal sealed partial class PersonaCombatHud : Control
 {
     private NCombatUi? _ui;
     private PersonaCombatHudView? _view;
-    private Control? _nativeVisuals;
-    private MegaLabel? _nativeLabel;
-    private Color _originalVisualColor;
-    private MouseFilterEnum _originalMouseFilter;
-    private bool _nativeSkinned;
+    private PersonaEndTurnSkin? _endSkin;
     private bool _failed;
     private double _elapsed;
     private IReadOnlyList<CooldownPersonRelicBase> _skills = [];
@@ -67,27 +62,27 @@ internal sealed partial class PersonaCombatHud : Control
                 if (_ui.Hand.IsInCardSelection) return;
                 _view = new PersonaCombatHudView();
                 AddChild(_view);
-                _view.EndTurn.Pressed += EndTurnPressed;
                 _view.Skill.Pressed += SkillPressed;
                 _view.Selector.ItemSelected += SelectSkill;
             }
-            SkinNativeButton();
+            if (!GodotObject.IsInstanceValid(_endSkin) || !PersonaEndTurnSkin.IsApplied(_ui.EndTurnButton))
+                _endSkin = PersonaEndTurnSkin.Attach(_ui.EndTurnButton);
             _view.Show();
-            // 读取原生固定显示位置以适配分辨率，不能跟随敌方回合的退场动画位置。
+            // 技能区使用与原生换肤按钮相同的固定锚点，不跟随位移动画或维护另一份结束按钮。
             _view.Position = _ui.EndTurnButton.Get(NEndTurnButton.PropertyName.ShowPos).AsVector2()
-                + new Vector2(-221, -58);
-            _view.Scale = Vector2.One * 0.85f;
+                - new Vector2(187 * PersonaEndTurnSkin.DisplayScale, 0);
+            _view.Scale = Vector2.One * PersonaEndTurnSkin.DisplayScale;
             RefreshSkills(player);
             var language = LocManager.Instance.Language;
             var canBrowse = IsActiveScreen() && !_ui.Hand.IsInCardSelection;
             var selecting = _ownedTargetManager != null;
             var pending = _skills.Any(PersonSkillActivationAction.Pending);
-            var nativeText = _nativeLabel?.Text ?? "";
+            var nativeText = _endSkin.NativeText;
             var undo = CombatManager.Instance.IsPlayerReadyToEndTurn(player);
             var endText = PersonaCombatHudText.EndTurnLabel(language, player.PlayerCombatState.TurnNumber, undo, nativeText);
             var hasSkill = _selected?.HasButtonSkill == true;
-            _view.Refresh(language, endText, canBrowse && !selecting && !pending && _ui.EndTurnButton.IsEnabled,
-                PersonaCombatHudText.CardCount(CardsPlayed(player), PlayLimit(player)), hasSkill,
+            _endSkin.Refresh(endText);
+            _view.Refresh(language, PersonaCombatHudText.CardCount(CardsPlayed(player), PlayLimit(player)), hasSkill,
                 canBrowse && !selecting && !pending && _selected != null && PersonSkillActivationAction.CanRequest(_selected),
                 _selected?.ButtonSkillCooldownRemaining ?? 0, pending);
             _view.Selector.Disabled = !canBrowse || selecting || pending;
@@ -108,20 +103,6 @@ internal sealed partial class PersonaCombatHud : Control
 
     private bool IsActiveScreen() => _ui != null && NCombatRoom.Instance is { } room && room.Ui == _ui
         && room.Mode == CombatRoomMode.ActiveCombat && ActiveScreenContext.Instance.IsCurrent(room);
-
-    /// <summary>仅隐藏原生视觉与鼠标命中；保留原生实体、启用规则、热键、投票和撤销语义。</summary>
-    private void SkinNativeButton()
-    {
-        if (_ui == null || _nativeSkinned) return;
-        _nativeVisuals = _ui.EndTurnButton.GetNodeOrNull<Control>("Visuals")
-            ?? throw new InvalidOperationException("原生结束回合视觉节点未就绪。");
-        _nativeLabel = _ui.EndTurnButton.GetNodeOrNull<MegaLabel>("Visuals/Label");
-        _originalVisualColor = _nativeVisuals.Modulate;
-        _originalMouseFilter = _ui.EndTurnButton.MouseFilter;
-        _nativeVisuals.Modulate = Colors.Transparent;
-        _ui.EndTurnButton.MouseFilter = MouseFilterEnum.Ignore;
-        _nativeSkinned = true;
-    }
 
     /// <summary>按稳定人格 ID 刷新本机选中项；多人格通过本机菜单切换，不修改权威资格。</summary>
     private void RefreshSkills(Player player)
@@ -152,15 +133,6 @@ internal sealed partial class PersonaCombatHud : Control
         _elapsed = 0.1;
     }
 
-    /// <summary>代理可见圆按钮，资格仍由原生实体判定，并进入原生同步动作队列。</summary>
-    private void EndTurnPressed()
-    {
-        if (_ui?.EndTurnButton.IsEnabled != true || !IsActiveScreen() || _ownedTargetManager != null
-            || _ui.Hand.IsInCardSelection || _skills.Any(PersonSkillActivationAction.Pending)) return;
-        _ui.EndTurnButton.CallReleaseLogic();
-        _elapsed = 0.1;
-    }
-
     private void SkillPressed() => _ = ActivateAsync();
 
     /// <summary>先完成本机原生目标选择再发意图；取消、离场和旧回合不会消耗技能就绪机会。</summary>
@@ -186,7 +158,6 @@ internal sealed partial class PersonaCombatHud : Control
             var turn = relic.Owner.PlayerCombatState?.TurnNumber;
             _ownedTargetManager = manager;
             _view.Skill.Disabled = true;
-            _view.EndTurn.Disabled = true;
             manager.StartTargeting(targetType.Value, _view.Skill, TargetMode.ClickMouseToTarget,
                 () => generation != _selectionGeneration || !GodotObject.IsInstanceValid(this) || !IsInsideTree()
                     || !IsActiveScreen() || relic.Owner.Creature.CombatState != combat
@@ -248,7 +219,7 @@ internal sealed partial class PersonaCombatHud : Control
         if (GodotObject.IsInstanceValid(manager) && manager!.IsInSelection) manager.CancelTargeting();
     }
 
-    /// <summary>离场时还原原生视觉和命中方式，关闭本机菜单及尚未入队的目标选择。</summary>
+    /// <summary>离场时还原原生显示属性，关闭本机菜单及尚未入队的目标选择。</summary>
     private void Suspend()
     {
         CancelOwnedTargeting();
@@ -257,12 +228,8 @@ internal sealed partial class PersonaCombatHud : Control
             _view!.Hide();
             _view.Selector.GetPopup().Hide();
         }
-        if (_nativeSkinned)
-        {
-            if (GodotObject.IsInstanceValid(_nativeVisuals)) _nativeVisuals!.Modulate = _originalVisualColor;
-            if (_ui != null && GodotObject.IsInstanceValid(_ui.EndTurnButton)) _ui.EndTurnButton.MouseFilter = _originalMouseFilter;
-            _nativeSkinned = false;
-        }
+        if (GodotObject.IsInstanceValid(_endSkin)) _endSkin!.Restore();
+        _endSkin = null;
     }
 
     /// <inheritdoc />
