@@ -670,6 +670,7 @@ internal static class GameplayDynamicPatchCatalog
             patchId: "junk_bot_quest_icon_history");
         TryRegisterNeowDiagnosticsPatches(builder);
         CharacterSelectGameplayPreviewPatchRegistrar.TryRegister(builder);
+        LobbyCharacterSelectPatchRegistrar.Register(builder);
     }
 
     private static void TryRegisterNeowDiagnosticsPatches(DynamicPatchBuilder builder)
