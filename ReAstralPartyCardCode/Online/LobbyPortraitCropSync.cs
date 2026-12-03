@@ -4,14 +4,17 @@ using MegaCrit.Sts2.Core.Entities.Multiplayer;
 using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Multiplayer.Game.Lobby;
 using ReAstralPartyMod.ReAstralPartyCardCode.Settings;
+using System.Runtime.CompilerServices;
 
 namespace ReAstralPartyMod.ReAstralPartyCardCode.Online;
 
 internal sealed class LobbyPortraitCropSync : IDisposable
 {
+    private static readonly ConditionalWeakTable<StartRunLobby, PeerSessionState> PeerSessions = new();
     private readonly StartRunLobby _lobby;
     private readonly INetGameService _net;
-    private readonly string _session = Guid.NewGuid().ToString("N");
+    private readonly string _session;
+    private readonly PeerSessionState _peerSession;
     private readonly Dictionary<(ulong, string), LobbyPortraitCropEntry> _entries = [];
     private readonly Dictionary<ulong, (string Session, int Request)> _peers = [];
     private readonly Dictionary<ulong, int> _ownerRevisions = [];
@@ -40,6 +43,11 @@ internal sealed class LobbyPortraitCropSync : IDisposable
     {
         _lobby = lobby;
         _net = lobby.NetService;
+        // 同一房间重建界面时沿用本机网络会话并递增请求序号，使已排队的旧请求可被房主识别并拒绝。
+        _peerSession = _net.Type == NetGameType.Client
+            ? PeerSessions.GetValue(lobby, static _ => new PeerSessionState())
+            : new PeerSessionState();
+        _session = _peerSession.Session;
         if (_net.Type is NetGameType.Host or NetGameType.Client)
         {
             _net.RegisterMessageHandler<LobbyPortraitCropMessage>(Receive);
@@ -130,7 +138,7 @@ internal sealed class LobbyPortraitCropSync : IDisposable
         }
         else if (_net.Type == NetGameType.Client)
         {
-            _requestRevision++;
+            _requestRevision = _peerSession.NextRequestRevision();
             _needSnapshot = true;
             _retryElapsed = 1;
         }
@@ -141,7 +149,8 @@ internal sealed class LobbyPortraitCropSync : IDisposable
     {
         var key = (_net.NetId, _localCharacter);
         if (!force && _entries.TryGetValue(key, out var previous) && previous.Crop == crop) return;
-        _entries[key] = new(_net.NetId, _localCharacter, crop, ++_localRevision);
+        _localRevision = _peerSession.NextLocalRevision();
+        _entries[key] = new(_net.NetId, _localCharacter, crop, _localRevision);
         if (_net.Type == NetGameType.Host)
         {
             _hostRevision++;
@@ -226,7 +235,8 @@ internal sealed class LobbyPortraitCropSync : IDisposable
             return;
         }
         if (message.Operation != LobbyPortraitCropOperation.Proposal || message.RoomSession != _session ||
-            message.Entries.Length != 1) return;
+            message.Entries.Length != 1 || !_peers.TryGetValue(sender, out var currentPeer) ||
+            currentPeer.Session != message.PeerSession || currentPeer.Request != message.RequestRevision) return;
         var entry = message.Entries[0];
         if (entry.PlayerId != sender || entry.CharacterId != CurrentCharacter(sender) ||
             entry.Crop != entry.Crop.Normalize() || entry.Revision <= 0) return;
@@ -237,7 +247,6 @@ internal sealed class LobbyPortraitCropSync : IDisposable
             _ownerSessions[sender] = message.PeerSession;
             _ownerRevisions.Remove(sender);
         }
-        _peers[sender] = (message.PeerSession, message.RequestRevision);
         // 快速换角时提案可能早于本体换角消息到达；丢弃后由所有者带同一最终值重试。
         var last = _ownerRevisions.GetValueOrDefault(sender);
         if (entry.Revision <= last)
@@ -304,5 +313,17 @@ internal sealed class LobbyPortraitCropSync : IDisposable
         _retiredSessions.Clear();
         _replyPeers.Clear();
         Changed = null;
+    }
+
+    private sealed class PeerSessionState
+    {
+        private int _requestRevision = 1;
+        private int _localRevision;
+
+        internal string Session { get; } = Guid.NewGuid().ToString("N");
+
+        internal int NextRequestRevision() => Interlocked.Increment(ref _requestRevision);
+
+        internal int NextLocalRevision() => Interlocked.Increment(ref _localRevision);
     }
 }

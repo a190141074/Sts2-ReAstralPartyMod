@@ -82,6 +82,7 @@ diff，不能用一句笼统结论代替。
 
 ## 专题入口
 
+- 星引擎原版 UI 资源、FairyGUI 布局和调整流程：先用 [APMM 资产与布局取证](references/apmm-astralparty-assets.md) 查现有归档、场景和来源，不从零开始盲找素材。
 - 仓库任务顺序、本地化、内容族、战斗、设置和商店：[references/workflows.md](references/workflows.md)
 - Hook 和生命周期时机：[references/timing-map.md](references/timing-map.md)
 - 回退、启动/人格/设置、商店/月球、跨玩家牌组、VFX/临时牌、Final Arena、版本
