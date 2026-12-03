@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using System.Text.Json;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Combat;
@@ -21,10 +20,6 @@ namespace ReAstralPartyMod.ReAstralPartyCardCode.Utils;
 internal static class SolidStateTimeHelper
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
-
-    private static readonly MethodInfo CardOnPlayMethod =
-        typeof(CardModel).GetMethod("OnPlay", BindingFlags.Instance | BindingFlags.NonPublic)
-        ?? throw new InvalidOperationException("CardModel.OnPlay was not found.");
 
     public static string SerializeRecords(IEnumerable<SolidStateTimeRecord> records)
     {
@@ -217,7 +212,8 @@ internal static class SolidStateTimeHelper
     {
         return playbackCard.TargetType switch
         {
-            TargetType.Self or TargetType.AnyAlly or TargetType.AnyPlayer => owner.Creature,
+            TargetType.Self or TargetType.AnyPlayer => owner.Creature,
+            TargetType.AnyAlly => ResolveDeterministicAllyTarget(owner, combatState),
             TargetType.AnyEnemy => ResolveDeterministicEnemyTarget(owner, combatState, playbackCard, recordIndex,
                 playIndex),
             _ => null
@@ -254,38 +250,27 @@ internal static class SolidStateTimeHelper
             }
         }
 
-        var cardPlay = new CardPlay
-        {
-            Card = card,
-            Player = card.Owner,
-            Target = target,
-            ResultPile = PileType.None,
-            Resources = new ResourceInfo
-            {
-                EnergySpent = 0,
-                EnergyValue = 0,
-                StarsSpent = 0,
-                StarValue = 0
-            },
-            IsAutoPlay = true,
-            PlayIndex = 0,
-            PlayCount = 1
-        };
-
-        choiceContext.PushModel(card);
         try
         {
-            await (Task)GetOnPlayMethod(card).Invoke(card, [choiceContext, cardPlay])!;
-
-            if (!card.Owner.Creature.IsDead)
-                card.InvokeExecutionFinished();
+            await CardCmd.AutoPlay(choiceContext, card, target, AutoPlayType.Default, false, true);
         }
         finally
         {
-            choiceContext.PopModel(card);
             if (addedToTemporaryPlayPile && card.Pile?.IsCombatPile == true)
                 await CardPileCmd.RemoveFromCombat(card, true);
         }
+    }
+
+    private static Creature? ResolveDeterministicAllyTarget(Player owner, CombatState combatState)
+    {
+        return combatState.Players
+            .Where(player => player.NetId != owner.NetId)
+            .Where(player => player.Creature?.IsAlive == true)
+            .Where(player => player.Creature!.Side == owner.Creature.Side)
+            .OrderBy(player => player.NetId)
+            .ThenBy(player => player.Creature!.CombatId ?? uint.MaxValue)
+            .Select(static player => player.Creature)
+            .FirstOrDefault();
     }
 
     private static Creature? ResolveDeterministicEnemyTarget(
@@ -345,21 +330,6 @@ internal static class SolidStateTimeHelper
         }
     }
 
-    private static MethodInfo GetOnPlayMethod(CardModel card)
-    {
-        var type = card.GetType();
-        while (type != null)
-        {
-            var method = type.GetMethod("OnPlay",
-                BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
-            if (method != null)
-                return method;
-
-            type = type.BaseType;
-        }
-
-        return CardOnPlayMethod;
-    }
 }
 
 internal sealed class SolidStateTimeRecord

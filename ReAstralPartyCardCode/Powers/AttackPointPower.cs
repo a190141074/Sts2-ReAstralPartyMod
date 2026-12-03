@@ -1,4 +1,5 @@
 using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Saves.Runs;
@@ -9,7 +10,7 @@ namespace ReAstralPartyMod.ReAstralPartyCardCode.Powers;
 
 public sealed class AttackPointPower : CardPointPowerBase
 {
-    [SavedProperty] public decimal AstralParty_AttackPointPowerLastAcceptedAmount { get; set; }
+    [SavedProperty] public int AstralParty_AttackPointPowerLastAcceptedAmount { get; set; }
 
     public override LocString Title => new("powers", "RE_ASTRAL_PARTY_MOD_POWER_ATTACK_POINT_POWER.title");
 
@@ -19,7 +20,7 @@ public sealed class AttackPointPower : CardPointPowerBase
     protected override string SmartDescriptionLocKey =>
         "RE_ASTRAL_PARTY_MOD_POWER_ATTACK_POINT_POWER.smartDescription";
 
-    protected override decimal LastAcceptedAmount
+    protected override int LastAcceptedAmount
     {
         get => AstralParty_AttackPointPowerLastAcceptedAmount;
         set => AstralParty_AttackPointPowerLastAcceptedAmount = value;
@@ -45,8 +46,9 @@ public sealed class AttackPointPower : CardPointPowerBase
         return 0m;
     }
 
-    internal static Task GrantFromRelic(Creature target, decimal amount, RelicModel sourceRelic)
+    internal static Task GrantFromRelic(PlayerChoiceContext choiceContext, Creature target, decimal amount,
+        RelicModel sourceRelic)
     {
-        return GrantFromRelic<AttackPointPower>(target, amount, sourceRelic);
+        return GrantFromRelic<AttackPointPower>(choiceContext, target, amount, sourceRelic);
     }
 }

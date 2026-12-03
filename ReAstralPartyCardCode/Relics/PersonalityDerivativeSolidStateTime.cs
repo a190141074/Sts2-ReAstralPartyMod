@@ -138,10 +138,11 @@ public sealed class PersonalityDerivativeSolidStateTime : AstralPartyRelicModel
                 var target =
                     SolidStateTimeHelper.ResolvePlaybackTarget(Owner, combatState, playbackCard, recordIndex,
                         playIndex);
-                if (playbackCard.TargetType == TargetType.AnyEnemy && target == null)
+                if (target == null &&
+                    (playbackCard.TargetType == TargetType.AnyEnemy || playbackCard.TargetType == TargetType.AnyAlly))
                 {
                     MainFile.Logger.Warn(
-                        $"[SolidStateTime] Skipped playback for '{playbackCard.Id.Entry}' because no valid enemy target was found.");
+                        $"[SolidStateTime] Skipped playback for '{playbackCard.Id.Entry}' because no valid target was found.");
                     continue;
                 }
 

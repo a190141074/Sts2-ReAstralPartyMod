@@ -43,7 +43,7 @@ public abstract class CardPointPowerBase : AstralPartyPowerModel
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [];
 
-    protected abstract decimal LastAcceptedAmount { get; set; }
+    protected abstract int LastAcceptedAmount { get; set; }
 
     protected virtual decimal GetMinimumCostAfterPriorityPointSpend(CardModel card)
     {
@@ -172,13 +172,13 @@ public abstract class CardPointPowerBase : AstralPartyPowerModel
         if (spentPointAmount <= 0m)
             return;
 
-        var nextAmount = Math.Max(0m, Amount - spentPointAmount);
+        var nextAmount = Math.Max(0, (int)Amount - (int)spentPointAmount);
         LastAcceptedAmount = nextAmount;
 
-        if (nextAmount <= 0m)
+        if (nextAmount <= 0)
             await PowerCmd.Remove(this);
         else
-            await PowerCmd.ModifyAmount(this, -spentPointAmount, Owner, cardPlay.Card, true);
+            await PowerCmd.ModifyAmount(choiceContext, this, -spentPointAmount, Owner, cardPlay.Card, true);
     }
 
     public override async Task AfterTurnEnd(PlayerChoiceContext choiceContext, CombatSide side)
@@ -187,19 +187,20 @@ public abstract class CardPointPowerBase : AstralPartyPowerModel
             return;
 
         ClearTrackedSpends();
-        LastAcceptedAmount = 0m;
+        LastAcceptedAmount = 0;
         await PowerCmd.Remove(this);
     }
 
     public override Task AfterRemoved(Creature? oldOwner)
     {
         ClearTrackedSpends();
-        LastAcceptedAmount = 0m;
+        LastAcceptedAmount = 0;
         RefreshHandEnergyCosts(oldOwner?.Player);
         return Task.CompletedTask;
     }
 
-    protected static async Task GrantFromRelic<TPointPower>(Creature target, decimal amount, RelicModel sourceRelic)
+    protected static async Task GrantFromRelic<TPointPower>(PlayerChoiceContext choiceContext, Creature target,
+        decimal amount, RelicModel sourceRelic)
         where TPointPower : CardPointPowerBase
     {
         if (target.Player == null || amount <= 0m)
@@ -207,6 +208,7 @@ public abstract class CardPointPowerBase : AstralPartyPowerModel
 
         await PointPowerAuthorizationHelper.RunAuthorizedGrant(target, sourceRelic, typeof(TPointPower), () =>
             PowerCmd.Apply(
+                choiceContext,
                 ModelDb.Power<TPointPower>().ToMutable(),
                 target,
                 amount,
@@ -312,15 +314,15 @@ public abstract class CardPointPowerBase : AstralPartyPowerModel
 
         if (Amount <= 0m)
         {
-            LastAcceptedAmount = 0m;
+            LastAcceptedAmount = 0;
             return;
         }
 
-        var currentAmount = Amount;
-        var acceptedAmount = Math.Max(0m, LastAcceptedAmount);
+        var currentAmount = Math.Max(0, (int)Amount);
+        var acceptedAmount = Math.Max(0, LastAcceptedAmount);
         var isAuthorizedPositiveGrant = PointPowerAuthorizationHelper.IsAuthorizedPositiveGrant(Owner, GetType());
 
-        if (currentAmount > acceptedAmount)
+        if (Amount > acceptedAmount)
         {
             if (isAuthorizedPositiveGrant)
             {

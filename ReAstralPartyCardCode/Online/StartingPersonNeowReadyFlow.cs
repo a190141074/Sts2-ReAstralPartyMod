@@ -182,7 +182,7 @@ internal static class StartingPersonNeowReadyFlow
         }
 
         runState = resolvedRunState;
-        if (ancient is not Neow && (runState.CurrentActIndex != 0 || runState.ActFloor > 0))
+        if (ancient is not Neow && !IsActOneEntryFloor(runState.CurrentActIndex, runState.ActFloor))
         {
             reason = "non-Neow Ancient is not the Act 1 first floor";
             return false;
@@ -198,6 +198,11 @@ internal static class StartingPersonNeowReadyFlow
         }
 
         return StartingPersonRelicSelectionPatch.ShouldOpenStartingPersonaRelicSelection(runState, out reason);
+    }
+
+    internal static bool IsActOneEntryFloor(int currentActIndex, int actFloor)
+    {
+        return currentActIndex == 0 && actFloor is 0 or 1;
     }
 
     private static EventOption CreateReadyOption(AncientEventModel ancient, RunState runState)

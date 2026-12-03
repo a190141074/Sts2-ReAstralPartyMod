@@ -51,6 +51,26 @@ public static class PowerCmdCompat
             silent);
     }
 
+    /// <summary>使用调用方的联机选择上下文，将已有能力模型应用到目标生物。</summary>
+    public static Task Apply(
+        PlayerChoiceContext choiceContext,
+        PowerModel power,
+        Creature target,
+        decimal amount,
+        Creature? applier,
+        CardModel? cardSource,
+        bool silent = false)
+    {
+        return MegaCrit.Sts2.Core.Commands.PowerCmd.Apply(
+            choiceContext,
+            power,
+            target,
+            amount,
+            applier,
+            cardSource,
+            silent);
+    }
+
     public static Task Apply(
         PowerModel power,
         Creature target,

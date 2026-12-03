@@ -33,7 +33,7 @@ public class TokenExclusiveAncientWand : AstralPartyRelicModel
         if (player != Owner || Owner?.Creature == null)
             return;
 
-        await SkillPointPower.GrantFromRelic(Owner.Creature, 1m, this);
+        await SkillPointPower.GrantFromRelic(choiceContext, Owner.Creature, 1m, this);
     }
 
     public override decimal ModifyDamageAdditive(

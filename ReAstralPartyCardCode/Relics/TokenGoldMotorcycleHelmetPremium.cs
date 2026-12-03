@@ -50,6 +50,6 @@ public class TokenGoldMotorcycleHelmetPremium : AstralPartyRelicModel
             return;
 
         Flash();
-        await DefendPointPower.GrantFromRelic(Owner.Creature, DefendPointPerTurn, this);
+        await DefendPointPower.GrantFromRelic(choiceContext, Owner.Creature, DefendPointPerTurn, this);
     }
 }

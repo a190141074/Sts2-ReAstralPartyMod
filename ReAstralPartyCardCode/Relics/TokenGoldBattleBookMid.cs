@@ -30,6 +30,6 @@ public class TokenGoldBattleBookMid : AstralPartyRelicModel
             return;
 
         Flash();
-        await AttackPointPower.GrantFromRelic(Owner.Creature, AttackPointPerTurn, this);
+        await AttackPointPower.GrantFromRelic(choiceContext, Owner.Creature, AttackPointPerTurn, this);
     }
 }
