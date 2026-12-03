@@ -1,5 +1,5 @@
 ﻿# 用途：构建当前游戏目标并组成可按游戏版本切换的完整 bundle。
-# 额外变体须带 compat-target.txt；验证模式只读现有索引，不改写产物。
+# 默认只交付当前目标；额外变体必须显式指定，残留目录不得自动进入安装包。
 param(
     [Alias('BetaDist')]
     [string[]]$AdditionalVariantDirs = @(),
@@ -135,23 +135,33 @@ if ([string]::IsNullOrWhiteSpace($RitsuLibCompatTarget)) {
 $currentVersion = Read-Target $currentTarget
 if ($currentVersion -lt $minimumVersion) { throw 'The default project target is below min_game_version.' }
 
+$additional = @{}
+$requestedTargets = @{ $currentTarget = $true }
+# 构建和只读验证共用显式目标集合，不从暂存目录推断本次交付范围。
+foreach ($sourceDir in $AdditionalVariantDirs) {
+    $resolved = (Resolve-Path -LiteralPath $sourceDir).Path
+    $marker = Join-Path $resolved 'compat-target.txt'
+    if (-not (Test-Path -LiteralPath $marker -PathType Leaf)) { throw "Missing compatibility marker: $marker" }
+    $target = (Get-Content -Raw -LiteralPath $marker).Trim()
+    if ((Read-Target $target) -lt $minimumVersion -or $target -eq $currentTarget -or $additional.ContainsKey($target)) {
+        throw "Additional target is obsolete, duplicated or would overwrite the current build: $target"
+    }
+    foreach ($name in @('ReAstralPartyMod.dll', 'ReAstralPartyMod.pck')) {
+        if (-not (Test-Path -LiteralPath (Join-Path $resolved $name) -PathType Leaf)) { throw "Missing $name in $resolved" }
+    }
+    $additional[$target] = $resolved
+    $requestedTargets[$target] = $true
+}
+if (Test-Path -LiteralPath $libRoot) {
+    foreach ($directory in Get-ChildItem -LiteralPath $libRoot -Directory) {
+        if (-not $requestedTargets.ContainsKey($directory.Name)) {
+            throw "Staged variant $($directory.Name) was not explicitly requested. No build or version change was performed; existing files were left untouched."
+        }
+    }
+}
+
 if (-not $ValidateOnly) {
     Assert-BuildTarget
-    # 先核验额外输入，再递增版本和构建，不从 beta 仓库复制代码或猜测产物目标。
-    $additional = @{}
-    foreach ($sourceDir in $AdditionalVariantDirs) {
-        $resolved = (Resolve-Path -LiteralPath $sourceDir).Path
-        $marker = Join-Path $resolved 'compat-target.txt'
-        if (-not (Test-Path -LiteralPath $marker -PathType Leaf)) { throw "Missing compatibility marker: $marker" }
-        $target = (Get-Content -Raw -LiteralPath $marker).Trim()
-        if ((Read-Target $target) -lt $minimumVersion -or $target -eq $currentTarget -or $additional.ContainsKey($target)) {
-            throw "Additional target is obsolete, duplicated or would overwrite the current build: $target"
-        }
-        foreach ($name in @('ReAstralPartyMod.dll', 'ReAstralPartyMod.pck')) {
-            if (-not (Test-Path -LiteralPath (Join-Path $resolved $name) -PathType Leaf)) { throw "Missing $name in $resolved" }
-        }
-        $additional[$target] = $resolved
-    }
 
     $modVersion = Read-Target $sourceManifest.version
     $nextVersion = '{0}.{1}.{2}' -f $modVersion.Major, $modVersion.Minor, ($modVersion.Build + 1)
@@ -187,21 +197,7 @@ if (-not $ValidateOnly) {
         }
     }
 
-    # 最低版本提高后只清理暂存包中的旧数字版本目录，未来测试版变体继续保留。
-    $resolvedLibRoot = [System.IO.Path]::GetFullPath($libRoot).TrimEnd('\') + '\'
-    foreach ($directory in Get-ChildItem -LiteralPath $libRoot -Directory) {
-        $targetVersion = Read-Target $directory.Name
-        if ($targetVersion -ge $minimumVersion) { continue }
-        $resolvedDirectory = [System.IO.Path]::GetFullPath($directory.FullName)
-        if (-not $resolvedDirectory.StartsWith($resolvedLibRoot, [System.StringComparison]::OrdinalIgnoreCase) -or
-            $directory.Attributes.HasFlag([System.IO.FileAttributes]::ReparsePoint)) {
-            throw "Refusing to remove an unexpected directory: $resolvedDirectory"
-        }
-        Remove-Item -LiteralPath $resolvedDirectory -Recurse -Force
-        Write-Host "Removed obsolete staged variant: $($directory.Name)"
-    }
-    $variants = @(Get-ChildItem -LiteralPath $libRoot -Directory |
-        Sort-Object { [version]$_.Name } | ForEach-Object { Assert-Variant $_.Name })
+    $variants = @($requestedTargets.Keys | Sort-Object { [version]$_ } | ForEach-Object { Assert-Variant $_ })
     $index = [ordered]@{ schema = 1; variants = $variants }
     [System.IO.File]::WriteAllText($variantManifestPath, ($index | ConvertTo-Json -Depth 5), [System.Text.UTF8Encoding]::new($false))
     $sourceManifest = $updatedText | ConvertFrom-Json
@@ -226,6 +222,7 @@ $seenTargets = @{}
 $fileList = @('ReAstralPartyMod.dll', 'ReAstralPartyMod.json', 're-astral-party-variants.manifest')
 foreach ($entry in $loaded.variants) {
     $target = [string]$entry.compatTarget
+    if (-not $requestedTargets.ContainsKey($target)) { throw "Indexed variant $target was not explicitly requested." }
     if ((Read-Target $target) -lt $minimumVersion -or $seenTargets.ContainsKey($target)) { throw "Obsolete or duplicate indexed target: $target" }
     $seenTargets[$target] = $true
     $actual = Assert-Variant $target
