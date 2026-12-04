@@ -37,6 +37,9 @@ public class VariantPersonWeirdEgg : LegacyCooldownPersonRelicBase
 
     [SavedProperty] public int AstralParty_VariantPersonWeirdEggConsecutiveEventRooms { get; set; }
 
+    [SavedProperty]
+    public int AstralParty_VariantPersonWeirdEggLastProcessedEventFloor { get; set; } = -1;
+
     public override RelicRarity Rarity => RelicRarity.Ancient;
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
@@ -61,6 +64,15 @@ public class VariantPersonWeirdEgg : LegacyCooldownPersonRelicBase
             AstralParty_VariantPersonWeirdEggConsecutiveEventRooms = 0;
             return;
         }
+
+        var totalFloor = Owner.RunState?.TotalFloor ?? -1;
+        if (!LivingFolioEventRoomEntryGuard.TryClaimEventRoomFloor(
+                AstralParty_VariantPersonWeirdEggLastProcessedEventFloor,
+                totalFloor,
+                out var claimedFloor))
+            return;
+
+        AstralParty_VariantPersonWeirdEggLastProcessedEventFloor = claimedFloor;
 
         AstralParty_VariantPersonWeirdEggConsecutiveEventRooms =
             Math.Max(0, AstralParty_VariantPersonWeirdEggConsecutiveEventRooms) + 1;

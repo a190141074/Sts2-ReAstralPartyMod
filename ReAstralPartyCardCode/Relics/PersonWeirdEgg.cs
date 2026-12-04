@@ -39,6 +39,9 @@ public class PersonWeirdEgg : LegacyCooldownPersonRelicBase
 
     [SavedProperty] public int AstralParty_PersonWeirdEggConsecutiveEventRooms { get; set; }
 
+    [SavedProperty]
+    public int AstralParty_PersonWeirdEggLastProcessedEventFloor { get; set; } = -1;
+
     // Read the old save field without writing it back into newly saved runs.
     public int FurCoatCoordsSet
     {
@@ -77,6 +80,15 @@ public class PersonWeirdEgg : LegacyCooldownPersonRelicBase
             AstralParty_PersonWeirdEggConsecutiveEventRooms = 0;
             return;
         }
+
+        var totalFloor = Owner.RunState?.TotalFloor ?? -1;
+        if (!LivingFolioEventRoomEntryGuard.TryClaimEventRoomFloor(
+                AstralParty_PersonWeirdEggLastProcessedEventFloor,
+                totalFloor,
+                out var claimedFloor))
+            return;
+
+        AstralParty_PersonWeirdEggLastProcessedEventFloor = claimedFloor;
 
         AstralParty_PersonWeirdEggConsecutiveEventRooms =
             Math.Max(0, AstralParty_PersonWeirdEggConsecutiveEventRooms) + 1;

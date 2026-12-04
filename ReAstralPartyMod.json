@@ -4,8 +4,8 @@
   "name": "星引擎MOD",
   "author": "雒邪",
   "description": "交流反馈群：1095510315",
-  "version": "0.6.165",
-  "min_game_version": "0.111.1",
+  "version": "0.6.173",
+  "min_game_version": "0.114.0",
   "has_pck": false,
   "has_dll": true,
   "dependencies": [
