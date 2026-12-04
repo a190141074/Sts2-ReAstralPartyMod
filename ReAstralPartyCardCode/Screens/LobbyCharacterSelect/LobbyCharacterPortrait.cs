@@ -12,8 +12,12 @@ internal sealed partial class LobbyCharacterPortrait : Control
     private readonly Control _canvas = new() { MouseFilter = MouseFilterEnum.Ignore };
     private Control? _background;
     private CharacterModel? _character;
+    private string? _backgroundPath;
     private float _framing = 1;
     private LobbyPortraitCrop _crop = LobbyPortraitCrop.Default;
+    private bool _explicitFrame;
+
+    internal LobbyPortraitFrame CanvasFrame => new(_canvas.Scale.X, _canvas.Position.X, _canvas.Position.Y);
 
     internal LobbyPortraitCrop Crop
     {
@@ -24,7 +28,7 @@ internal sealed partial class LobbyCharacterPortrait : Control
     internal float Framing
     {
         get => _framing;
-        set { _framing = value; LayoutPortrait(); }
+        set { _explicitFrame = false; _framing = value; LayoutPortrait(); }
     }
 
     public override void _Ready()
@@ -39,13 +43,15 @@ internal sealed partial class LobbyCharacterPortrait : Control
     internal void Present(CharacterModel character, Control template, Vector2 referenceSize)
     {
         _canvas.Size = referenceSize;
-        if (!ReferenceEquals(_character, character))
+        var backgroundPath = character.CharacterSelectBg;
+        if (!ReferenceEquals(_character, character) || !string.Equals(_backgroundPath, backgroundPath, StringComparison.Ordinal))
         {
             Clear();
             _character = character;
+            _backgroundPath = backgroundPath;
             try
             {
-                var scene = PreloadManager.Cache.GetScene(character.CharacterSelectBg)
+                var scene = PreloadManager.Cache.GetScene(backgroundPath)
                     .Instantiate<Control>(PackedScene.GenEditState.Disabled);
                 _background = new Control { MouseFilter = MouseFilterEnum.Ignore };
                 _canvas.AddChild(_background);
@@ -76,10 +82,39 @@ internal sealed partial class LobbyCharacterPortrait : Control
         }
         _background = null;
         _character = null;
+        _backgroundPath = null;
+    }
+
+    /// <summary>交接同一展示背景，保留角色场景自身的动画相位；原生背景节点不参与移动。</summary>
+    internal void TransferTo(LobbyCharacterPortrait target)
+    {
+        if (_background == null || ReferenceEquals(this, target)) return;
+        target.Clear();
+        target._canvas.Size = _canvas.Size;
+        target._character = _character;
+        target._backgroundPath = _backgroundPath;
+        target._background = _background;
+        _canvas.RemoveChild(_background);
+        target._canvas.AddChild(_background);
+        _background = null;
+        _character = null;
+        _backgroundPath = null;
+        target.LayoutPortrait();
+    }
+
+    /// <summary>一次应用动画外框和画布变换，避免尺寸回调重新计算途中的裁剪终点。</summary>
+    internal void ApplyFrame(Rect2 bounds, LobbyPortraitFrame frame)
+    {
+        _explicitFrame = true;
+        Position = bounds.Position;
+        Size = bounds.Size;
+        _canvas.Scale = Vector2.One * frame.Scale;
+        _canvas.Position = new Vector2(frame.X, frame.Y);
     }
 
     private void LayoutPortrait()
     {
+        if (_explicitFrame) return;
         if (Size.X <= 0 || Size.Y <= 0 || _canvas.Size.X <= 0 || _canvas.Size.Y <= 0) return;
         var frame = LobbyCharacterGeometry.Portrait(Size.X, Size.Y, _crop, _canvas.Size.X, _canvas.Size.Y);
         _canvas.Scale = Vector2.One * Mathf.Lerp(1, frame.Scale, _framing);

@@ -25,6 +25,11 @@ internal sealed partial class LobbyCharacterSelectView : Control
     private Control _nativeInfo = null!;
     private Control _waiting = null!;
     private readonly Control _overview = new() { MouseFilter = MouseFilterEnum.Ignore, Visible = false };
+    private readonly Polygon2D _bottomArc = new()
+    {
+        Name = "ReAstralPartyMod_BottomArc",
+        Color = new Color(8f / 255, 13f / 255, 31f / 255)
+    };
     private readonly LobbyCharacterPortrait _localPortrait = new() { Visible = false, Framing = 0 };
     private readonly List<LobbyCharacterSlot> _slots = [];
     private readonly Dictionary<Control, bool> _hiddenNativePlayers = [];
@@ -40,6 +45,8 @@ internal sealed partial class LobbyCharacterSelectView : Control
     private bool _backgroundWasVisible = true;
     private bool _infoWasVisible = true;
     private Color _infoModulate = Colors.White;
+    private Color _backgroundModulate = Colors.White;
+    private float _overviewProgress;
     private Rect2 _waitingRect;
     private Control? _nativePlayers;
     private Rect2 _nativePlayersRect;
@@ -61,6 +68,7 @@ internal sealed partial class LobbyCharacterSelectView : Control
         _screen = screen;
         _nativeBackground = screen.GetNode<Control>("AnimatedBg");
         _backgroundWasVisible = _nativeBackground.Visible;
+        _backgroundModulate = _nativeBackground.Modulate;
         _nativeInfo = screen.GetNode<Control>("InfoPanel");
         _infoWasVisible = _nativeInfo.Visible;
         _waiting = screen.GetNode<Control>("ReadyAndWaitingPanel");
@@ -73,11 +81,18 @@ internal sealed partial class LobbyCharacterSelectView : Control
         var backdrop = LobbyCharacterTheme.Image("AstralRoomBackground", "background");
         _overview.AddChild(backdrop);
         backdrop.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        // 原版 RoomHero 的 n20 是深色椭圆；放在展示背景上方、角色和原生按钮下方。
+        AddChild(_bottomArc);
         EnsureSlots([]);
         AddChild(_localPortrait);
         AddChild(_cropEditor);
         _cropEditor.CropChanged = ChangeLocalCrop;
         _cropEditor.EditCommitted = SaveLocalCrop;
+        _cropEditor.PreviewModeChanged = preview =>
+        {
+            LobbyPortraitCropPreferences.SavePreviewPrepareLayout(preview);
+            Refresh();
+        };
         _roster = new LobbyCharacterRoster { Name = "ReAstralPartyMod_CharacterRoster" };
         screen.AddChild(_roster);
         _roster.Attach(screen);
@@ -110,20 +125,24 @@ internal sealed partial class LobbyCharacterSelectView : Control
         if (lobby == null) return;
         var players = lobby.Players.ToArray();
         var slotsChanged = EnsureSlots(players);
-        if (slotsChanged && _transition != null)
-        {
-            // 入退房重排不能继续飞向旧框；先收敛临时大图，再让真实角色框执行重排动画。
-            _transition.Kill();
-            _transition = null;
-            FinishTransition();
-            var settled = _infoModulate;
-            if (_showOverview) settled.A = 0;
-            _nativeInfo.Modulate = settled;
-        }
-        ArrangeSlots(_showOverview, slotsChanged);
+        var redirectTransition = slotsChanged && _transition != null;
+        ArrangeSlots(_showOverview && !redirectTransition, slotsChanged);
         var local = players.FirstOrDefault(player => player.id == lobby.NetService.NetId);
-        var show = lobby.NetService.Type != NetGameType.Singleplayer
-                   && players.Any(player => player.id == lobby.NetService.NetId && player.isReady);
+        var previewAllowed = lobby.NetService.Type is NetGameType.Singleplayer or NetGameType.Host;
+        var previewMode = previewAllowed && LobbyPortraitCropPreferences.ReadPreviewPrepareLayout();
+        var isReady = players.Any(player => player.id == lobby.NetService.NetId && player.isReady);
+        var show = LobbyCharacterGeometry.ShouldShowOverview(isReady, previewMode, previewAllowed);
+        // Present 会清理取消准备后的槽位；先接回正在展示的同一背景，避免展开时重建角色动画。
+        if (!show && _showOverview && !_localPortrait.Visible)
+        {
+            var source = _slots.FirstOrDefault(item => item.PlayerId == local.id);
+            if (source != null)
+            {
+                source.Portrait.TransferTo(_localPortrait);
+                _localPortrait.ApplyFrame(source.PortraitRect, source.Portrait.CanvasFrame);
+                _localPortrait.Visible = true;
+            }
+        }
         var hostId = LobbyGameplayNetRoleHelper.GetHostNetId(lobby);
         for (var index = 0; index < _slots.Count; index++)
         {
@@ -131,7 +150,7 @@ internal sealed partial class LobbyCharacterSelectView : Control
             foreach (var candidate in players)
                 if (candidate.slotId == _slots[index].SlotId) { player = candidate; break; }
             _slots[index].Present(player, lobby, player?.id == local.id, player?.id == hostId,
-                show, _nativeBackground, Size);
+                show, previewMode, _nativeBackground, Size);
             if (player?.character != null)
                 _slots[index].SetCrop(_cropSync?.Read(player.Value.id, player.Value.character.Id.ToString()) ?? LobbyPortraitCrop.Default);
         }
@@ -139,13 +158,19 @@ internal sealed partial class LobbyCharacterSelectView : Control
             _localPortrait.Crop = _cropSync?.Read(local.id, local.character.Id.ToString()) ?? LobbyPortraitCrop.Default;
         HideNativePlayerEntries(show);
         PositionWaiting(show);
-        if (show != _showOverview) Transition(show, local);
-        else if (show && _localPortrait.Visible && local.character != null)
+        if (show != _showOverview || redirectTransition) Transition(show, local);
+        else if (_localPortrait.Visible && local.character != null)
             _localPortrait.Present(local.character, _nativeBackground, Size);
+        if (_transition != null)
+        {
+            var animatedSlot = _slots.FirstOrDefault(slot => slot.PlayerId == local.id);
+            if (animatedSlot != null) animatedSlot.Portrait.Visible = false;
+        }
         if (local.character != null)
             _cropEditor.Present(_screen, _nativeBackground, local.character, _slots.FirstOrDefault(slot => slot.PlayerId == local.id),
-                show, _cropSync?.Read(local.id, local.character.Id.ToString()) ?? LobbyPortraitCrop.Default);
-        _cropEditor.Visible = _transition == null;
+                show, _cropSync?.Read(local.id, local.character.Id.ToString()) ?? LobbyPortraitCrop.Default,
+                previewMode, previewAllowed);
+        _cropEditor.Visible = true;
     }
 
     private void ChangeLocalCrop(LobbyPortraitCrop crop)
@@ -155,6 +180,7 @@ internal sealed partial class LobbyCharacterSelectView : Control
         _cropSync?.UpdateLocal(local.Value.character.Id.ToString(), crop);
         _slots.FirstOrDefault(slot => slot.PlayerId == local.Value.id)?.SetCrop(crop);
         _localPortrait.Crop = crop;
+        if (_transition != null) Transition(_showOverview, local.Value);
     }
 
     private void SaveLocalCrop(string key, LobbyPortraitCrop crop)
@@ -167,7 +193,7 @@ internal sealed partial class LobbyCharacterSelectView : Control
     public override void _Process(double delta)
     {
         _cropSync?.Tick(delta);
-        _cropEditor.Visible = _lobby != null && _transition == null;
+        _cropEditor.Visible = _lobby != null;
     }
 
     /// <summary>槽位身份只来自原生 slotId；稀疏编号不制造中间空栏，不在展示层限制人数。</summary>
@@ -204,8 +230,11 @@ internal sealed partial class LobbyCharacterSelectView : Control
 
     private void Transition(bool show, StartRunLobbyPlayer local)
     {
+        var wasTransitioning = _transition != null;
         _transition?.Kill();
         _transition = null;
+        // 飞向角色框时固定网格终点，避免与上一轮槽位重排 Tween 叠加。
+        if (_layoutTween != null) ArrangeSlots(false, true);
         if (!show && !_localPortrait.Visible)
         {
             var source = _slots.FirstOrDefault(item => item.PlayerId == local.id);
@@ -216,29 +245,65 @@ internal sealed partial class LobbyCharacterSelectView : Control
         if (show && !_localPortrait.Visible)
         {
             _backgroundWasVisible = _nativeBackground.Visible;
+            _backgroundModulate = _nativeBackground.Modulate;
             _localPortrait.Position = Vector2.Zero;
             _localPortrait.Size = Size;
             _localPortrait.Framing = 0;
         }
-        if (show) _infoWasVisible = _nativeInfo.Visible;
-        else _nativeInfo.Visible = _infoWasVisible;
+        if (show && !wasTransitioning && !_showOverview) _infoWasVisible = _nativeInfo.Visible;
+        _nativeInfo.Visible = _infoWasVisible;
         _showOverview = show;
         if (!show && GodotObject.IsInstanceValid(_infoPopup)) _infoPopup!.Close();
         _overview.Visible = true;
         _localPortrait.Visible = true;
         if (local.character != null) _localPortrait.Present(local.character, _nativeBackground, Size);
-        _nativeBackground.Visible = false;
+        _nativeBackground.Visible = _backgroundWasVisible;
         var slot = _slots.FirstOrDefault(item => item.PlayerId == local.id);
         var target = show && slot != null ? slot.PortraitRect : new Rect2(Vector2.Zero, Size);
-        _transition = CreateTween().SetParallel().SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
-        _transition.TweenProperty(_localPortrait, "position", target.Position, 0.3);
-        _transition.TweenProperty(_localPortrait, "size", target.Size, 0.3);
-        _transition.TweenMethod(Callable.From<float>(value => _localPortrait.Framing = value),
-            _localPortrait.Framing, show ? 1f : 0f, 0.3);
-        var infoTarget = _infoModulate;
-        infoTarget.A = show ? 0 : _infoModulate.A;
-        _transition.TweenProperty(_nativeInfo, "modulate", infoTarget, 0.2);
-        _transition.Finished += FinishTransition;
+        var origin = new Rect2(_localPortrait.Position, _localPortrait.Size);
+        var originFrame = _localPortrait.CanvasFrame;
+        var targetFrame = show
+            ? LobbyCharacterGeometry.Portrait(target.Size.X, target.Size.Y, _localPortrait.Crop, Size.X, Size.Y)
+            : new LobbyPortraitFrame(1, 0, 0);
+        var originProgress = _overviewProgress;
+        var targetProgress = show ? 1f : 0f;
+        // 外框和画布共享一次插值；终点只按最终框计算，反向从当前显示状态接续。
+        var transition = CreateTween().SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+        _transition = transition;
+        transition.TweenMethod(Callable.From<float>(value =>
+        {
+            if (!ReferenceEquals(_transition, transition)) return;
+            _overviewProgress = value >= 1 ? targetProgress : Mathf.Lerp(originProgress, targetProgress, value);
+            var bounds = value >= 1 ? target : value <= 0 ? origin
+                : new Rect2(origin.Position.Lerp(target.Position, value), origin.Size.Lerp(target.Size, value));
+            var frame = value >= 1 ? targetFrame : value <= 0 ? originFrame
+                : new LobbyPortraitFrame(Mathf.Lerp(originFrame.Scale, targetFrame.Scale, value),
+                    Mathf.Lerp(originFrame.X, targetFrame.X, value), Mathf.Lerp(originFrame.Y, targetFrame.Y, value));
+            _localPortrait.ApplyFrame(bounds, frame);
+            ApplyTransitionOpacity();
+        }), 0f, 1f, Math.Max(0.12, 0.42 * Math.Abs(targetProgress - originProgress)));
+        transition.Finished += () =>
+        {
+            if (ReferenceEquals(_transition, transition)) FinishTransition();
+        };
+        ApplyTransitionOpacity();
+    }
+
+    /// <summary>在原生背景与展示实例之间交叠淡化，避免角色场景动画相位在交接帧突变。</summary>
+    private void ApplyTransitionOpacity()
+    {
+        var overview = _overview.Modulate;
+        overview.A = _overviewProgress;
+        _overview.Modulate = overview;
+        var portrait = _localPortrait.Modulate;
+        portrait.A = Mathf.Clamp(_overviewProgress / 0.18f, 0, 1);
+        _localPortrait.Modulate = portrait;
+        var background = _backgroundModulate;
+        background.A *= 1 - _overviewProgress;
+        _nativeBackground.Modulate = background;
+        var info = _infoModulate;
+        info.A *= 1 - _overviewProgress;
+        _nativeInfo.Modulate = info;
     }
 
     private void FinishTransition()
@@ -248,6 +313,14 @@ internal sealed partial class LobbyCharacterSelectView : Control
         {
             // 透明节点仍会拦截鼠标；收拢完成后隐藏，保证多排角色框的介绍按钮可点击。
             _nativeInfo.Visible = false;
+            _nativeBackground.Visible = false;
+            var localId = _lobby?.NetService.NetId;
+            var slot = _slots.FirstOrDefault(item => item.PlayerId == localId);
+            if (slot != null)
+            {
+                _localPortrait.TransferTo(slot.Portrait);
+                slot.Portrait.Visible = true;
+            }
             _localPortrait.Visible = false;
             _localPortrait.Clear();
             return;
@@ -258,18 +331,23 @@ internal sealed partial class LobbyCharacterSelectView : Control
         if (GodotObject.IsInstanceValid(_nativeInfo)) _nativeInfo.Modulate = _infoModulate;
         if (GodotObject.IsInstanceValid(_nativeInfo)) _nativeInfo.Visible = _infoWasVisible;
         if (GodotObject.IsInstanceValid(_nativeBackground)) _nativeBackground.Visible = _backgroundWasVisible;
+        if (GodotObject.IsInstanceValid(_nativeBackground)) _nativeBackground.Modulate = _backgroundModulate;
     }
 
     private void LayoutView()
     {
         if (!_attached || Size.X <= 0 || Size.Y <= 0) return;
         _overview.Size = Size;
+        LayoutBottomArc();
         ArrangeSlots(false, true);
-        // 调整窗口不重发命令，也不重播准备动画，直接收敛到当前展示状态。
-        if (_transition != null)
+        // 窗口变化只更新展示终点，保留当前画面继续过渡，不重发准备或选角命令。
+        if (_transition != null && _lobby != null)
         {
-            _transition.Kill();
-            _transition = null;
+            var local = _lobby.Players.FirstOrDefault(player => player.id == _lobby.NetService.NetId);
+            Transition(_showOverview, local);
+            PositionWaiting(_showOverview);
+            Refresh();
+            return;
         }
         if (_showOverview)
         {
@@ -292,6 +370,22 @@ internal sealed partial class LobbyCharacterSelectView : Control
         _nativeInfo.Visible = !_showOverview && _infoWasVisible;
         PositionWaiting(_showOverview);
         if (_lobby != null) Refresh();
+    }
+
+    private void LayoutBottomArc()
+    {
+        var bounds = LobbyCharacterGeometry.BottomArcBounds(Size.X, Size.Y);
+        const int segments = 128;
+        var points = new Vector2[segments];
+        for (var index = 0; index < segments; index++)
+        {
+            var angle = MathF.Tau * index / segments;
+            points[index] = new Vector2(
+                bounds.Width * (0.5f + MathF.Cos(angle) * 0.5f),
+                bounds.Height * (0.5f + MathF.Sin(angle) * 0.5f));
+        }
+        _bottomArc.Position = new Vector2(bounds.X, bounds.Y);
+        _bottomArc.Polygon = points;
     }
 
     private void ArrangeSlots(bool animate, bool force)
@@ -403,15 +497,18 @@ internal sealed partial class LobbyCharacterSelectView : Control
         if (GodotObject.IsInstanceValid(_infoPopup)) _infoPopup!.Close();
         _infoPopup = null;
         _showOverview = false;
+        _overviewProgress = 0;
         _lobby = null;
         _overview.Visible = false;
         _localPortrait.Visible = false;
+        _localPortrait.Modulate = Colors.White;
         _localPortrait.Clear();
         foreach (var slot in _slots) slot.Clear();
         RestoreNativePlayers();
         if (GodotObject.IsInstanceValid(_nativeInfo)) _nativeInfo.Modulate = _infoModulate;
         if (GodotObject.IsInstanceValid(_nativeInfo)) _nativeInfo.Visible = _infoWasVisible;
         if (GodotObject.IsInstanceValid(_nativeBackground)) _nativeBackground.Visible = _backgroundWasVisible;
+        if (GodotObject.IsInstanceValid(_nativeBackground)) _nativeBackground.Modulate = _backgroundModulate;
         PositionWaiting(false);
     }
 

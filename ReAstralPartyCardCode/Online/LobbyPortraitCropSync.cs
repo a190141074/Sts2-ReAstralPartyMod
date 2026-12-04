@@ -63,7 +63,9 @@ internal sealed class LobbyPortraitCropSync : IDisposable
         if (_disposed) return LobbyPortraitCrop.Default;
         if (_entries.TryGetValue((playerId, characterId), out var entry)) return entry.Crop;
         return playerId == _net.NetId
-            ? LobbyPortraitCropPreferences.Read(characterId) : LobbyPortraitCrop.Default;
+            ? LobbyPortraitCropPreferences.Read(characterId,
+                _lobby.Players.FirstOrDefault(player => player.id == playerId).character?.CharacterSelectBg)
+            : LobbyPortraitCrop.Default;
     }
 
     /// <summary>只编辑本机当前角色，立即更新预览；不写盘，也不在鼠标移动时直接发包。</summary>
@@ -123,7 +125,8 @@ internal sealed class LobbyPortraitCropSync : IDisposable
         if (local != _localCharacter)
         {
             _localCharacter = local;
-            if (local.Length != 0) SetLocal(LobbyPortraitCropPreferences.Read(local), true);
+            if (local.Length != 0) SetLocal(LobbyPortraitCropPreferences.Read(local,
+                players.FirstOrDefault(player => player.id == _net.NetId).character?.CharacterSelectBg), true);
         }
         if (_net.Type == NetGameType.Host)
         {
@@ -131,7 +134,8 @@ internal sealed class LobbyPortraitCropSync : IDisposable
             {
                 var character = player.character?.Id.ToString();
                 if (character != null && !_entries.ContainsKey((player.id, character)))
-                    _entries[(player.id, character)] = new(player.id, character, LobbyPortraitCrop.Default, 0);
+                    _entries[(player.id, character)] = new(player.id, character,
+                        LobbyPortraitCropProfile.Read(character, player.character?.CharacterSelectBg), 0);
             }
             _hostRevision++;
             _broadcast = true;
@@ -207,7 +211,8 @@ internal sealed class LobbyPortraitCropSync : IDisposable
     private LobbyPortraitCropEntry[] Capture() => _lobby.Players
         .Where(player => player.character != null).OrderBy(player => player.id)
         .Select(player => _entries.GetValueOrDefault((player.id, player.character.Id.ToString()),
-            new LobbyPortraitCropEntry(player.id, player.character.Id.ToString(), LobbyPortraitCrop.Default, 0)))
+            new LobbyPortraitCropEntry(player.id, player.character.Id.ToString(),
+                LobbyPortraitCropProfile.Read(player.character.Id.ToString(), player.character.CharacterSelectBg), 0)))
         .ToArray();
 
     private void Receive(LobbyPortraitCropMessage message, ulong sender)

@@ -16,6 +16,16 @@ internal sealed partial class LobbyCharacterCropEditor : Control
         Name = "AdjustPortrait", IgnoreTextureSize = true,
         StretchMode = TextureButton.StretchModeEnum.KeepAspectCentered, ToggleMode = true
     };
+    private readonly TextureButton _previewToggle = new()
+    {
+        Name = "PreviewPrepareLayout", IgnoreTextureSize = true,
+        StretchMode = TextureButton.StretchModeEnum.KeepAspectCentered, ToggleMode = true
+    };
+    private readonly TextureButton _export = new()
+    {
+        Name = "ExportPortraitProfile", IgnoreTextureSize = true,
+        StretchMode = TextureButton.StretchModeEnum.KeepAspectCentered
+    };
     private readonly LobbyCharacterPortrait _preview = new() { Visible = false };
     private readonly Panel _surface = new() { Name = "CropDragSurface", Visible = false, MouseFilter = MouseFilterEnum.Stop };
     private readonly Label _hint = new() { MouseFilter = MouseFilterEnum.Ignore, HorizontalAlignment = HorizontalAlignment.Center };
@@ -24,12 +34,16 @@ internal sealed partial class LobbyCharacterCropEditor : Control
     private CharacterModel? _character;
     private LobbyCharacterPortrait? _target;
     private LobbyPortraitCrop _crop = LobbyPortraitCrop.Default;
+    private LobbyPortraitCrop _defaultCrop = LobbyPortraitCrop.Default;
     private Vector2 _lastPointer;
     private bool _dragging;
     private bool _editing;
+    private bool _previewMode;
+    private bool _previewAllowed;
     private double _saveDelay;
     internal Action<LobbyPortraitCrop>? CropChanged { get; set; }
     internal Action<string, LobbyPortraitCrop>? EditCommitted { get; set; }
+    internal Action<bool>? PreviewModeChanged { get; set; }
 
     public override void _Ready()
     {
@@ -38,15 +52,38 @@ internal sealed partial class LobbyCharacterCropEditor : Control
         AddChild(_preview);
         AddChild(_surface);
         AddChild(_toggle);
+        AddChild(_previewToggle);
+        AddChild(_export);
         AddChild(_hint);
+        AddIconBackground(_toggle);
+        AddIconBackground(_previewToggle);
+        AddIconBackground(_export);
         _toggle.TextureNormal = LobbyCharacterTheme.Texture("adjust_view");
         _toggle.TooltipText = LobbyCharacterTheme.Localize("adjust");
+        _previewToggle.TextureNormal = LobbyCharacterTheme.Texture("preview_layout");
+        _previewToggle.TextureHover = _previewToggle.TextureNormal;
+        _previewToggle.TooltipText = LobbyCharacterTheme.Localize("preview");
+        _export.TextureNormal = LobbyCharacterTheme.Texture("export_profile");
+        _export.TextureHover = _export.TextureNormal;
+        _export.TooltipText = LobbyCharacterTheme.Localize("export");
+        _export.Pressed += ExportProfile;
         _toggle.Toggled += value =>
         {
             if (!CanInteract()) { _toggle.SetPressedNoSignal(_editing); return; }
             _editing = value;
             Commit();
             UpdateVisibility();
+        };
+        _previewToggle.Toggled += value =>
+        {
+            if (!CanInteract() || !_previewAllowed)
+            {
+                _previewToggle.SetPressedNoSignal(_previewMode);
+                return;
+            }
+            _previewMode = value;
+            _previewToggle.Modulate = value ? new Color(1, 0.82f, 0.38f) : Colors.White;
+            PreviewModeChanged?.Invoke(value);
         };
         var border = new StyleBoxFlat
         {
@@ -62,26 +99,62 @@ internal sealed partial class LobbyCharacterCropEditor : Control
         _hint.Visible = false;
     }
 
+    /// <summary>在图标后绘制灰黑底；背景不接收输入，按钮保留原有点击和选中行为。</summary>
+    private static void AddIconBackground(TextureButton button)
+    {
+        var background = new Panel
+        {
+            Name = "IconBackground", ShowBehindParent = true, MouseFilter = MouseFilterEnum.Ignore
+        };
+        background.AddThemeStyleboxOverride("panel", new StyleBoxFlat
+        {
+            BgColor = new Color("44454a"),
+            CornerRadiusTopLeft = 2, CornerRadiusTopRight = 2,
+            CornerRadiusBottomLeft = 2, CornerRadiusBottomRight = 2
+        });
+        button.AddChild(background);
+        background.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+    }
+
     /// <summary>按钮归属本人，未准备时提供与本人竖框同比例的实时预览，不移动原生大背景。</summary>
     internal void Present(NCharacterSelectScreen screen, Control template, CharacterModel character,
-        LobbyCharacterSlot? slot, bool overview, LobbyPortraitCrop crop)
+        LobbyCharacterSlot? slot, bool overview, LobbyPortraitCrop crop, bool previewMode, bool previewAllowed)
     {
         if (!ReferenceEquals(_character, character)) { Commit(); _preview.Clear(); }
         _screen = screen;
         _toggle.Visible = true;
+        _previewAllowed = previewAllowed;
+        _previewMode = previewMode;
+        _previewToggle.Visible = previewAllowed;
+        _export.Visible = !overview;
+        _previewToggle.SetPressedNoSignal(previewMode);
+        _previewToggle.Modulate = previewMode ? new Color(1, 0.82f, 0.38f) : Colors.White;
         _template = template;
         _character = character;
         _crop = crop;
+        _defaultCrop = LobbyPortraitCropProfile.DefaultFor(character.Id.ToString(), character.CharacterSelectBg);
         _target = overview ? slot?.Portrait : _preview;
         var buttonSize = Math.Clamp(screen.Size.Y / 26, 30, 42);
         _toggle.Size = Vector2.One * buttonSize;
+        _previewToggle.Size = Vector2.One * buttonSize;
+        _export.Size = Vector2.One * buttonSize;
         if (overview && slot != null)
-            _toggle.Position = slot.Position + new Vector2(16 + buttonSize, 8);
+        {
+            var firstActionX = 8 + slot.InfoButtonSize + 6;
+            var positions = LobbyCharacterGeometry.ActionButtonXPositions(firstActionX, buttonSize);
+            _previewToggle.Position = slot.Position + new Vector2(positions.PreviewX, 8);
+            _toggle.Position = slot.Position + new Vector2(positions.CropX, 8);
+            _export.Position = slot.Position + new Vector2(positions.ExportX, 8);
+        }
         else
         {
             var difficulty = screen.GetNode<Control>("%AscensionPanel");
             var rect = difficulty.GetGlobalRect();
-            _toggle.GlobalPosition = new Vector2(rect.End.X + 12, rect.Position.Y + Math.Max(0, (rect.Size.Y - buttonSize) / 2));
+            var positions = LobbyCharacterGeometry.ActionButtonXPositions(rect.End.X + 12, buttonSize);
+            var y = rect.Position.Y + Math.Max(0, (rect.Size.Y - buttonSize) / 2);
+            _previewToggle.GlobalPosition = new Vector2(positions.PreviewX, y);
+            _toggle.GlobalPosition = new Vector2(positions.CropX, y);
+            _export.GlobalPosition = new Vector2(positions.ExportX, y);
         }
         if (slot != null)
         {
@@ -99,9 +172,32 @@ internal sealed partial class LobbyCharacterCropEditor : Control
         NHotkeyManager.Instance?.BlockingScreens.Any(node => GodotObject.IsInstanceValid(node) && node.IsInsideTree() &&
             (node is not CanvasItem canvas || canvas.IsVisibleInTree())) != true;
 
+    /// <summary>沿用本体 getlogs 的用户数据目录及文件定位方式，导出本机当前角色的最终取景。</summary>
+    private void ExportProfile()
+    {
+        if (!CanInteract() || !_export.Visible || _character == null) return;
+        Commit();
+        try
+        {
+            var path = LobbyPortraitCropProfile.SaveExport(OS.GetUserDataDir(), _character.Id.ToString(),
+                _crop, _character.CharacterSelectBg);
+            var error = OS.ShellShowInFileManager(ProjectSettings.GlobalizePath(path));
+            if (error != Error.Ok)
+                OS.Alert(LobbyCharacterTheme.Localize("export_open_failed") + "\n" + path,
+                    LobbyCharacterTheme.Localize("export"));
+        }
+        catch (Exception exception)
+        {
+            MainFile.Logger.Warn($"[LobbyPortraitCrop] 导出角色取景失败：{exception.Message}");
+            OS.Alert(LobbyCharacterTheme.Localize("export_failed") + "\n" + exception.Message,
+                LobbyCharacterTheme.Localize("export"));
+        }
+    }
+
     private void UpdateVisibility()
     {
         var active = _editing && _character != null && _target != null;
+        _toggle.Modulate = _editing ? new Color(1, 0.82f, 0.38f) : Colors.White;
         _preview.Visible = active && ReferenceEquals(_target, _preview);
         if (_preview.Visible && _screen != null && _template != null)
         {
@@ -128,7 +224,7 @@ internal sealed partial class LobbyCharacterCropEditor : Control
         {
             if (mouse.ButtonIndex == MouseButton.Left)
             {
-                if (mouse.Pressed && mouse.DoubleClick) Apply(LobbyPortraitCrop.Default);
+                if (mouse.Pressed && mouse.DoubleClick) Apply(_defaultCrop);
                 _dragging = mouse.Pressed;
                 _lastPointer = mouse.GlobalPosition;
                 if (!mouse.Pressed) Commit();
@@ -188,7 +284,10 @@ internal sealed partial class LobbyCharacterCropEditor : Control
         _target = null;
         _screen = null;
         _toggle.SetPressedNoSignal(false);
+        _previewToggle.SetPressedNoSignal(false);
         _toggle.Visible = false;
+        _previewToggle.Visible = false;
+        _export.Visible = false;
         _preview.Clear();
         _preview.Visible = _surface.Visible = _hint.Visible = false;
     }

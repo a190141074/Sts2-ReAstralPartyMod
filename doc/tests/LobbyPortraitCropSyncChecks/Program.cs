@@ -25,10 +25,35 @@ internal static class Program
     public static void Main()
     {
         Check(new LobbyPortraitCrop(-1, 12000, 1).Normalize() == new LobbyPortraitCrop(0, 10000, 3333), "整数范围归一化");
+        var profileDirectory = Path.Combine(Directory.GetCurrentDirectory(), "_build_out", "test-artifacts",
+            "lobby-character-select", "profiles", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(profileDirectory);
+        File.WriteAllText(Path.Combine(profileDirectory, "character.json"),
+            "{\"characters\":{\"LEGACY\":{\"offset\":{\"x\":96,\"y\":-54}}}}");
+        File.WriteAllText(Path.Combine(profileDirectory, "astral_character.json"),
+            "{\"characters\":{\"C\":{\"backgrounds\":{\"res://C.tscn\":{\"offset\":{\"x\":96,\"y\":-54},\"zoom\":1.25}}}}}");
+        var disabledDirectory = Path.Combine(profileDirectory, "disabled-duplicate");
+        Directory.CreateDirectory(disabledDirectory);
+        File.WriteAllText(Path.Combine(disabledDirectory, "astral_character.json"), "{\"characters\":{\"C\":{\"zoom\":3}}}");
+        MegaCrit.Sts2.Core.Modding.ModManager.Mods.Add(new()
+            { path = disabledDirectory, state = MegaCrit.Sts2.Core.Modding.ModLoadState.DisabledDuplicate });
+        MegaCrit.Sts2.Core.Modding.ModManager.Mods.Add(new()
+            { path = profileDirectory, state = MegaCrit.Sts2.Core.Modding.ModLoadState.Loaded });
+        Check(LobbyPortraitCropProfile.Read("C", "res://C.tscn") == new LobbyPortraitCrop(8833, 4500, 12500),
+            "从已加载 Mod 根目录的 astral_character.json 读取默认位置与缩放");
+        Check(LobbyPortraitCropProfile.Read("LEGACY") == LobbyPortraitCrop.Default,
+            "不读取通用 character.json，避免其他 Mod 同名配置冲突");
         LobbyPortraitCropPreferences.Save("B", new(1800, 2900, 14000));
         Check(LobbyPortraitCropPreferences.Read("B") == new LobbyPortraitCrop(1800, 2900, 14000), "本地角色字典读写");
         var json = JsonSerializer.Serialize(new LobbyPortraitCropPreferenceData { Characters = new() { ["B"] = new(1, 2, 30000) } });
         Check(JsonSerializer.Deserialize<LobbyPortraitCropPreferenceData>(json)!.Characters["B"] == new LobbyPortraitCrop(1, 2, 30000), "偏好JSON正反序列化");
+        var previewProperty = typeof(LobbyPortraitCropPreferenceData).GetProperty("PreviewPrepareLayout");
+        Check(previewProperty != null, "准备总览预览偏好可持久化");
+        var previewPreference = new LobbyPortraitCropPreferenceData();
+        previewProperty!.SetValue(previewPreference, true);
+        var previewJson = JsonSerializer.Serialize(previewPreference);
+        Check(previewProperty.GetValue(JsonSerializer.Deserialize<LobbyPortraitCropPreferenceData>(previewJson)!) is true,
+            "重开角色选择页后恢复准备总览预览偏好");
         STS2RitsuLib.FakeStore.FailSave = true;
         LobbyPortraitCropPreferences.Save("D", new(9000, 100, 11000));
         Check(LobbyPortraitCropPreferences.Read("D") == new LobbyPortraitCrop(9000, 100, 11000), "写盘失败保留内存最终值");
@@ -43,6 +68,8 @@ internal static class Program
         var hl = Lobby(hn); var cl = Lobby(cn); var rl = Lobby(rn);
         using var host = new LobbyPortraitCropSync(hl); using var client = new LobbyPortraitCropSync(cl); using var remote = new LobbyPortraitCropSync(rl);
         Frames(host, client, remote);
+        Check(host.Read(3, "C") == new LobbyPortraitCrop(8833, 4500, 12500) &&
+            client.Read(3, "C") == host.Read(3, "C"), "背景独立作者默认值经所有者及房主链同步到其他端");
         var crop = new LobbyPortraitCrop(2300, 4100, 17000);
         Check(host.Read(2, "B") == new LobbyPortraitCrop(1800, 2900, 14000) && remote.Read(2, "B") == host.Read(2, "B"), "初始握手上送所有者偏好并转发第三端");
         var before = Sent.Count; Frames(host, client, remote);
@@ -112,6 +139,7 @@ internal static class Program
     }
 }
 namespace MegaCrit.Sts2.Core.Entities.Multiplayer { public enum NetGameType { None, Singleplayer, Host, Client, Replay } public class NetErrorInfo { } }
+namespace MegaCrit.Sts2.Core.Modding { public enum ModLoadState { None, Loaded, DisabledDuplicate } public sealed class Mod { public string path = string.Empty; public ModLoadState state; } public static class ModManager { public static List<Mod> Mods { get; } = []; } }
 namespace MegaCrit.Sts2.Core.Logging { public enum LogLevel { Debug } }
 namespace MegaCrit.Sts2.Core.Multiplayer.Transport { public enum NetTransferMode { Reliable } }
 namespace MegaCrit.Sts2.Core.Multiplayer.Serialization
@@ -128,7 +156,7 @@ namespace MegaCrit.Sts2.Core.Multiplayer.Game
 }
 namespace MegaCrit.Sts2.Core.Multiplayer.Game.Lobby
 {
-    public sealed class Character(string key) { public string Id => key; }
+    public sealed class Character(string key) { public string Id => key; public string CharacterSelectBg => "res://" + key + ".tscn"; }
     public readonly record struct StartRunLobbyPlayer(ulong id, Character character) { public StartRunLobbyPlayer(ulong id, string character) : this(id, new Character(character)) { } }
     public sealed class StartRunLobby(INetGameService net, List<StartRunLobbyPlayer> players) { public INetGameService NetService => net; public List<StartRunLobbyPlayer> Players => players; }
 }

@@ -8,5 +8,6 @@
   <ItemGroup>
     <Compile Include="../../../ReAstralPartyCardCode/Screens/LobbyCharacterSelect/LobbyCharacterGeometry.cs" Link="LobbyCharacterGeometry.cs" />
     <Compile Include="../../../ReAstralPartyCardCode/Settings/LobbyPortraitCrop.cs" Link="LobbyPortraitCrop.cs" />
+    <Compile Include="../../../ReAstralPartyCardCode/Settings/LobbyPortraitCropProfile.cs" Link="LobbyPortraitCropProfile.cs" />
   </ItemGroup>
 </Project>

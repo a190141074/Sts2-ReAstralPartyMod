@@ -1,14 +1,33 @@
 // 用途：集中计算选角网格、竖框取景和纵向拖动，避免界面布局影响原生选角与准备状态。
 using System;
+using MegaCrit.Sts2.Core.Multiplayer.Game;
 using ReAstralPartyMod.ReAstralPartyCardCode.Settings;
 
 namespace ReAstralPartyMod.ReAstralPartyCardCode.Screens.LobbyCharacterSelect;
 
 internal readonly record struct LobbyPortraitFrame(float Scale, float X, float Y);
 internal readonly record struct LobbySlotGrid(int Columns, int Rows);
+internal readonly record struct LobbyCharacterActionButtonPositions(float PreviewX, float CropX, float ExportX);
+internal readonly record struct LobbyCharacterArcBounds(float X, float Y, float Width, float Height);
 
 internal static class LobbyCharacterGeometry
 {
+    /// <summary>按原版 1920×1080 选角画布缩放底部背景椭圆，保留其超出左右和下边界的裁切。</summary>
+    internal static LobbyCharacterArcBounds BottomArcBounds(float width, float height) =>
+        new(-140 * width / 1920f, 845 * height / 1080f, 2200 * width / 1920f, 426 * height / 1080f);
+
+    internal static bool IsSingleplayerLobby(NetGameType type) => type == NetGameType.Singleplayer;
+
+    internal static LobbyCharacterActionButtonPositions ActionButtonXPositions(float firstActionX, float buttonSize, float gap = 6) =>
+        new(firstActionX + buttonSize + gap, firstActionX, firstActionX + (buttonSize + gap) * 2);
+
+    /// <summary>仅在本机准备页预览或原生准备状态为真时显示队伍总览。</summary>
+    internal static bool ShouldShowOverview(bool isReady, bool previewMode, bool previewAllowed) =>
+        isReady || (previewAllowed && previewMode);
+
+    internal static bool UseReadyHoverSkin(bool enabled, bool hovered, bool focused) =>
+        enabled && (hovered || focused);
+
     /// <summary>角色记录只用于本地展示；额外难度模组不扩大头像角标的显示上限。</summary>
     internal static int AscensionBadge(int? highestUnlocked) => Math.Clamp(highestUnlocked ?? 0, 0, 10);
 
@@ -40,6 +59,14 @@ internal static class LobbyCharacterGeometry
 
     internal static float ContentHeight(int count, int columns, float cellHeight, float gap) =>
         count <= 0 ? 0 : ((count - 1) / Math.Max(1, columns) + 1) * (cellHeight + gap) - gap;
+
+    /// <summary>列表仍有未显示的下方内容时显示向下浏览按钮。</summary>
+    internal static bool CanBrowseDown(float scrollOffset, float maximumScroll) =>
+        maximumScroll > scrollOffset + 0.01f;
+
+    /// <summary>向下浏览一页并将结果限制在列表可滚动范围内。</summary>
+    internal static float NextBrowseOffset(float scrollOffset, float maximumScroll, float step) =>
+        Math.Clamp(scrollOffset + Math.Max(0, step), 0, Math.Max(0, maximumScroll));
 
     /// <summary>以原生 1920×1080 画布右侧三分之一为取景中心，等比覆盖目标竖框。</summary>
     internal static LobbyPortraitFrame Portrait(float width, float height, float sourceWidth = 1920, float sourceHeight = 1080)

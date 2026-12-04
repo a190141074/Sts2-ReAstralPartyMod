@@ -13,12 +13,29 @@ internal static class LobbyPortraitCropPreferences
     private static bool _registered;
     private static bool _loaded;
     private static bool _warned;
+    private static bool _previewPrepareLayout;
 
     /// <summary>惰性读取独立设置槽；读取失败时继续使用本进程已保存的偏好。</summary>
-    internal static LobbyPortraitCrop Read(string characterId)
+    internal static LobbyPortraitCrop Read(string characterId, string? backgroundId = null)
     {
         EnsureLoaded();
-        return Memory.GetValueOrDefault(characterId ?? "", LobbyPortraitCrop.Default);
+        return Memory.TryGetValue(characterId ?? "", out var crop)
+            ? crop : LobbyPortraitCropProfile.Read(characterId ?? "", backgroundId);
+    }
+
+    /// <summary>读取本机记住的准备总览预览开关，不影响真实房间准备状态。</summary>
+    internal static bool ReadPreviewPrepareLayout()
+    {
+        EnsureLoaded();
+        return _previewPrepareLayout;
+    }
+
+    /// <summary>保存本机准备总览预览开关，与角色取景偏好共用独立全局数据文件。</summary>
+    internal static void SavePreviewPrepareLayout(bool value)
+    {
+        EnsureLoaded();
+        _previewPrepareLayout = value;
+        Persist();
     }
 
     /// <summary>保存一次最终手势结果；调用方负责避免在鼠标移动事件中逐帧写盘。</summary>
@@ -27,18 +44,25 @@ internal static class LobbyPortraitCropPreferences
         if (string.IsNullOrWhiteSpace(characterId)) return;
         EnsureLoaded();
         Memory[characterId] = value.Normalize();
+        Persist();
+    }
+
+    private static void Persist()
+    {
         try
         {
             EnsureRegistered();
             var store = RitsuLibFramework.GetDataStore(MainFile.ModId);
             var data = store.Get<LobbyPortraitCropPreferenceData>(Key);
             data.Characters = new Dictionary<string, LobbyPortraitCrop>(Memory, StringComparer.Ordinal);
+            data.PreviewPrepareLayout = _previewPrepareLayout;
             store.Save(Key);
             // 当前 ModDataStore.Save 不返回底层写盘结果，读回文件才能发现被封装吞掉的失败。
             var path = ProfileManager.GetFilePath(FileName, SaveScope.Global, -1, MainFile.ModId);
             if (!Godot.FileAccess.FileExists(path)) throw new IOException("取景偏好文件未写出。");
             var saved = JsonSerializer.Deserialize<LobbyPortraitCropPreferenceData>(Godot.FileAccess.GetFileAsString(path));
             if (saved?.Characters == null || saved.Characters.Count != Memory.Count ||
+                saved.PreviewPrepareLayout != _previewPrepareLayout ||
                 Memory.Any(pair => !saved.Characters.TryGetValue(pair.Key, out var crop) || crop != pair.Value))
                 throw new IOException("取景偏好写盘校验未通过。");
             _warned = false;
@@ -64,6 +88,7 @@ internal static class LobbyPortraitCropPreferences
         {
             EnsureRegistered();
             var data = RitsuLibFramework.GetDataStore(MainFile.ModId).Get<LobbyPortraitCropPreferenceData>(Key);
+            _previewPrepareLayout = data.PreviewPrepareLayout;
             if (data.Characters == null) return;
             foreach (var (id, crop) in data.Characters)
                 if (!string.IsNullOrWhiteSpace(id)) Memory[id] = crop.Normalize();
@@ -84,4 +109,5 @@ internal sealed class LobbyPortraitCropPreferenceData
 {
     public LobbyPortraitCropPreferenceData() { }
     public Dictionary<string, LobbyPortraitCrop> Characters { get; set; } = new(StringComparer.Ordinal);
+    public bool PreviewPrepareLayout { get; set; }
 }

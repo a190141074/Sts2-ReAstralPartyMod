@@ -1,4 +1,4 @@
-param(
+﻿param(
     [Parameter(Mandatory = $true)]
     [string]$ProjectDir,
 
@@ -15,6 +15,22 @@ $requiredResources = @(
     'ReAstralPartyMod/images/ui/top_bar/floor.png',
     'ReAstralPartyMod/images/ui/top_bar/timer.png',
     'ReAstralPartyMod/images/ui/top_bar/stripes.png',
+    'ReAstralPartyMod/images/ui/lobby_character/background.png',
+    'ReAstralPartyMod/images/ui/lobby_character/panel.png',
+    'ReAstralPartyMod/images/ui/lobby_character/adjust_view.png',
+    'ReAstralPartyMod/images/ui/lobby_character/preview_layout.png',
+    'ReAstralPartyMod/images/ui/lobby_character/export_profile.png',
+    'ReAstralPartyMod/images/ui/lobby_character/confirm_normal.png',
+    'ReAstralPartyMod/images/ui/lobby_character/confirm_hover.png',
+    'ReAstralPartyMod/images/ui/lobby_character/info.png',
+    'ReAstralPartyMod/images/ui/lobby_character/info_hover.png',
+    'ReAstralPartyMod/images/ui/lobby_character/rank.png',
+    'ReAstralPartyMod/images/ui/lobby_character/you.png',
+    'ReAstralPartyMod/images/ui/lobby_character/nameplate_default.png',
+    'ReAstralPartyMod/images/ui/lobby_character/ok1.png',
+    'ReAstralPartyMod/images/ui/lobby_character/ok2.png',
+    'ReAstralPartyMod/images/ui/lobby_character/ok3.png',
+    'ReAstralPartyMod/images/ui/lobby_character/ok4.png',
     'ReAstralPartyMod/images/relic/token_build_fortune_tree.png',
     'ReAstralPartyMod/images/relic/token_build_celestial_starfruit.png',
     'ReAstralPartyMod/images/relic/token_build_fragrant_peacht.png',
@@ -47,6 +63,7 @@ if (-not (Test-Path -LiteralPath $PckPath -PathType Leaf)) {
 
 $pckBytes = [System.IO.File]::ReadAllBytes($PckPath)
 $pckText = [System.Text.Encoding]::GetEncoding(28591).GetString($pckBytes)
+$actionTextureHashes = @{}
 foreach ($relativePath in $requiredResources) {
     $resourcePath = Join-Path $ProjectDir $relativePath
     if (-not (Test-Path -LiteralPath $resourcePath -PathType Leaf)) {
@@ -73,9 +90,28 @@ foreach ($relativePath in $requiredResources) {
         throw "Godot imported texture is missing: $relativePath"
     }
 
+    # 两个操作图标曾因旧导入缓存变成同图，必须核对源摘要和实际纹理，不能只查路径存在。
+    if ($relativePath -in @('ReAstralPartyMod/images/ui/lobby_character/adjust_view.png', 'ReAstralPartyMod/images/ui/lobby_character/preview_layout.png')) {
+        $texturePath = Join-Path $ProjectDir ".godot/imported/$($ctexMatch.Groups[1].Value)"
+        $md5Provider = [System.Security.Cryptography.MD5]::Create()
+        $sourceMd5 = [System.BitConverter]::ToString($md5Provider.ComputeHash($pngBytes)).Replace('-', '').ToLowerInvariant()
+        $md5Provider.Dispose()
+        $cacheMd5 = Get-Content -LiteralPath ([System.IO.Path]::ChangeExtension($texturePath, '.md5')) -Raw
+        if ($cacheMd5 -notmatch ('source_md5="' + $sourceMd5 + '"')) {
+            throw "Lobby action texture import is stale: $relativePath"
+        }
+        $sha256Provider = [System.Security.Cryptography.SHA256]::Create()
+        $actionTextureHashes[$relativePath] = [System.Convert]::ToBase64String($sha256Provider.ComputeHash([System.IO.File]::ReadAllBytes($texturePath)))
+        $sha256Provider.Dispose()
+    }
+
     if ($pckText.IndexOf("res://$relativePath", [System.StringComparison]::Ordinal) -lt 0) {
         throw "Exported PCK does not contain required resource path: res://$relativePath"
     }
+}
+
+if ($actionTextureHashes.Count -ne 2 -or @($actionTextureHashes.Values)[0] -eq @($actionTextureHashes.Values)[1]) {
+    throw 'Crop and preview imported textures must be different.'
 }
 
 Write-Host "Validated $($requiredResources.Count) required exported Godot resources."

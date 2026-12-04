@@ -3,6 +3,7 @@
 param(
     [Alias('BetaDist')]
     [string[]]$AdditionalVariantDirs = @(),
+    [string]$BundleOutputDir,
     [string]$Sts2Dir = 'D:\Steam\steamapps\common\Slay the Spire 2',
     [string]$Sts2DataDir,
     [string]$Sts2ReleaseInfoPath,
@@ -16,7 +17,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
-$bundleRoot = Join-Path $repoRoot '_build_out\ReAstralPartyMod'
+$bundleRoot = if ([string]::IsNullOrWhiteSpace($BundleOutputDir)) {
+    Join-Path $repoRoot '_build_out\ReAstralPartyMod'
+} else { [System.IO.Path]::GetFullPath($BundleOutputDir) }
 $libRoot = Join-Path $bundleRoot 'lib'
 $manifestFile = Join-Path $repoRoot 'ReAstralPartyMod.json'
 $variantManifestPath = Join-Path $bundleRoot 're-astral-party-variants.manifest'
@@ -175,8 +178,10 @@ if (-not $ValidateOnly) {
 
     New-Item -ItemType Directory -Force -Path $logRoot | Out-Null
     $businessLog = Join-Path $logRoot "business-$nextVersion.log"
+    $buildOutputDir = $bundleRoot.TrimEnd([char]92) + '/'
     $buildProperties = @("-p:Sts2Dir=$Sts2Dir", "-p:Sts2DataDir=$Sts2DataDir", "-p:Sts2ReleaseInfoPath=$Sts2ReleaseInfoPath",
-        "-p:GameCompatTarget=$GameCompatTarget", "-p:RitsuLibCompatTarget=$RitsuLibCompatTarget", "-p:RitsuLibDir=$RitsuLibDir", "-p:RitsuLibSharedDir=$RitsuLibSharedDir")
+        "-p:GameCompatTarget=$GameCompatTarget", "-p:RitsuLibCompatTarget=$RitsuLibCompatTarget", "-p:RitsuLibDir=$RitsuLibDir", "-p:RitsuLibSharedDir=$RitsuLibSharedDir",
+        "-p:ModOutputDir=$buildOutputDir")
     & dotnet build (Join-Path $repoRoot 'ReAstralPartyMod.csproj') @buildProperties -p:RunPckExport=true *> $businessLog
     $businessExitCode = $LASTEXITCODE
     Get-Content -LiteralPath $businessLog -Tail 18

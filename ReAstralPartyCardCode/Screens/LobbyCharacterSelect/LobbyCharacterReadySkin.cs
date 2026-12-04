@@ -17,6 +17,8 @@ internal sealed partial class LobbyCharacterReadySkin : Control
     private readonly List<(CanvasItem Node, bool Visible)> _originalVisibility = [];
     private readonly Texture2D _normal;
     private readonly Texture2D _hover;
+    private readonly Texture2D _cancelNormal;
+    private readonly Texture2D _cancelHover;
     private readonly TextureRect _art;
     private readonly Label _title;
     private readonly string _textKey;
@@ -30,6 +32,7 @@ internal sealed partial class LobbyCharacterReadySkin : Control
     private Vector2 _originalHidePosition;
     private bool _applied;
     private bool _wasEnabled;
+    private bool _hovered;
 
     private LobbyCharacterReadySkin(string textKey)
     {
@@ -41,6 +44,8 @@ internal sealed partial class LobbyCharacterReadySkin : Control
                   ?? throw new InvalidOperationException("准备按钮的星引擎原版贴图缺失。");
         _hover = LobbyCharacterTheme.Texture("confirm_hover")
                  ?? throw new InvalidOperationException("准备按钮的星引擎原版悬停贴图缺失。");
+        _cancelNormal = LobbyCharacterTheme.Texture("confirm_cancel_normal");
+        _cancelHover = LobbyCharacterTheme.Texture("confirm_cancel_hover");
         _art = LobbyCharacterTheme.Image("ReadyArt", "confirm_normal");
         _art.StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered;
         AddChild(_art);
@@ -94,6 +99,8 @@ internal sealed partial class LobbyCharacterReadySkin : Control
             // 原生手柄图标继续绘制在皮肤上方，原 Icon 只保留节点与原生引用。
             image.MoveChild(skin, 0);
             skin._applied = true;
+            button.MouseEntered += skin.OnMouseEntered;
+            button.MouseExited += skin.OnMouseExited;
             image.SelfModulate = Colors.Transparent;
             foreach (var (node, _) in skin._originalVisibility) node.Visible = false;
             skin.RefreshVisuals();
@@ -124,8 +131,11 @@ internal sealed partial class LobbyCharacterReadySkin : Control
         Size = _button.Size;
         _art.Position = Vector2.Zero;
         _art.Size = Size;
-        _art.Texture = enabled && _button.Get(NClickableControl.PropertyName.IsFocused).AsBool() ? _hover : _normal;
-        Modulate = enabled ? Colors.White : new Color(0.6f, 0.6f, 0.6f);
+        var focused = _button.Get(NClickableControl.PropertyName.IsFocused).AsBool();
+        var hovered = LobbyCharacterGeometry.UseReadyHoverSkin(enabled, _hovered, focused);
+        _art.Texture = _textKey == "cancel"
+            ? hovered ? _cancelHover : _cancelNormal
+            : hovered ? _hover : _normal;
         var scale = Size.X / Width;
         _title.AddThemeFontSizeOverride("font_size", (int)(32 * scale));
         _title.Position = new Vector2(76, Height - 65) * scale;
@@ -156,6 +166,9 @@ internal sealed partial class LobbyCharacterReadySkin : Control
 
     private void RefreshText() => _title.Text = LobbyCharacterSlot.Localize(_textKey);
 
+    private void OnMouseEntered() => _hovered = true;
+    private void OnMouseExited() => _hovered = false;
+
     public override void _Notification(int what)
     {
         if (_applied && what == NotificationVisibilityChanged && IsVisibleInTree()) RefreshText();
@@ -169,6 +182,11 @@ internal sealed partial class LobbyCharacterReadySkin : Control
             _applied = false;
             Hide();
             if (GodotObject.IsInstanceValid(_nativeImage)) _nativeImage!.SelfModulate = _originalImageColor;
+            if (GodotObject.IsInstanceValid(_button))
+            {
+                _button!.MouseEntered -= OnMouseEntered;
+                _button.MouseExited -= OnMouseExited;
+            }
             foreach (var (node, visible) in _originalVisibility)
                 if (GodotObject.IsInstanceValid(node)) node.Visible = visible;
             if (GodotObject.IsInstanceValid(_button))

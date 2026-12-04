@@ -19,12 +19,17 @@ internal sealed partial class LobbyCharacterRoster : Control
     private const float CellHeight = 148;
     private const float Gap = 16;
     private const float Padding = 8;
+    private const float BrowseButtonSize = 72;
     private static readonly FieldInfo ButtonContainerField = typeof(NCharacterSelectScreen)
         .GetField("_charButtonContainer", BindingFlags.Instance | BindingFlags.NonPublic)!;
     private readonly LobbyCharacterDrag _drag = new();
     private readonly Dictionary<NCharacterSelectButton, Action> _focusHandlers = new();
     private readonly Dictionary<NCharacterSelectButton, Label> _names = new();
     private readonly Dictionary<NCharacterSelectButton, Control> _ranks = new();
+    private readonly Button _browseDown = new()
+    {
+        Name = "AstralRosterBrowseDown", FocusMode = FocusModeEnum.None, Text = "", Visible = false
+    };
     private NCharacterSelectScreen? _screen;
     private Control? _clip;
     private GridContainer? _grid;
@@ -43,6 +48,16 @@ internal sealed partial class LobbyCharacterRoster : Control
         if (_screen != null) return;
         _screen = screen;
         MouseFilter = MouseFilterEnum.Ignore;
+        SetAnchorsPreset(LayoutPreset.FullRect);
+        _browseDown.TooltipText = LobbyCharacterTheme.Localize("browse_down");
+        _browseDown.AddThemeStyleboxOverride("normal", BrowseButtonStyle(new Color(0.035f, 0.045f, 0.07f, 0.94f)));
+        _browseDown.AddThemeStyleboxOverride("hover", BrowseButtonStyle(new Color(0.12f, 0.19f, 0.25f, 0.98f)));
+        _browseDown.AddThemeStyleboxOverride("pressed", BrowseButtonStyle(new Color(0.02f, 0.11f, 0.17f, 1)));
+        _browseDown.Pressed += BrowseDownOneRow;
+        AddChild(_browseDown);
+        _browseDown.AddChild(BrowseArrowLayer("BrowseArrowShadow", 1.38f, new Color(0.01f, 0.02f, 0.04f)));
+        _browseDown.AddChild(BrowseArrowLayer("BrowseArrowOutline", 1.17f, Colors.White));
+        _browseDown.AddChild(BrowseArrowLayer("BrowseArrow", 1, new Color(0.05f, 0.9f, 1)));
         var original = screen.GetNode<Control>("CharSelectButtons/ButtonContainer");
         _clip = original.GetParent<Control>();
         var index = original.GetIndex();
@@ -83,6 +98,10 @@ internal sealed partial class LobbyCharacterRoster : Control
         var size = _screen!.Size;
         if (size.X <= 0 || size.Y <= 0) return;
         var scale = Math.Max(0.1f, Math.Min(size.X / 1920f, size.Y / 1080f));
+        // 按钮圆形下半部藏在视口外，底边只露出黑色半圆与完整向下箭头。
+        _browseDown.Position = new Vector2(10 * scale, size.Y - (BrowseButtonSize / 2) * scale);
+        _browseDown.Size = Vector2.One * BrowseButtonSize;
+        _browseDown.Scale = Vector2.One * scale;
         _clip!.Position = new Vector2(170 * scale, size.Y - 206 * scale);
         _clip.Scale = Vector2.One * scale;
         _clip.Size = new Vector2(Math.Max(CellWidth + Padding * 2, size.X / scale - 170 - LobbyCharacterReadySkin.Width - 24),
@@ -227,6 +246,7 @@ internal sealed partial class LobbyCharacterRoster : Control
     private void SetScroll(float scroll)
     {
         _scroll = Math.Clamp(scroll, 0, _maximumScroll);
+        _browseDown.Visible = LobbyCharacterGeometry.CanBrowseDown(_scroll, _maximumScroll);
         if (_grid == null || _clip == null || _scrollTrack == null || _scrollThumb == null) return;
         _grid.Position = new Vector2(_grid.Position.X, Padding - _scroll);
         var visible = _maximumScroll > 0;
@@ -240,6 +260,27 @@ internal sealed partial class LobbyCharacterRoster : Control
             (CellHeight - height) * _scroll / _maximumScroll);
         _scrollThumb.Size = new Vector2(3, height);
     }
+
+    private void BrowseDownOneRow() =>
+        SetScroll(LobbyCharacterGeometry.NextBrowseOffset(_scroll, _maximumScroll, CellHeight + Gap));
+
+    private static StyleBoxFlat BrowseButtonStyle(Color background) => new()
+    {
+        BgColor = background, BorderColor = new Color(0.02f, 0.9f, 1),
+        BorderWidthTop = 3, BorderWidthRight = 3, BorderWidthBottom = 3, BorderWidthLeft = 3,
+        CornerRadiusTopLeft = 34, CornerRadiusTopRight = 34,
+        CornerRadiusBottomRight = 34, CornerRadiusBottomLeft = 34
+    };
+
+    private static Polygon2D BrowseArrowLayer(string name, float scale, Color color) => new()
+    {
+        Name = name, Position = new Vector2(BrowseButtonSize / 2, 20), Scale = Vector2.One * scale, Color = color,
+        Polygon =
+        [
+            new Vector2(-6, -22), new Vector2(6, -22), new Vector2(6, 2),
+            new Vector2(19, 2), new Vector2(0, 24), new Vector2(-19, 2), new Vector2(-6, 2)
+        ]
+    };
 
     private void CancelDrag()
     {

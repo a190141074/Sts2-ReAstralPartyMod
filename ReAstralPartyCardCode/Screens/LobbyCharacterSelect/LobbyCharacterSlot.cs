@@ -1,4 +1,4 @@
-// 用途：复用星引擎房间竖框、编号与确认贴纸，原生玩家条继续提供实际姓名和角色。
+// 用途：复用星引擎房间竖框、编号与确认贴纸；玩家名称和角色由原生玩家条展示。
 // 生命周期：这里只持有展示快照，准备动效可打断，离场时释放背景、原生玩家条与 Tween。
 using Godot;
 using MegaCrit.Sts2.Core.Entities.Multiplayer;
@@ -30,6 +30,7 @@ internal sealed partial class LobbyCharacterSlot : Control
     private bool _wasSelecting;
 
     internal int SlotId { get; }
+    internal float InfoButtonSize => _info.Size.X;
     internal ulong? PlayerId { get; private set; }
     internal Action<CharacterModel>? InfoRequested { get; set; }
     internal LobbyCharacterPortrait Portrait => _portrait;
@@ -71,11 +72,12 @@ internal sealed partial class LobbyCharacterSlot : Control
 
     /// <summary>按原生玩家快照更新外观；不调用准备、换角或换位命令。</summary>
     internal void Present(StartRunLobbyPlayer? player, StartRunLobby lobby, bool isLocal, bool isHost,
-        bool showOverview, Control backgroundTemplate, Vector2 referenceSize)
+        bool showOverview, bool previewLocalReady, Control backgroundTemplate, Vector2 referenceSize)
     {
         PlayerId = player?.id;
         _character = player?.character;
-        var ready = player?.isReady == true;
+        // 仅在本机预览时补出本人的取景框，不写入原生玩家状态或同步链。
+        var ready = player?.isReady == true || (isLocal && previewLocalReady);
         _status.Text = player == null ? Localize("empty") : isLocal ? Localize("choose") : Localize("selecting");
         _status.Visible = !ready;
         _number.Visible = !ready;
@@ -91,7 +93,8 @@ internal sealed partial class LobbyCharacterSlot : Control
             if (_nativeEntry == null || _nativeEntry.PlayerId != player.Value.id)
             {
                 RemoveNativeEntry();
-                _nativeEntry = NRemoteLobbyPlayer.Create(player.Value, lobby.NetService.Platform, false);
+                _nativeEntry = NRemoteLobbyPlayer.Create(player.Value, lobby.NetService.Platform,
+                    LobbyCharacterGeometry.IsSingleplayerLobby(lobby.NetService.Type));
                 _footer.AddChild(_nativeEntry);
                 _nativeEntry.SetAnchorsAndOffsetsPreset(LayoutPreset.TopLeft);
                 _nativeEntry.Size = new Vector2(430, 68);
