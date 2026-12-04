@@ -19,6 +19,9 @@ public class PersonalityDerivativeLivingFolio : AstralPartyRelicModel
 
     [SavedProperty] public int AstralParty_PersonalityDerivativeLivingFolioStacks { get; set; } = 1;
 
+    [SavedProperty]
+    public int AstralParty_PersonalityDerivativeLivingFolioLastGrantedEventFloor { get; set; } = -1;
+
     public override RelicRarity Rarity => RelicRarity.Ancient;
 
     public override bool ShouldReceiveCombatHooks => true;
@@ -42,8 +45,19 @@ public class PersonalityDerivativeLivingFolio : AstralPartyRelicModel
 
     public override Task AfterRoomEntered(AbstractRoom room)
     {
-        if (room.RoomType == RoomType.Event)
-            AddStacksCapped(1);
+        if (room.RoomType != RoomType.Event)
+            return Task.CompletedTask;
+
+        var totalFloor = Owner?.RunState?.TotalFloor ?? -1;
+        if (!LivingFolioEventRoomEntryGuard.TryClaimEventRoomFloor(
+                AstralParty_PersonalityDerivativeLivingFolioLastGrantedEventFloor,
+                totalFloor,
+                out var claimedFloor))
+            return Task.CompletedTask;
+
+        AstralParty_PersonalityDerivativeLivingFolioLastGrantedEventFloor = claimedFloor;
+
+        AddStacksCapped(1);
 
         return Task.CompletedTask;
     }
