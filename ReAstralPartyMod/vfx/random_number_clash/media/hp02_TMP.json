@@ -1,0 +1,627 @@
+{
+  "m_GameObject": {
+    "m_FileID": 0,
+    "m_PathID": "0"
+  },
+  "m_Enabled": 1,
+  "m_Script": {
+    "m_FileID": 1,
+    "m_PathID": "-6255525982455041901"
+  },
+  "m_Name": "hp02_TMP",
+  "hashCode": 280191628,
+  "material": {
+    "m_FileID": 0,
+    "m_PathID": "-9003145670796213649"
+  },
+  "materialHashCode": -1948151380,
+  "m_Version": "1.1.0",
+  "m_SourceFontFileGUID": "73389405f7c7a474aaf59b47679326ae",
+  "m_SourceFontFile": {
+    "m_FileID": 0,
+    "m_PathID": "0"
+  },
+  "m_AtlasPopulationMode": 0,
+  "m_FaceInfo": {
+    "m_FaceIndex": 0,
+    "m_FamilyName": "STHupo",
+    "m_StyleName": "Regular",
+    "m_PointSize": 80,
+    "m_Scale": 1.0,
+    "m_UnitsPerEM": 1000,
+    "m_LineHeight": 82.63999938964844,
+    "m_AscentLine": 64.0,
+    "m_CapLine": 54.0,
+    "m_MeanLine": 39.0,
+    "m_Baseline": 0.0,
+    "m_DescentLine": -18.639999389648438,
+    "m_SuperscriptOffset": 64.0,
+    "m_SuperscriptSize": 0.5,
+    "m_SubscriptOffset": -18.639999389648438,
+    "m_SubscriptSize": 0.5,
+    "m_UnderlineOffset": -11.4399995803833,
+    "m_UnderlineThickness": 1.600000023841858,
+    "m_StrikethroughOffset": 15.600000381469727,
+    "m_StrikethroughThickness": 1.600000023841858,
+    "m_TabWidth": 20.0
+  },
+  "m_GlyphTable": [
+    {
+      "m_Index": 16,
+      "m_Metrics": {
+        "m_Width": 17.84375,
+        "m_Height": 10.3125,
+        "m_HorizontalBearingX": 0.0,
+        "m_HorizontalBearingY": 28.796875,
+        "m_HorizontalAdvance": 17.84375
+      },
+      "m_GlyphRect": {
+        "m_X": 68,
+        "m_Y": 235,
+        "m_Width": 18,
+        "m_Height": 11
+      },
+      "m_Scale": 1.0,
+      "m_AtlasIndex": 0,
+      "m_ClassDefinitionType": 0
+    },
+    {
+      "m_Index": 19,
+      "m_Metrics": {
+        "m_Width": 38.0,
+        "m_Height": 55.515625,
+        "m_HorizontalBearingX": 3.765625,
+        "m_HorizontalBearingY": 54.640625,
+        "m_HorizontalAdvance": 45.4375
+      },
+      "m_GlyphRect": {
+        "m_X": 71,
+        "m_Y": 10,
+        "m_Width": 39,
+        "m_Height": 56
+      },
+      "m_Scale": 1.0,
+      "m_AtlasIndex": 0,
+      "m_ClassDefinitionType": 0
+    },
+    {
+      "m_Index": 20,
+      "m_Metrics": {
+        "m_Width": 15.109375,
+        "m_Height": 53.359375,
+        "m_HorizontalBearingX": 15.203125,
+        "m_HorizontalBearingY": 53.359375,
+        "m_HorizontalAdvance": 45.4375
+      },
+      "m_GlyphRect": {
+        "m_X": 68,
+        "m_Y": 162,
+        "m_Width": 16,
+        "m_Height": 54
+      },
+      "m_Scale": 1.0,
+      "m_AtlasIndex": 0,
+      "m_ClassDefinitionType": 0
+    },
+    {
+      "m_Index": 21,
+      "m_Metrics": {
+        "m_Width": 37.671875,
+        "m_Height": 54.640625,
+        "m_HorizontalBearingX": 3.921875,
+        "m_HorizontalBearingY": 54.640625,
+        "m_HorizontalAdvance": 45.4375
+      },
+      "m_GlyphRect": {
+        "m_X": 71,
+        "m_Y": 85,
+        "m_Width": 39,
+        "m_Height": 55
+      },
+      "m_Scale": 1.0,
+      "m_AtlasIndex": 0,
+      "m_ClassDefinitionType": 0
+    },
+    {
+      "m_Index": 22,
+      "m_Metrics": {
+        "m_Width": 28.640625,
+        "m_Height": 54.234375,
+        "m_HorizontalBearingX": 8.40625,
+        "m_HorizontalBearingY": 53.359375,
+        "m_HorizontalAdvance": 45.4375
+      },
+      "m_GlyphRect": {
+        "m_X": 185,
+        "m_Y": 84,
+        "m_Width": 30,
+        "m_Height": 55
+      },
+      "m_Scale": 1.0,
+      "m_AtlasIndex": 0,
+      "m_ClassDefinitionType": 0
+    },
+    {
+      "m_Index": 23,
+      "m_Metrics": {
+        "m_Width": 39.109375,
+        "m_Height": 53.359375,
+        "m_HorizontalBearingX": 3.203125,
+        "m_HorizontalBearingY": 53.359375,
+        "m_HorizontalAdvance": 45.4375
+      },
+      "m_GlyphRect": {
+        "m_X": 129,
+        "m_Y": 10,
+        "m_Width": 40,
+        "m_Height": 54
+      },
+      "m_Scale": 1.0,
+      "m_AtlasIndex": 0,
+      "m_ClassDefinitionType": 0
+    },
+    {
+      "m_Index": 24,
+      "m_Metrics": {
+        "m_Width": 32.0,
+        "m_Height": 54.234375,
+        "m_HorizontalBearingX": 6.71875,
+        "m_HorizontalBearingY": 53.359375,
+        "m_HorizontalAdvance": 45.4375
+      },
+      "m_GlyphRect": {
+        "m_X": 188,
+        "m_Y": 10,
+        "m_Width": 33,
+        "m_Height": 55
+      },
+      "m_Scale": 1.0,
+      "m_AtlasIndex": 0,
+      "m_ClassDefinitionType": 0
+    },
+    {
+      "m_Index": 25,
+      "m_Metrics": {
+        "m_Width": 40.640625,
+        "m_Height": 56.15625,
+        "m_HorizontalBearingX": 2.40625,
+        "m_HorizontalBearingY": 55.28125,
+        "m_HorizontalAdvance": 45.4375
+      },
+      "m_GlyphRect": {
+        "m_X": 10,
+        "m_Y": 10,
+        "m_Width": 42,
+        "m_Height": 57
+      },
+      "m_Scale": 1.0,
+      "m_AtlasIndex": 0,
+      "m_ClassDefinitionType": 0
+    },
+    {
+      "m_Index": 26,
+      "m_Metrics": {
+        "m_Width": 35.921875,
+        "m_Height": 53.359375,
+        "m_HorizontalBearingX": 4.796875,
+        "m_HorizontalBearingY": 53.359375,
+        "m_HorizontalAdvance": 45.4375
+      },
+      "m_GlyphRect": {
+        "m_X": 129,
+        "m_Y": 83,
+        "m_Width": 37,
+        "m_Height": 54
+      },
+      "m_Scale": 1.0,
+      "m_AtlasIndex": 0,
+      "m_ClassDefinitionType": 0
+    },
+    {
+      "m_Index": 27,
+      "m_Metrics": {
+        "m_Width": 37.921875,
+        "m_Height": 55.515625,
+        "m_HorizontalBearingX": 3.765625,
+        "m_HorizontalBearingY": 54.640625,
+        "m_HorizontalAdvance": 45.4375
+      },
+      "m_GlyphRect": {
+        "m_X": 10,
+        "m_Y": 162,
+        "m_Width": 39,
+        "m_Height": 56
+      },
+      "m_Scale": 1.0,
+      "m_AtlasIndex": 0,
+      "m_ClassDefinitionType": 0
+    },
+    {
+      "m_Index": 28,
+      "m_Metrics": {
+        "m_Width": 40.640625,
+        "m_Height": 56.15625,
+        "m_HorizontalBearingX": 2.40625,
+        "m_HorizontalBearingY": 54.640625,
+        "m_HorizontalAdvance": 45.4375
+      },
+      "m_GlyphRect": {
+        "m_X": 10,
+        "m_Y": 86,
+        "m_Width": 42,
+        "m_Height": 57
+      },
+      "m_Scale": 1.0,
+      "m_AtlasIndex": 0,
+      "m_ClassDefinitionType": 0
+    }
+  ],
+  "m_CharacterTable": [
+    {
+      "m_ElementType": 1,
+      "m_Unicode": 45,
+      "m_GlyphIndex": 16,
+      "m_Scale": 1.0
+    },
+    {
+      "m_ElementType": 1,
+      "m_Unicode": 48,
+      "m_GlyphIndex": 19,
+      "m_Scale": 1.0
+    },
+    {
+      "m_ElementType": 1,
+      "m_Unicode": 49,
+      "m_GlyphIndex": 20,
+      "m_Scale": 1.0
+    },
+    {
+      "m_ElementType": 1,
+      "m_Unicode": 50,
+      "m_GlyphIndex": 21,
+      "m_Scale": 1.0
+    },
+    {
+      "m_ElementType": 1,
+      "m_Unicode": 51,
+      "m_GlyphIndex": 22,
+      "m_Scale": 1.0
+    },
+    {
+      "m_ElementType": 1,
+      "m_Unicode": 52,
+      "m_GlyphIndex": 23,
+      "m_Scale": 1.0
+    },
+    {
+      "m_ElementType": 1,
+      "m_Unicode": 53,
+      "m_GlyphIndex": 24,
+      "m_Scale": 1.0
+    },
+    {
+      "m_ElementType": 1,
+      "m_Unicode": 54,
+      "m_GlyphIndex": 25,
+      "m_Scale": 1.0
+    },
+    {
+      "m_ElementType": 1,
+      "m_Unicode": 55,
+      "m_GlyphIndex": 26,
+      "m_Scale": 1.0
+    },
+    {
+      "m_ElementType": 1,
+      "m_Unicode": 56,
+      "m_GlyphIndex": 27,
+      "m_Scale": 1.0
+    },
+    {
+      "m_ElementType": 1,
+      "m_Unicode": 57,
+      "m_GlyphIndex": 28,
+      "m_Scale": 1.0
+    }
+  ],
+  "m_AtlasTextures": [
+    {
+      "m_FileID": 0,
+      "m_PathID": "-1689468100854054289"
+    }
+  ],
+  "m_AtlasTextureIndex": 0,
+  "m_IsMultiAtlasTexturesEnabled": 0,
+  "m_ClearDynamicDataOnBuild": 0,
+  "m_UsedGlyphRects": [
+    {
+      "m_X": 0,
+      "m_Y": 0,
+      "m_Width": 61,
+      "m_Height": 76
+    },
+    {
+      "m_X": 0,
+      "m_Y": 76,
+      "m_Width": 61,
+      "m_Height": 76
+    },
+    {
+      "m_X": 61,
+      "m_Y": 0,
+      "m_Width": 58,
+      "m_Height": 75
+    },
+    {
+      "m_X": 0,
+      "m_Y": 152,
+      "m_Width": 58,
+      "m_Height": 75
+    },
+    {
+      "m_X": 61,
+      "m_Y": 75,
+      "m_Width": 58,
+      "m_Height": 74
+    },
+    {
+      "m_X": 119,
+      "m_Y": 0,
+      "m_Width": 59,
+      "m_Height": 73
+    },
+    {
+      "m_X": 119,
+      "m_Y": 73,
+      "m_Width": 56,
+      "m_Height": 73
+    },
+    {
+      "m_X": 178,
+      "m_Y": 0,
+      "m_Width": 52,
+      "m_Height": 74
+    },
+    {
+      "m_X": 175,
+      "m_Y": 74,
+      "m_Width": 49,
+      "m_Height": 74
+    },
+    {
+      "m_X": 58,
+      "m_Y": 152,
+      "m_Width": 35,
+      "m_Height": 73
+    },
+    {
+      "m_X": 58,
+      "m_Y": 225,
+      "m_Width": 37,
+      "m_Height": 30
+    }
+  ],
+  "m_FreeGlyphRects": [
+    {
+      "m_X": 230,
+      "m_Y": 0,
+      "m_Width": 25,
+      "m_Height": 255
+    },
+    {
+      "m_X": 119,
+      "m_Y": 148,
+      "m_Width": 136,
+      "m_Height": 107
+    },
+    {
+      "m_X": 119,
+      "m_Y": 146,
+      "m_Width": 56,
+      "m_Height": 109
+    },
+    {
+      "m_X": 224,
+      "m_Y": 74,
+      "m_Width": 31,
+      "m_Height": 181
+    },
+    {
+      "m_X": 175,
+      "m_Y": 73,
+      "m_Width": 3,
+      "m_Height": 1
+    },
+    {
+      "m_X": 61,
+      "m_Y": 149,
+      "m_Width": 194,
+      "m_Height": 3
+    },
+    {
+      "m_X": 0,
+      "m_Y": 227,
+      "m_Width": 58,
+      "m_Height": 28
+    },
+    {
+      "m_X": 93,
+      "m_Y": 149,
+      "m_Width": 162,
+      "m_Height": 76
+    },
+    {
+      "m_X": 95,
+      "m_Y": 149,
+      "m_Width": 160,
+      "m_Height": 106
+    }
+  ],
+  "m_fontInfo": {
+    "Name": "",
+    "PointSize": 0.0,
+    "Scale": 0.0,
+    "CharacterCount": 0,
+    "LineHeight": 0.0,
+    "Baseline": 0.0,
+    "Ascender": 0.0,
+    "CapHeight": 0.0,
+    "Descender": 0.0,
+    "CenterLine": 0.0,
+    "SuperscriptOffset": 0.0,
+    "SubscriptOffset": 0.0,
+    "SubSize": 0.0,
+    "Underline": 0.0,
+    "UnderlineThickness": 0.0,
+    "strikethrough": 0.0,
+    "strikethroughThickness": 0.0,
+    "TabWidth": 0.0,
+    "Padding": 0.0,
+    "AtlasWidth": 0.0,
+    "AtlasHeight": 0.0
+  },
+  "atlas": {
+    "m_FileID": 0,
+    "m_PathID": "0"
+  },
+  "m_AtlasWidth": 256,
+  "m_AtlasHeight": 256,
+  "m_AtlasPadding": 9,
+  "m_AtlasRenderMode": 4165,
+  "m_glyphInfoList": [],
+  "m_KerningTable": {
+    "kerningPairs": []
+  },
+  "m_FontFeatureTable": {
+    "m_GlyphPairAdjustmentRecords": []
+  },
+  "fallbackFontAssets": [],
+  "m_FallbackFontAssetTable": [],
+  "m_CreationSettings": {
+    "sourceFontFileName": "",
+    "sourceFontFileGUID": "73389405f7c7a474aaf59b47679326ae",
+    "pointSizeSamplingMode": 1,
+    "pointSize": 80,
+    "padding": 9,
+    "packingMode": 4,
+    "atlasWidth": 256,
+    "atlasHeight": 256,
+    "characterSetSelectionMode": 7,
+    "characterSequence": "-0123456789",
+    "referencedFontAssetGUID": "7725a7bcb9b00574dbdc621d0bd628da",
+    "referencedTextAssetGUID": "",
+    "fontStyle": 0,
+    "fontStyleModifier": 0.0,
+    "renderMode": 4165,
+    "includeFontFeatures": 0
+  },
+  "m_FontWeightTable": [
+    {
+      "regularTypeface": {
+        "m_FileID": 0,
+        "m_PathID": "0"
+      },
+      "italicTypeface": {
+        "m_FileID": 0,
+        "m_PathID": "0"
+      }
+    },
+    {
+      "regularTypeface": {
+        "m_FileID": 0,
+        "m_PathID": "0"
+      },
+      "italicTypeface": {
+        "m_FileID": 0,
+        "m_PathID": "0"
+      }
+    },
+    {
+      "regularTypeface": {
+        "m_FileID": 0,
+        "m_PathID": "0"
+      },
+      "italicTypeface": {
+        "m_FileID": 0,
+        "m_PathID": "0"
+      }
+    },
+    {
+      "regularTypeface": {
+        "m_FileID": 0,
+        "m_PathID": "0"
+      },
+      "italicTypeface": {
+        "m_FileID": 0,
+        "m_PathID": "0"
+      }
+    },
+    {
+      "regularTypeface": {
+        "m_FileID": 0,
+        "m_PathID": "0"
+      },
+      "italicTypeface": {
+        "m_FileID": 0,
+        "m_PathID": "0"
+      }
+    },
+    {
+      "regularTypeface": {
+        "m_FileID": 0,
+        "m_PathID": "0"
+      },
+      "italicTypeface": {
+        "m_FileID": 0,
+        "m_PathID": "0"
+      }
+    },
+    {
+      "regularTypeface": {
+        "m_FileID": 0,
+        "m_PathID": "0"
+      },
+      "italicTypeface": {
+        "m_FileID": 0,
+        "m_PathID": "0"
+      }
+    },
+    {
+      "regularTypeface": {
+        "m_FileID": 0,
+        "m_PathID": "0"
+      },
+      "italicTypeface": {
+        "m_FileID": 0,
+        "m_PathID": "0"
+      }
+    },
+    {
+      "regularTypeface": {
+        "m_FileID": 0,
+        "m_PathID": "0"
+      },
+      "italicTypeface": {
+        "m_FileID": 0,
+        "m_PathID": "0"
+      }
+    },
+    {
+      "regularTypeface": {
+        "m_FileID": 0,
+        "m_PathID": "0"
+      },
+      "italicTypeface": {
+        "m_FileID": 0,
+        "m_PathID": "0"
+      }
+    }
+  ],
+  "fontWeights": [],
+  "normalStyle": 0.0,
+  "normalSpacingOffset": 0.0,
+  "boldStyle": 0.75,
+  "boldSpacing": 7.0,
+  "italicStyle": 35,
+  "tabSize": 10
+}

@@ -1,6 +1,8 @@
 using ReAstralPartyMod.ReAstralPartyCardCode.Powers;
 using ReAstralPartyMod.ReAstralPartyCardCode.Relics;
 using ReAstralPartyMod.ReAstralPartyCardCode.Utils;
+using ReAstralPartyMod.ReAstralPartyCardCode.Screens.RandomNumberClash;
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -72,6 +74,10 @@ public class SkillFamousBladeDoppelganger : AstralPartyCardModel
 
         var originalTarget = cardPlay.Target;
         var originalTargetKey = GetStableTargetKey(originalTarget);
+        // 在首个异步效果前固定本次序号，避免后续触发的自动出牌改变外层追加伤害的随机输入。
+        // 独立主动技能不进入普通出牌历史，沿用各端一致的请求序号。
+        var playSequence = IndependentPersonSkillSequence ?? CombatManager.Instance.History.CardPlaysStarted
+            .Count(entry => ReferenceEquals(entry.CardPlay.Player, Owner));
 
         var attackCmd = CommonActions.CardAttack(this, cardPlay, 1);
         await attackCmd.Execute(choiceContext);
@@ -103,7 +109,8 @@ public class SkillFamousBladeDoppelganger : AstralPartyCardModel
         if (!CanApplyGawuCutterBonusDamage(originalTarget))
             return;
 
-        var bonusDamage = RollGawuCutterBonusDamage(originalTargetKey);
+        var bonusDamage = RollGawuCutterBonusDamage(originalTargetKey, playSequence);
+        await RandomNumberClashPresentation.Show(bonusDamage);
         await CreatureCmd.Damage(
             choiceContext,
             originalTarget,
@@ -199,7 +206,7 @@ public class SkillFamousBladeDoppelganger : AstralPartyCardModel
                && target.Side != Owner.Creature.Side;
     }
 
-    private int RollGawuCutterBonusDamage(string targetKey)
+    private int RollGawuCutterBonusDamage(string targetKey, int playSequence)
     {
         return DeterministicMultiplayerChoiceHelper.RollDeterministically(
             GawuCutterBonusDamageMin,
@@ -211,7 +218,10 @@ public class SkillFamousBladeDoppelganger : AstralPartyCardModel
             Owner?.NetId ?? 0UL,
             Owner?.Creature?.CombatState?.RoundNumber ?? 0,
             CanonicalInstance?.Id.Entry ?? Id.Entry,
-            targetKey);
+            targetKey,
+            Owner?.RunState.TotalFloor ?? 0,
+            IndependentPersonSkillSequence.HasValue,
+            playSequence);
     }
 
     private string GetStableTargetKey(Creature target)

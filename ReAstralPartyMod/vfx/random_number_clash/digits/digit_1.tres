@@ -1,0 +1,8 @@
+[gd_resource type="AtlasTexture" load_steps=2 format=3]
+
+[ext_resource type="Texture2D" path="res://ReAstralPartyMod/vfx/random_number_clash/media/hp02_TMP-alpha-sdf.png" id="1"]
+
+[resource]
+atlas = ExtResource("1")
+region = Rect2(59, 31, 34, 72)
+filter_clip = true

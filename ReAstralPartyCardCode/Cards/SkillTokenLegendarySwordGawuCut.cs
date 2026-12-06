@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
@@ -7,6 +9,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.CardPools;
 using MegaCrit.Sts2.Core.ValueProps;
 using ReAstralPartyMod.ReAstralPartyCardCode.Utils;
+using ReAstralPartyMod.ReAstralPartyCardCode.Screens.RandomNumberClash;
 
 namespace ReAstralPartyMod.ReAstralPartyCardCode.cards;
 
@@ -28,9 +31,15 @@ public sealed class SkillTokenLegendarySwordGawuCut : AstralPartyCardModel
             return;
 
         var combatRound = Owner.Creature.CombatState?.RoundNumber ?? 0;
+        // 原生历史会为每次出牌及重放追加记录，按持有者计数可区分同回合的多次随机。
+        var playSequence = CombatManager.Instance.History.CardPlaysStarted
+            .Count(entry => ReferenceEquals(entry.CardPlay.Player, Owner));
         var damage = DeterministicMultiplayerChoiceHelper.RollDeterministically(
             8, 34, MainFile.ModId, Id.Entry, "legendary_sword_gawu_cut", Owner.RunState.Rng.StringSeed,
-            Owner.NetId, combatRound, CanonicalInstance?.Id.Entry ?? Id.Entry, Id.Entry);
+            Owner.NetId, combatRound, CanonicalInstance?.Id.Entry ?? Id.Entry, Id.Entry,
+            Owner.RunState.TotalFloor, playSequence);
+
+        await RandomNumberClashPresentation.Show(damage);
 
         await DamageCmd.Attack(damage)
             .FromCard(this, cardPlay)

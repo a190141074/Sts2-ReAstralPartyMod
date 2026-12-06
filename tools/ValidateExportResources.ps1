@@ -9,6 +9,11 @@
 $ErrorActionPreference = 'Stop'
 
 $requiredResources = @(
+    'ReAstralPartyMod/vfx/random_number_clash/point.tscn',
+    'ReAstralPartyMod/vfx/random_number_clash/clash_library.res',
+    'ReAstralPartyMod/vfx/random_number_clash/visual.gd',
+    'ReAstralPartyMod/vfx/random_number_clash/digits/sdf.gdshader',
+    'ReAstralPartyMod/vfx/random_number_clash/media/hp02_TMP-alpha-sdf.png',
     'ReAstralPartyMod/images/ui/top_bar/health.png',
     'ReAstralPartyMod/images/ui/top_bar/gold.png',
     'ReAstralPartyMod/images/ui/top_bar/cards.png',
@@ -59,17 +64,59 @@ $requiredResources = @(
     'ReAstralPartyMod/images/powers/ready_to_strike_power.png'
 )
 
+$requiredResources += @(
+    'ReAstralPartyMod/vfx/random_number_clash/timelines.json',
+    'ReAstralPartyMod/vfx/random_number_clash/audio/point_change.wav',
+    'ReAstralPartyMod/vfx/random_number_clash/audio/max_point.wav'
+)
+$requiredResources += @(0..9 | ForEach-Object { "ReAstralPartyMod/vfx/random_number_clash/digits/digit_$_.tres" })
+$requiredResources += @(0..5 | ForEach-Object { 'ReAstralPartyMod/vfx/random_number_clash/textures/Common_Internal/bczmcf-{0:000}.png' -f $_ })
+
 if (-not (Test-Path -LiteralPath $PckPath -PathType Leaf)) {
     throw "PCK was not produced: $PckPath"
 }
 
 $pckBytes = [System.IO.File]::ReadAllBytes($PckPath)
 $pckText = [System.Text.Encoding]::GetEncoding(28591).GetString($pckBytes)
+
+# 包索引路径按四字节对齐；长度恰好对齐时没有零终止符，须核对前置长度而非猜测结尾。
+function Test-PckIndexPath([string]$RelativePath) {
+    $pathLength = [System.Text.Encoding]::UTF8.GetByteCount($RelativePath)
+    $paddedLength = [int]([Math]::Ceiling($pathLength / 4.0) * 4)
+    $position = 0
+    while (($position = $pckText.IndexOf($RelativePath, $position, [System.StringComparison]::Ordinal)) -ge 0) {
+        if ($position -ge 4 -and [BitConverter]::ToUInt32($pckBytes, $position - 4) -eq $paddedLength) { return $true }
+        $position += $RelativePath.Length
+    }
+    return $false
+}
+
 $actionTextureHashes = @{}
 foreach ($relativePath in $requiredResources) {
     $resourcePath = Join-Path $ProjectDir $relativePath
     if (-not (Test-Path -LiteralPath $resourcePath -PathType Leaf)) {
         throw "Required resource is missing: $relativePath"
+    }
+
+    # 拼点同时依赖原生场景、动画库和数字材质；非纹理资源也必须真实进入 PCK。
+    if ([System.IO.Path]::GetExtension($resourcePath) -ne '.png') {
+        # Godot 会将文本场景与 AtlasTexture 导出为二进制资源，并在包索引保留原路径的 remap。
+        $hasSourcePath = $pckText.IndexOf("res://$relativePath", [System.StringComparison]::Ordinal) -ge 0
+        $hasRemapPath = $pckText.IndexOf("$relativePath.remap", [System.StringComparison]::Ordinal) -ge 0
+        # 原始 JSON 在包索引中不带 res://，导入音频则保留 .import 与 .sample。
+        $hasRawIndex = Test-PckIndexPath $relativePath
+        $hasImportIndex = Test-PckIndexPath ($relativePath + '.import')
+        if (-not $hasSourcePath -and -not $hasRemapPath -and -not $hasRawIndex -and -not $hasImportIndex) {
+            throw "Exported PCK does not contain required resource path: res://$relativePath"
+        }
+        if ([System.IO.Path]::GetExtension($resourcePath) -eq '.wav') {
+            $metadata = Get-Content -LiteralPath ($resourcePath + '.import') -Raw
+            $sample = [regex]::Match($metadata, 'res://(\.godot/imported/[^"\]]+\.sample)')
+            if (-not $sample.Success -or -not (Test-PckIndexPath $sample.Groups[1].Value)) {
+                throw "Exported PCK does not contain imported audio data: $relativePath"
+            }
+        }
+        continue
     }
 
     $pngBytes = [System.IO.File]::ReadAllBytes($resourcePath)

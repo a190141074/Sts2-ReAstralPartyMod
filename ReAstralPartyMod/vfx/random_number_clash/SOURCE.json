@@ -1,0 +1,931 @@
+{
+  "schema": "reastralparty-random-number-clash-assets-v1",
+  "status": "candidate-partial",
+  "component": "Fight_Com_Point",
+  "sourceArchive": "D:/MOD/APMM-anima",
+  "sourcePlan": {
+    "path": "godot/existing/battle-clash-godot-20261204/project-04/import-plan.json",
+    "sha256": "fd517712da3eb1591bc9fdbcd33d98960a4bb04d9f4a61e47b7bcfc99d749ce9",
+    "nativeTimelineSha256": "3a99e380be76f6b04d56bb39c7eae8f3d9cec6e072ef54833c8d90ab9ef1c5fa"
+  },
+  "copiedFiles": [
+    {
+      "path": "textures/Fight/a90c4q.png",
+      "source": "assets/ui-clash/textures/Fight/a90c4q.png",
+      "sha256": "9057f80e577f5b159b7f876384572cd60e431bf301461bfaf3c6cfbe9a0be210",
+      "bytes": 11059,
+      "byteForByte": true
+    },
+    {
+      "path": "textures/Fight/a90c4r.png",
+      "source": "assets/ui-clash/textures/Fight/a90c4r.png",
+      "sha256": "47f204866fe5390aade74f50eed31b8e3feeef91090bacbb2772dd0cc523f4e3",
+      "bytes": 11271,
+      "byteForByte": true
+    },
+    {
+      "path": "textures/Fight/a90c4s.png",
+      "source": "assets/ui-clash/textures/Fight/a90c4s.png",
+      "sha256": "393e7182416690a42e6d6e9bf3c4f5ecc05c2a59bf6ba920e8f363ef4a926e79",
+      "bytes": 11219,
+      "byteForByte": true
+    },
+    {
+      "path": "textures/Fight/a90c4t.png",
+      "source": "assets/ui-clash/textures/Fight/a90c4t.png",
+      "sha256": "a6057fa5274ed84ea58b27494ef88a8e9dcc23139d9e8d5b49160de47d4a62de",
+      "bytes": 11152,
+      "byteForByte": true
+    },
+    {
+      "path": "textures/Fight/a90c4u.png",
+      "source": "assets/ui-clash/textures/Fight/a90c4u.png",
+      "sha256": "6b18004bd16bdc5240715c92a1cdde98354402ba5bf62f2d361f870357f99b7d",
+      "bytes": 11275,
+      "byteForByte": true
+    },
+    {
+      "path": "textures/Common_Internal/bczmcf-000.png",
+      "source": "assets/ui-clash/textures/Common_Internal/bczmcf-000.png",
+      "sha256": "69b6495f436ed1d7ea1f70abd264ab61aaef8121063203da3b47ada1a9022ed4",
+      "bytes": 1321,
+      "byteForByte": true
+    },
+    {
+      "path": "textures/Common_Internal/bczmcf-001.png",
+      "source": "assets/ui-clash/textures/Common_Internal/bczmcf-001.png",
+      "sha256": "c3ef75e000873cf046d7964dfa2b9e7b13b004392d786baedf06063d4e733b9f",
+      "bytes": 1345,
+      "byteForByte": true
+    },
+    {
+      "path": "textures/Common_Internal/bczmcf-002.png",
+      "source": "assets/ui-clash/textures/Common_Internal/bczmcf-002.png",
+      "sha256": "a6ba5c2567a58bfee103c1c40b71db91bd4d0379d60619bcf1ecf21ece81545e",
+      "bytes": 2146,
+      "byteForByte": true
+    },
+    {
+      "path": "textures/Common_Internal/bczmcf-003.png",
+      "source": "assets/ui-clash/textures/Common_Internal/bczmcf-003.png",
+      "sha256": "7599d139220ab8d5eff76e5d0da50623857055d8e2a60f3f8157fac16545f042",
+      "bytes": 2322,
+      "byteForByte": true
+    },
+    {
+      "path": "textures/Common_Internal/bczmcf-004.png",
+      "source": "assets/ui-clash/textures/Common_Internal/bczmcf-004.png",
+      "sha256": "795afdc5ec44483311a3edeb1d75e30eccb0413bb8ec8f11aba8c9acae1ddee8",
+      "bytes": 2778,
+      "byteForByte": true
+    },
+    {
+      "path": "textures/Common_Internal/bczmcf-005.png",
+      "source": "assets/ui-clash/textures/Common_Internal/bczmcf-005.png",
+      "sha256": "15afee60cfe5a28730da9bb1c071c13d43241788d4f2d2fe778163b787f7b23f",
+      "bytes": 1536,
+      "byteForByte": true
+    },
+    {
+      "path": "textures/Fight/a90c4x.png",
+      "source": "assets/ui-clash/textures/Fight/a90c4x.png",
+      "sha256": "e008404961c25446e744c9f5634a835903b88656dadf392bc94556b8eac1b319",
+      "bytes": 1377,
+      "byteForByte": true
+    },
+    {
+      "path": "textures/Fight/a90c4w.png",
+      "source": "assets/ui-clash/textures/Fight/a90c4w.png",
+      "sha256": "6cdfd4e814a7145193de50a499a2874ba41ba86f7bbabe3d0a8df2f1242ec3bd",
+      "bytes": 4767,
+      "byteForByte": true
+    },
+    {
+      "path": "media/hp02_TMP.json",
+      "source": "assets/ui-clash/media/hp02_TMP.json",
+      "sha256": "1fa819ab51f3f4c21119ef68cb972fa00369a7744e700f56ce74848f978f65ad",
+      "bytes": 13396,
+      "byteForByte": true
+    },
+    {
+      "path": "media/hp02_TMP-alpha-sdf.png",
+      "source": "assets/ui-clash/media/hp02_TMP-alpha-sdf.png",
+      "sha256": "7f23f0be2ab0906ac4042e680b87a9b244824cae2e8cff033b4ea7ac21e9da01",
+      "bytes": 20296,
+      "byteForByte": true
+    },
+    {
+      "path": "visual.gd",
+      "source": "godot/existing/battle-clash-godot-20261204/project-04/visual.gd",
+      "sha256": "10a876d1fe8a93286d9acba676417cc346c78cd0ef8ccd9cfd7a2d437e798632",
+      "bytes": 1360,
+      "byteForByte": true
+    },
+    {
+      "path": "clash_library.res",
+      "source": "godot/existing/battle-clash-godot-20261204/project-04/clash_library.res",
+      "sha256": "19468691e8ea9fe95d221de7519d0b85d1ca808722498b4a0189d553c694f9f2",
+      "bytes": 57769,
+      "byteForByte": true
+    }
+  ],
+  "targetCount": 18,
+  "adaptation": {
+    "root": "Node2D",
+    "targetsPosition": [
+      0,
+      0
+    ],
+    "moviePath": "Targets/n32_valm/Movie",
+    "movieSize": [
+      90,
+      90
+    ],
+    "digitHostPath": "Targets/n38_org7/n51_a90c",
+    "targetIdsAndGroupsPreserved": true,
+    "nativeAnimationLibraryByteForByte": true
+  },
+  "animations": [
+    {
+      "name": "PointChange",
+      "lengthSeconds": 0.3333333507180214,
+      "gaps": [
+        {
+          "sourceIndex": 2,
+          "reason": "声音业务调用尚未绑定。"
+        }
+      ]
+    },
+    {
+      "name": "MaxPoint",
+      "lengthSeconds": 0.7,
+      "gaps": [
+        {
+          "sourceIndex": 4,
+          "reason": "随机抖动尚未还原。"
+        },
+        {
+          "sourceIndex": 5,
+          "reason": "随机抖动尚未还原。"
+        },
+        {
+          "sourceIndex": 6,
+          "reason": "随机抖动尚未还原。"
+        },
+        {
+          "sourceIndex": 7,
+          "reason": "声音业务调用尚未绑定。"
+        }
+      ]
+    },
+    {
+      "name": "ShowDiceEffect",
+      "lengthSeconds": 1.0000000894069672,
+      "gaps": [
+        {
+          "sourceIndex": 1,
+          "reason": "自定义缓动或路径尚未转换。"
+        },
+        {
+          "sourceIndex": 7,
+          "reason": "负尺寸无法由 Control.size 原样表示。"
+        },
+        {
+          "sourceIndex": 23,
+          "reason": "自定义缓动或路径尚未转换。"
+        },
+        {
+          "sourceIndex": 24,
+          "reason": "自定义缓动或路径尚未转换。"
+        },
+        {
+          "sourceIndex": 25,
+          "reason": "自定义缓动或路径尚未转换。"
+        },
+        {
+          "sourceIndex": 26,
+          "reason": "自定义缓动或路径尚未转换。"
+        },
+        {
+          "sourceIndex": 27,
+          "reason": "自定义缓动或路径尚未转换。"
+        },
+        {
+          "sourceIndex": 28,
+          "reason": "自定义缓动或路径尚未转换。"
+        },
+        {
+          "sourceIndex": 29,
+          "reason": "自定义缓动或路径尚未转换。"
+        },
+        {
+          "sourceIndex": 37,
+          "reason": "自定义缓动或路径尚未转换。"
+        },
+        {
+          "sourceIndex": 46,
+          "reason": "循环或往返动作只保留原件。"
+        },
+        {
+          "sourceIndex": 47,
+          "reason": "同属性存在未还原的无限循环动作，独立效果未闭合。"
+        }
+      ]
+    }
+  ],
+  "movie": {
+    "swing": true,
+    "intervalMilliseconds": 33,
+    "repeatDelayMilliseconds": 33,
+    "frames": 6
+  },
+  "font": {
+    "imageSize": [
+      256,
+      256
+    ],
+    "channels": {
+      "rgbMinMax": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "alphaMinMax": [
+        0,
+        255
+      ],
+      "alphaUniqueValues": 251
+    },
+    "distanceChannel": "alpha",
+    "coordinateTransform": "godotY = atlasHeight - unityY - glyphHeight - padding",
+    "digits": [
+      {
+        "digit": 0,
+        "unicode": 48,
+        "glyphIndex": 19,
+        "unityGlyphRect": {
+          "m_X": 71,
+          "m_Y": 10,
+          "m_Width": 39,
+          "m_Height": 56
+        },
+        "godotRegionWithPadding": [
+          62,
+          181,
+          57,
+          74
+        ],
+        "padding": 9,
+        "metrics": {
+          "m_Width": 38.0,
+          "m_Height": 55.515625,
+          "m_HorizontalBearingX": 3.765625,
+          "m_HorizontalBearingY": 54.640625,
+          "m_HorizontalAdvance": 45.4375
+        }
+      },
+      {
+        "digit": 1,
+        "unicode": 49,
+        "glyphIndex": 20,
+        "unityGlyphRect": {
+          "m_X": 68,
+          "m_Y": 162,
+          "m_Width": 16,
+          "m_Height": 54
+        },
+        "godotRegionWithPadding": [
+          59,
+          31,
+          34,
+          72
+        ],
+        "padding": 9,
+        "metrics": {
+          "m_Width": 15.109375,
+          "m_Height": 53.359375,
+          "m_HorizontalBearingX": 15.203125,
+          "m_HorizontalBearingY": 53.359375,
+          "m_HorizontalAdvance": 45.4375
+        }
+      },
+      {
+        "digit": 2,
+        "unicode": 50,
+        "glyphIndex": 21,
+        "unityGlyphRect": {
+          "m_X": 71,
+          "m_Y": 85,
+          "m_Width": 39,
+          "m_Height": 55
+        },
+        "godotRegionWithPadding": [
+          62,
+          107,
+          57,
+          73
+        ],
+        "padding": 9,
+        "metrics": {
+          "m_Width": 37.671875,
+          "m_Height": 54.640625,
+          "m_HorizontalBearingX": 3.921875,
+          "m_HorizontalBearingY": 54.640625,
+          "m_HorizontalAdvance": 45.4375
+        }
+      },
+      {
+        "digit": 3,
+        "unicode": 51,
+        "glyphIndex": 22,
+        "unityGlyphRect": {
+          "m_X": 185,
+          "m_Y": 84,
+          "m_Width": 30,
+          "m_Height": 55
+        },
+        "godotRegionWithPadding": [
+          176,
+          108,
+          48,
+          73
+        ],
+        "padding": 9,
+        "metrics": {
+          "m_Width": 28.640625,
+          "m_Height": 54.234375,
+          "m_HorizontalBearingX": 8.40625,
+          "m_HorizontalBearingY": 53.359375,
+          "m_HorizontalAdvance": 45.4375
+        }
+      },
+      {
+        "digit": 4,
+        "unicode": 52,
+        "glyphIndex": 23,
+        "unityGlyphRect": {
+          "m_X": 129,
+          "m_Y": 10,
+          "m_Width": 40,
+          "m_Height": 54
+        },
+        "godotRegionWithPadding": [
+          120,
+          183,
+          58,
+          72
+        ],
+        "padding": 9,
+        "metrics": {
+          "m_Width": 39.109375,
+          "m_Height": 53.359375,
+          "m_HorizontalBearingX": 3.203125,
+          "m_HorizontalBearingY": 53.359375,
+          "m_HorizontalAdvance": 45.4375
+        }
+      },
+      {
+        "digit": 5,
+        "unicode": 53,
+        "glyphIndex": 24,
+        "unityGlyphRect": {
+          "m_X": 188,
+          "m_Y": 10,
+          "m_Width": 33,
+          "m_Height": 55
+        },
+        "godotRegionWithPadding": [
+          179,
+          182,
+          51,
+          73
+        ],
+        "padding": 9,
+        "metrics": {
+          "m_Width": 32.0,
+          "m_Height": 54.234375,
+          "m_HorizontalBearingX": 6.71875,
+          "m_HorizontalBearingY": 53.359375,
+          "m_HorizontalAdvance": 45.4375
+        }
+      },
+      {
+        "digit": 6,
+        "unicode": 54,
+        "glyphIndex": 25,
+        "unityGlyphRect": {
+          "m_X": 10,
+          "m_Y": 10,
+          "m_Width": 42,
+          "m_Height": 57
+        },
+        "godotRegionWithPadding": [
+          1,
+          180,
+          60,
+          75
+        ],
+        "padding": 9,
+        "metrics": {
+          "m_Width": 40.640625,
+          "m_Height": 56.15625,
+          "m_HorizontalBearingX": 2.40625,
+          "m_HorizontalBearingY": 55.28125,
+          "m_HorizontalAdvance": 45.4375
+        }
+      },
+      {
+        "digit": 7,
+        "unicode": 55,
+        "glyphIndex": 26,
+        "unityGlyphRect": {
+          "m_X": 129,
+          "m_Y": 83,
+          "m_Width": 37,
+          "m_Height": 54
+        },
+        "godotRegionWithPadding": [
+          120,
+          110,
+          55,
+          72
+        ],
+        "padding": 9,
+        "metrics": {
+          "m_Width": 35.921875,
+          "m_Height": 53.359375,
+          "m_HorizontalBearingX": 4.796875,
+          "m_HorizontalBearingY": 53.359375,
+          "m_HorizontalAdvance": 45.4375
+        }
+      },
+      {
+        "digit": 8,
+        "unicode": 56,
+        "glyphIndex": 27,
+        "unityGlyphRect": {
+          "m_X": 10,
+          "m_Y": 162,
+          "m_Width": 39,
+          "m_Height": 56
+        },
+        "godotRegionWithPadding": [
+          1,
+          29,
+          57,
+          74
+        ],
+        "padding": 9,
+        "metrics": {
+          "m_Width": 37.921875,
+          "m_Height": 55.515625,
+          "m_HorizontalBearingX": 3.765625,
+          "m_HorizontalBearingY": 54.640625,
+          "m_HorizontalAdvance": 45.4375
+        }
+      },
+      {
+        "digit": 9,
+        "unicode": 57,
+        "glyphIndex": 28,
+        "unityGlyphRect": {
+          "m_X": 10,
+          "m_Y": 86,
+          "m_Width": 42,
+          "m_Height": 57
+        },
+        "godotRegionWithPadding": [
+          1,
+          104,
+          60,
+          75
+        ],
+        "padding": 9,
+        "metrics": {
+          "m_Width": 40.640625,
+          "m_Height": 56.15625,
+          "m_HorizontalBearingX": 2.40625,
+          "m_HorizontalBearingY": 54.640625,
+          "m_HorizontalAdvance": 45.4375
+        }
+      }
+    ]
+  },
+  "unrestoredBoundaries": [
+    {
+      "code": "movie-current-frame-unspecified",
+      "targetId": "n32_valm",
+      "message": "XML没有指定当前帧；保留frame和texture为空，不选择初始帧。",
+      "playing": false
+    },
+    {
+      "code": "movie-timing-out-of-scope",
+      "targetId": "n32_valm",
+      "message": "这里只关联既有电影帧，不转换或启动电影播放；原生毫秒间隔与恢复FPS不等价。",
+      "nativeIntervalMilliseconds": 33,
+      "nativeRepeatDelayMilliseconds": 33,
+      "restoredFps": 24
+    },
+    {
+      "code": "static-base-only",
+      "targetId": null,
+      "message": "position、scale、pivot、rotation、alpha、visible的缺省值只表示静态基础值；inferredProperties标明来源缺省，effectiveVisible保持未知。",
+      "sourceFile": "F:/rust-cache/APMM-anima/battle-clash-ui-20261203/fairygui-project/assets/Fight/Components/DicePoint/Fight_Com_Point.xml",
+      "controlProperties": {
+        "position": "position",
+        "size": "size",
+        "scale": "scale",
+        "alpha": "modulate:a",
+        "visible": "visible",
+        "rotation": "rotation_degrees"
+      }
+    },
+    {
+      "code": "controller-runtime-unresolved",
+      "targetId": null,
+      "message": "保留controller声明，未执行运行时页选择。staticControllerVisible仅代表有明确证据的XML默认页。",
+      "controller": {
+        "name": "player",
+        "pages": "0,1号,1,2号,2,3号,3,4号,6,PM",
+        "selected": "0"
+      },
+      "sourceFile": "F:/rust-cache/APMM-anima/battle-clash-ui-20261203/fairygui-project/assets/Fight/Components/DicePoint/Fight_Com_Point.xml"
+    },
+    {
+      "code": "gear-runtime-unresolved",
+      "targetId": "n23_hbd6",
+      "message": "保留gear原始属性，不覆盖节点源静态值。",
+      "gear": {
+        "type": "gearDisplay",
+        "controller": "player",
+        "pages": "0"
+      }
+    },
+    {
+      "code": "gear-runtime-unresolved",
+      "targetId": "n24_hbd6",
+      "message": "保留gear原始属性，不覆盖节点源静态值。",
+      "gear": {
+        "type": "gearDisplay",
+        "controller": "player",
+        "pages": "2"
+      }
+    },
+    {
+      "code": "gear-runtime-unresolved",
+      "targetId": "n25_hbd6",
+      "message": "保留gear原始属性，不覆盖节点源静态值。",
+      "gear": {
+        "type": "gearDisplay",
+        "controller": "player",
+        "pages": "1"
+      }
+    },
+    {
+      "code": "gear-runtime-unresolved",
+      "targetId": "n26_hbd6",
+      "message": "保留gear原始属性，不覆盖节点源静态值。",
+      "gear": {
+        "type": "gearDisplay",
+        "controller": "player",
+        "pages": "3"
+      }
+    },
+    {
+      "code": "gear-runtime-unresolved",
+      "targetId": "n41_kqgj",
+      "message": "保留gear原始属性，不覆盖节点源静态值。",
+      "gear": {
+        "type": "gearDisplay",
+        "controller": "player",
+        "pages": "6"
+      }
+    },
+    {
+      "code": "pivot-anchor-coordinate-unresolved",
+      "targetId": "n32_valm",
+      "message": "position、归一化pivot与anchor保留源值；未执行FairyGUI锚定语义到Control偏移的坐标换算。",
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "anchor": false
+    },
+    {
+      "code": "pivot-anchor-coordinate-unresolved",
+      "targetId": "n39_sfrg",
+      "message": "position、归一化pivot与anchor保留源值；未执行FairyGUI锚定语义到Control偏移的坐标换算。",
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "anchor": true
+    },
+    {
+      "code": "gear-runtime-unresolved",
+      "targetId": "n51_a90c",
+      "message": "保留gear原始属性，不覆盖节点源静态值。",
+      "gear": {
+        "type": "gearColor",
+        "controller": "player",
+        "pages": "1,2,3,6",
+        "values": "#000000,#94ff46|#000000,#4386f4|#000000,#ffb346|#000000,#ca46ff",
+        "default": "#000000,#ff0000"
+      }
+    },
+    {
+      "code": "font-binding-unresolved",
+      "targetId": "n51_a90c",
+      "message": "只保留真实字体名和源文本属性；未建立字体文件映射，不使用替代字体。",
+      "font": "hp02_TMP"
+    },
+    {
+      "code": "pivot-anchor-coordinate-unresolved",
+      "targetId": "n51_a90c",
+      "message": "position、归一化pivot与anchor保留源值；未执行FairyGUI锚定语义到Control偏移的坐标换算。",
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "anchor": false
+    },
+    {
+      "code": "font-binding-unresolved",
+      "targetId": "n40_sagb",
+      "message": "只保留真实字体名和源文本属性；未建立字体文件映射，不使用替代字体。",
+      "font": "hp02_TMP"
+    },
+    {
+      "code": "pivot-anchor-coordinate-unresolved",
+      "targetId": "n40_sagb",
+      "message": "position、归一化pivot与anchor保留源值；未执行FairyGUI锚定语义到Control偏移的坐标换算。",
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "anchor": false
+    },
+    {
+      "code": "group-runtime-unresolved",
+      "targetId": "n38_org7",
+      "message": "保留组及成员ID；未改挂父节点、应用组显隐继承或重算advanced布局。",
+      "members": [
+        "n33_valm",
+        "n39_sfrg",
+        "n51_a90c",
+        "n40_sagb"
+      ],
+      "sourceAttributes": {
+        "id": "n38_org7",
+        "name": "group_Point",
+        "advanced": "true",
+        "xy": "0,0",
+        "size": "160,160",
+        "visible": "false"
+      }
+    },
+    {
+      "code": "relation-layout-unresolved",
+      "targetId": "n44_kfun",
+      "message": "保留relation引用，不推导父容器尺寸变化后的布局。",
+      "relation": {
+        "target": "",
+        "sidePair": "center-center,middle-middle"
+      }
+    },
+    {
+      "code": "pivot-anchor-coordinate-unresolved",
+      "targetId": "n44_kfun",
+      "message": "position、归一化pivot与anchor保留源值；未执行FairyGUI锚定语义到Control偏移的坐标换算。",
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "anchor": false
+    },
+    {
+      "code": "relation-layout-unresolved",
+      "targetId": "n45_kfun",
+      "message": "保留relation引用，不推导父容器尺寸变化后的布局。",
+      "relation": {
+        "target": "",
+        "sidePair": "center-center,middle-middle"
+      }
+    },
+    {
+      "code": "pivot-anchor-coordinate-unresolved",
+      "targetId": "n45_kfun",
+      "message": "position、归一化pivot与anchor保留源值；未执行FairyGUI锚定语义到Control偏移的坐标换算。",
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "anchor": false
+    },
+    {
+      "code": "relation-layout-unresolved",
+      "targetId": "n46_kfun",
+      "message": "保留relation引用，不推导父容器尺寸变化后的布局。",
+      "relation": {
+        "target": "",
+        "sidePair": "center-center,middle-middle"
+      }
+    },
+    {
+      "code": "pivot-anchor-coordinate-unresolved",
+      "targetId": "n46_kfun",
+      "message": "position、归一化pivot与anchor保留源值；未执行FairyGUI锚定语义到Control偏移的坐标换算。",
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "anchor": false
+    },
+    {
+      "code": "relation-layout-unresolved",
+      "targetId": "n47_kfun",
+      "message": "保留relation引用，不推导父容器尺寸变化后的布局。",
+      "relation": {
+        "target": "",
+        "sidePair": "center-center,middle-middle"
+      }
+    },
+    {
+      "code": "pivot-anchor-coordinate-unresolved",
+      "targetId": "n47_kfun",
+      "message": "position、归一化pivot与anchor保留源值；未执行FairyGUI锚定语义到Control偏移的坐标换算。",
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "anchor": false
+    },
+    {
+      "code": "relation-layout-unresolved",
+      "targetId": "n48_kfun",
+      "message": "保留relation引用，不推导父容器尺寸变化后的布局。",
+      "relation": {
+        "target": "",
+        "sidePair": "center-center,middle-middle"
+      }
+    },
+    {
+      "code": "pivot-anchor-coordinate-unresolved",
+      "targetId": "n48_kfun",
+      "message": "position、归一化pivot与anchor保留源值；未执行FairyGUI锚定语义到Control偏移的坐标换算。",
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "anchor": false
+    },
+    {
+      "code": "relation-layout-unresolved",
+      "targetId": "n50_kfun",
+      "message": "保留relation引用，不推导父容器尺寸变化后的布局。",
+      "relation": {
+        "target": "",
+        "sidePair": "center-center,middle-middle"
+      }
+    },
+    {
+      "code": "pivot-anchor-coordinate-unresolved",
+      "targetId": "n50_kfun",
+      "message": "position、归一化pivot与anchor保留源值；未执行FairyGUI锚定语义到Control偏移的坐标换算。",
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "anchor": false
+    },
+    {
+      "code": "pivot-anchor-coordinate-unresolved",
+      "targetId": "n43_ln7f",
+      "message": "position、归一化pivot与anchor保留源值；未执行FairyGUI锚定语义到Control偏移的坐标换算。",
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "anchor": false
+    },
+    {
+      "code": "negative-control-size",
+      "targetId": "n50_kfun",
+      "message": "源动作包含负尺寸，不能直接写入Control.size；这里只记录缺口，不裁剪、取绝对值或转换动作。",
+      "transition": "ShowDiceEffect",
+      "itemIndex": 7,
+      "field": "startValue",
+      "value": [
+        -2,
+        220
+      ],
+      "sourceAttributes": {
+        "time": "0",
+        "type": "Size",
+        "target": "n50_kfun",
+        "duration": "5.2",
+        "tween": "true",
+        "startValue": "-2,220",
+        "endValue": "240,220"
+      }
+    },
+    {
+      "targetId": "n32_valm",
+      "code": "movie-runtime-unmapped",
+      "message": "六帧及原始毫秒间隔保留；源未指定当前帧时不选择首帧，未恢复运行时播放与触发。"
+    },
+    {
+      "targetId": "n39_sfrg",
+      "code": "pivot-anchor-candidate",
+      "message": "仅保存归一化枢轴并设置 pivot_offset；anchor 坐标换算尚未实现，未验证实机同帧视觉。"
+    },
+    {
+      "targetId": "n51_a90c",
+      "code": "font-rendering-unmapped",
+      "message": "原始文本和字体字段保留，尚未重建 TMP 字形渲染；不填造运行时点数。"
+    },
+    {
+      "targetId": "n40_sagb",
+      "code": "font-rendering-unmapped",
+      "message": "原始文本和字体字段保留，尚未重建 TMP 字形渲染；不填造运行时点数。"
+    }
+  ],
+  "runtimeAdaptation": {
+    "version": "0.6.191",
+    "position": "viewport center X, display origin at 24 percent viewport height",
+    "glyphScaling": "KeepCentered, same atlas pixel scale for every digit",
+    "nativeTimelines": {
+      "path": "timelines.json",
+      "source": "D:/MOD/APMM-anima/godot/existing/battle-clash-godot-20261204/project-04/native-source.json",
+      "sourceSha256": "3a99e380be76f6b04d56bb39c7eae8f3d9cec6e072ef54833c8d90ab9ef1c5fa",
+      "actions": {
+        "PointChange": 5,
+        "MaxPoint": 18,
+        "ShowDiceEffect": 48
+      },
+      "showDiceEffectDurationSeconds": 1.0,
+      "infiniteTailPolicy": "Sample through final finite endpoint and end local presentation; original unbounded tween scheduling is not claimed."
+    },
+    "audio": [
+      {
+        "configId": 509,
+        "eventName": "Role_Common_Fight_Dice",
+        "source": "D:\\MOD\\APMM-anima\\assets\\ui-clash\\audio\\media\\509-Role_Common_Fight_Dice-808157903.wem",
+        "sourceSha256": "f8a0e2b17e2d38171eaa400443fce1257f2c485d5f58c72c3637743ab34c75b5",
+        "output": "audio/point_change.wav",
+        "outputSha256": "b303c61950ec9e0fe0a74782d23571afed47621f3795e907ecb03f7e264ec6ab",
+        "encoding": "PCM",
+        "bitsPerSample": 16,
+        "channels": 2,
+        "sampleRate": 48000,
+        "frames": 57679,
+        "durationSeconds": 1.2016458333333333
+      },
+      {
+        "configId": 510,
+        "eventName": "Role_Common_Fight_DiceMax",
+        "source": "D:\\MOD\\APMM-anima\\assets\\ui-clash\\audio\\media\\510-Role_Common_Fight_DiceMax-113904988.wem",
+        "sourceSha256": "b37bf6e48686087ef3aa3d4104abf56af3dd949baff1af4bc17c067685d8bfe9",
+        "output": "audio/max_point.wav",
+        "outputSha256": "38484a30938485c850fd22ed145ecce19c1fdcee6225f76e79f0a6abca59d1fa",
+        "encoding": "PCM",
+        "bitsPerSample": 16,
+        "channels": 2,
+        "sampleRate": 44100,
+        "frames": 45470,
+        "durationSeconds": 1.0310657596371882
+      }
+    ],
+    "cueTiming": "One cue at reveal start (0.42s), ordinary 509 or maximum 510; two digits share one sound.",
+    "routing": "Godot AudioStreamPlayer SFX bus -> native Master",
+    "audioDecoding": {
+      "release": "r2168",
+      "published": "2026-10-25T17:27:13Z",
+      "url": "https://github.com/vgmstream/vgmstream/releases/download/r2168/vgmstream-win64.zip",
+      "sha256": "692d45070852a35c1fa42726aa3c9de528e44eec925d37d99b1074256b99a229"
+    },
+    "boundaries": [
+      "Original source gaps remain as archive provenance. Runtime uses raw action sampling instead of old partial AnimationLibrary.",
+      "Shake is a local deterministic visual hash, not gameplay RNG.",
+      "Wwise object tail/mixing parameters and original infinite runtime scheduling remain unverified.",
+      "Production game and real multiplayer are not exercised by isolated rendering."
+    ]
+  },
+  "activePresentation": {
+    "version": "0.6.192",
+    "default": "Show: confirmed 0.6.189 normal AnimationPlayer presentation, 1.65 seconds",
+    "special": "ShowSpecial only: preserved native sampling, 2.04 seconds",
+    "maximumResult": "Normal card plays do not select special effects, including damage 33 and bonus damage 20.",
+    "retained": "24 percent viewport height; uniform glyph pixel scale; ordinary SFX",
+    "authority": "Pure local presentation. No gameplay RNG, damage command or PlayerChoiceContext changes."
+  }
+}

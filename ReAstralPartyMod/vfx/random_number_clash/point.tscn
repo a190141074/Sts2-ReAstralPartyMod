@@ -1,0 +1,336 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="AnimationLibrary" path="res://ReAstralPartyMod/vfx/random_number_clash/clash_library.res" id="1"]
+[ext_resource type="Script" path="res://ReAstralPartyMod/vfx/random_number_clash/visual.gd" id="2"]
+[ext_resource type="Texture2D" path="res://ReAstralPartyMod/vfx/random_number_clash/textures/Fight/a90c4q.png" id="3"]
+[ext_resource type="Texture2D" path="res://ReAstralPartyMod/vfx/random_number_clash/textures/Fight/a90c4r.png" id="4"]
+[ext_resource type="Texture2D" path="res://ReAstralPartyMod/vfx/random_number_clash/textures/Fight/a90c4s.png" id="5"]
+[ext_resource type="Texture2D" path="res://ReAstralPartyMod/vfx/random_number_clash/textures/Fight/a90c4t.png" id="6"]
+[ext_resource type="Texture2D" path="res://ReAstralPartyMod/vfx/random_number_clash/textures/Fight/a90c4u.png" id="7"]
+[ext_resource type="Texture2D" path="res://ReAstralPartyMod/vfx/random_number_clash/textures/Fight/a90c4x.png" id="8"]
+[ext_resource type="Texture2D" path="res://ReAstralPartyMod/vfx/random_number_clash/textures/Fight/a90c4w.png" id="9"]
+[ext_resource type="Texture2D" path="res://ReAstralPartyMod/vfx/random_number_clash/textures/Common_Internal/bczmcf-000.png" id="10"]
+
+[node name="ClashPoint" type="Node2D"]
+
+[node name="Targets" type="Control" parent="."]
+mouse_filter = 2
+
+[node name="n23_hbd6" type="Control" parent="Targets"]
+visible = true
+offset_left = 0
+offset_top = 0
+offset_right = 160
+offset_bottom = 160
+scale = Vector2(1, 1)
+rotation = 0
+pivot_offset = Vector2(0, 0)
+modulate = Color(1, 1, 1, 1)
+mouse_filter = 2
+
+[node name="Image" type="TextureRect" parent="Targets/n23_hbd6"]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("3")
+expand_mode = 1
+
+[node name="n24_hbd6" type="Control" parent="Targets"]
+visible = false
+offset_left = 0
+offset_top = 0
+offset_right = 160
+offset_bottom = 160
+scale = Vector2(1, 1)
+rotation = 0
+pivot_offset = Vector2(0, 0)
+modulate = Color(1, 1, 1, 1)
+mouse_filter = 2
+
+[node name="Image" type="TextureRect" parent="Targets/n24_hbd6"]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("4")
+expand_mode = 1
+
+[node name="n25_hbd6" type="Control" parent="Targets"]
+visible = false
+offset_left = 0
+offset_top = 0
+offset_right = 160
+offset_bottom = 160
+scale = Vector2(1, 1)
+rotation = 0
+pivot_offset = Vector2(0, 0)
+modulate = Color(1, 1, 1, 1)
+mouse_filter = 2
+
+[node name="Image" type="TextureRect" parent="Targets/n25_hbd6"]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("5")
+expand_mode = 1
+
+[node name="n26_hbd6" type="Control" parent="Targets"]
+visible = false
+offset_left = 0
+offset_top = 0
+offset_right = 160
+offset_bottom = 160
+scale = Vector2(1, 1)
+rotation = 0
+pivot_offset = Vector2(0, 0)
+modulate = Color(1, 1, 1, 1)
+mouse_filter = 2
+
+[node name="Image" type="TextureRect" parent="Targets/n26_hbd6"]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("6")
+expand_mode = 1
+
+[node name="n41_kqgj" type="Control" parent="Targets"]
+visible = false
+offset_left = 0
+offset_top = 0
+offset_right = 160
+offset_bottom = 160
+scale = Vector2(1, 1)
+rotation = 0
+pivot_offset = Vector2(0, 0)
+modulate = Color(1, 1, 1, 1)
+mouse_filter = 2
+
+[node name="Image" type="TextureRect" parent="Targets/n41_kqgj"]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("7")
+expand_mode = 1
+
+[node name="n32_valm" type="Control" parent="Targets"]
+visible = true
+offset_left = 35
+offset_top = 35
+offset_right = 125
+offset_bottom = 125
+scale = Vector2(1, 1)
+rotation = 0
+pivot_offset = Vector2(45, 45)
+modulate = Color(1, 1, 1, 1)
+mouse_filter = 2
+
+[node name="Movie" type="TextureRect" parent="Targets/n32_valm"]
+offset_right = 90.0
+offset_bottom = 90.0
+mouse_filter = 2
+texture = ExtResource("10")
+expand_mode = 1
+
+[node name="n38_org7" type="Control" parent="Targets"]
+visible = false
+offset_left = 0
+offset_top = 0
+offset_right = 160
+offset_bottom = 160
+scale = Vector2(1, 1)
+rotation = 0
+pivot_offset = Vector2(0, 0)
+modulate = Color(1, 1, 1, 1)
+mouse_filter = 2
+
+[node name="n33_valm" type="Control" parent="Targets/n38_org7"]
+visible = true
+offset_left = 35
+offset_top = 35
+offset_right = 125
+offset_bottom = 125
+scale = Vector2(1, 1)
+rotation = 0
+pivot_offset = Vector2(0, 0)
+modulate = Color(1, 1, 1, 1)
+mouse_filter = 2
+
+[node name="Image" type="TextureRect" parent="Targets/n38_org7/n33_valm"]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("8")
+expand_mode = 1
+
+[node name="n39_sfrg" type="Control" parent="Targets/n38_org7"]
+visible = false
+offset_left = 79
+offset_top = 80
+offset_right = 100
+offset_bottom = 100
+scale = Vector2(1, 1)
+rotation = 0
+pivot_offset = Vector2(10.5, 10)
+modulate = Color(1, 1, 1, 1)
+mouse_filter = 2
+script = ExtResource("2")
+shape_kind = "rect"
+fill_color = Color(1, 1, 1, 0)
+border_color = Color(1, 1, 1, 1)
+border_width = 0
+
+[node name="n51_a90c" type="Control" parent="Targets/n38_org7"]
+visible = true
+offset_left = 50
+offset_top = 16
+offset_right = 111
+offset_bottom = 145
+scale = Vector2(1, 1)
+rotation = 0
+pivot_offset = Vector2(30.5, 64.5)
+modulate = Color(1, 1, 1, 1)
+mouse_filter = 2
+
+[node name="n40_sagb" type="Control" parent="Targets/n38_org7"]
+visible = false
+offset_left = 0
+offset_top = 0
+offset_right = 160
+offset_bottom = 160
+scale = Vector2(1, 1)
+rotation = 0
+pivot_offset = Vector2(80, 80)
+modulate = Color(1, 1, 1, 1)
+mouse_filter = 2
+
+[node name="n44_kfun" type="Control" parent="Targets"]
+visible = false
+offset_left = 80
+offset_top = 128
+offset_right = 82
+offset_bottom = 148
+scale = Vector2(1, 1)
+rotation = 0
+pivot_offset = Vector2(1, 10)
+modulate = Color(1, 1, 1, 0.5)
+mouse_filter = 2
+script = ExtResource("2")
+shape_kind = "rect"
+fill_color = Color(0.658823529, 0.658823529, 0.658823529, 1)
+border_color = Color(1, 1, 1, 1)
+border_width = 0
+
+[node name="n45_kfun" type="Control" parent="Targets"]
+visible = false
+offset_left = 20
+offset_top = 20
+offset_right = 140
+offset_bottom = 140
+scale = Vector2(1, 1)
+rotation = 0
+pivot_offset = Vector2(60, 60)
+modulate = Color(1, 1, 1, 0.5)
+mouse_filter = 2
+script = ExtResource("2")
+shape_kind = "ellipse"
+fill_color = Color(1, 1, 1, 0)
+border_color = Color(0.658823529, 0.658823529, 0.658823529, 1)
+border_width = 6
+
+[node name="n46_kfun" type="Control" parent="Targets"]
+visible = false
+offset_left = 23
+offset_top = 70
+offset_right = 25
+offset_bottom = 90
+scale = Vector2(1, 1)
+rotation = 1.57079632679
+pivot_offset = Vector2(1, 10)
+modulate = Color(1, 1, 1, 0.5)
+mouse_filter = 2
+script = ExtResource("2")
+shape_kind = "rect"
+fill_color = Color(0.658823529, 0.658823529, 0.658823529, 1)
+border_color = Color(1, 1, 1, 1)
+border_width = 0
+
+[node name="n47_kfun" type="Control" parent="Targets"]
+visible = false
+offset_left = 80
+offset_top = 13
+offset_right = 82
+offset_bottom = 33
+scale = Vector2(1, 1)
+rotation = 0
+pivot_offset = Vector2(1, 10)
+modulate = Color(1, 1, 1, 0.5)
+mouse_filter = 2
+script = ExtResource("2")
+shape_kind = "rect"
+fill_color = Color(0.658823529, 0.658823529, 0.658823529, 1)
+border_color = Color(1, 1, 1, 1)
+border_width = 0
+
+[node name="n48_kfun" type="Control" parent="Targets"]
+visible = false
+offset_left = 137
+offset_top = 70
+offset_right = 139
+offset_bottom = 90
+scale = Vector2(1, 1)
+rotation = 1.57079632679
+pivot_offset = Vector2(1, 10)
+modulate = Color(1, 1, 1, 0.5)
+mouse_filter = 2
+script = ExtResource("2")
+shape_kind = "rect"
+fill_color = Color(0.658823529, 0.658823529, 0.658823529, 1)
+border_color = Color(1, 1, 1, 1)
+border_width = 0
+
+[node name="n50_kfun" type="Control" parent="Targets"]
+visible = false
+offset_left = 20
+offset_top = 20
+offset_right = 140
+offset_bottom = 140
+scale = Vector2(1, 1)
+rotation = 0
+pivot_offset = Vector2(60, 60)
+modulate = Color(1, 1, 1, 1)
+mouse_filter = 2
+script = ExtResource("2")
+shape_kind = "ellipse"
+fill_color = Color(1, 1, 1, 0)
+border_color = Color(0.658823529, 0.658823529, 0.658823529, 1)
+border_width = 0
+
+[node name="n43_ln7f" type="Control" parent="Targets"]
+visible = false
+offset_left = -2
+offset_top = 0
+offset_right = 161
+offset_bottom = 163
+scale = Vector2(1, 1)
+rotation = 0
+pivot_offset = Vector2(81.5, 81.5)
+modulate = Color(1, 1, 1, 1)
+mouse_filter = 2
+
+[node name="Image" type="TextureRect" parent="Targets/n43_ln7f"]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("9")
+expand_mode = 1
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+libraries = {
+&"": ExtResource("1")
+}
