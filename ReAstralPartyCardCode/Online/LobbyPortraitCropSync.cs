@@ -36,6 +36,7 @@ internal sealed class LobbyPortraitCropSync : IDisposable
     private bool _broadcast;
     private bool _disposed;
     private bool _registered;
+    private readonly LobbyPortraitCropTransport? _transport;
 
     internal event Action? Changed;
 
@@ -50,7 +51,7 @@ internal sealed class LobbyPortraitCropSync : IDisposable
         _session = _peerSession.Session;
         if (_net.Type is NetGameType.Host or NetGameType.Client)
         {
-            _net.RegisterMessageHandler<LobbyPortraitCropMessage>(Receive);
+            _transport = new LobbyPortraitCropTransport(_net, Receive);
             _net.Disconnected += OnDisconnected;
             _registered = true;
         }
@@ -65,7 +66,10 @@ internal sealed class LobbyPortraitCropSync : IDisposable
         return playerId == _net.NetId
             ? LobbyPortraitCropPreferences.Read(characterId,
                 _lobby.Players.FirstOrDefault(player => player.id == playerId).character?.CharacterSelectBg)
-            : LobbyPortraitCrop.Default;
+            : CurrentCharacter(playerId) == characterId
+                ? LobbyPortraitCropProfile.Read(characterId,
+                    _lobby.Players.FirstOrDefault(player => player.id == playerId).character?.CharacterSelectBg)
+                : LobbyPortraitCrop.Default;
     }
 
     /// <summary>只编辑本机当前角色，立即更新预览；不写盘，也不在鼠标移动时直接发包。</summary>
@@ -173,31 +177,35 @@ internal sealed class LobbyPortraitCropSync : IDisposable
             var entries = Capture();
             foreach (var (id, peer) in _peers.OrderBy(pair => pair.Key).ToArray())
                 if (_broadcast || _replyPeers.Contains(id))
-                    _net.SendMessage(new LobbyPortraitCropMessage
+                {
+                    var sent = _transport?.SendToPeer(new LobbyPortraitCropMessage
                     {
                         Operation = LobbyPortraitCropOperation.Snapshot, RoomSession = _session,
                         PeerSession = peer.Session, RequestRevision = peer.Request, Revision = _hostRevision, Entries = entries
-                    }, id);
+                    }, id) == true;
+                    // 可靠模式的发送入口仍可能限流或暂时不可达，只有成功入队才清掉此玩家的重试。
+                    if (sent) _replyPeers.Remove(id);
+                    else _replyPeers.Add(id);
+                }
             _broadcast = false;
-            _replyPeers.Clear();
         }
         else
         {
             if (HostId == 0) return;
             if (_needSnapshot && (force || _retryElapsed >= 1))
-                _net.SendMessage(new LobbyPortraitCropMessage
+                _transport?.SendToHost(new LobbyPortraitCropMessage
                 {
                     Operation = LobbyPortraitCropOperation.Request, RoomSession = _hostSession, PeerSession = _session,
                     RequestRevision = _requestRevision, Entries = []
-                });
+                }, HostId);
             else if (_hostSession.Length != 0 && _pendingLocal && _localCharacter.Length != 0 &&
                      (force || _retryElapsed >= 1 || _lastSentLocal != _localRevision))
             {
-                _net.SendMessage(new LobbyPortraitCropMessage
+                _transport?.SendToHost(new LobbyPortraitCropMessage
                 {
                     Operation = LobbyPortraitCropOperation.Proposal, RoomSession = _hostSession, PeerSession = _session,
                     RequestRevision = _requestRevision, Entries = [_entries[(_net.NetId, _localCharacter)]]
-                });
+                }, HostId);
                 _lastSentLocal = _localRevision;
             }
             else return;
@@ -217,7 +225,8 @@ internal sealed class LobbyPortraitCropSync : IDisposable
 
     private void Receive(LobbyPortraitCropMessage message, ulong sender)
     {
-        if (_disposed || message.PeerSession?.Length != 32 || message.RequestRevision <= 0 ||
+        if (_disposed || message.Version != LobbyPortraitCropMessage.Schema ||
+            !Enum.IsDefined(message.Operation) || message.PeerSession?.Length != 32 || message.RequestRevision <= 0 ||
             message.Revision < 0 || message.Entries == null || message.Entries.Length > 256) return;
         RefreshRoster();
         if (_net.Type == NetGameType.Host) ReceiveOwner(message, sender);
@@ -307,7 +316,7 @@ internal sealed class LobbyPortraitCropSync : IDisposable
         _disposed = true;
         if (_registered)
         {
-            _net.UnregisterMessageHandler<LobbyPortraitCropMessage>(Receive);
+            _transport?.Dispose();
             _net.Disconnected -= OnDisconnected;
             _registered = false;
         }

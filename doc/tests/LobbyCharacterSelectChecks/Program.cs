@@ -40,7 +40,13 @@ try
     Check(LobbyCharacterGeometry.ShouldShowOverview(false, true, true), "未准备时可主动预览准备总览");
     Check(!LobbyCharacterGeometry.ShouldShowOverview(false, false, true), "退出预览且未准备时恢复原生选择画面");
     Check(LobbyCharacterGeometry.ShouldShowOverview(true, false, true), "原生准备状态仍自动显示准备总览");
-    Check(!LobbyCharacterGeometry.ShouldShowOverview(false, true, false), "客户端不能以本机预览开关改写准备总览");
+    Check(!LobbyCharacterGeometry.ShouldShowOverview(false, true, false), "未开放预览时忽略本机预览开关");
+    Check(LobbyCharacterGeometry.ShouldShowPortrait(true, true, false, true), "预览展示尚未准备的队友取景");
+    Check(LobbyCharacterGeometry.ShouldShowPortrait(true, true, true, true), "预览保留已准备队友的取景");
+    Check(LobbyCharacterGeometry.ShouldShowPortrait(true, true, true, false), "关闭预览后已准备队友仍展示取景");
+    Check(!LobbyCharacterGeometry.ShouldShowPortrait(true, true, false, false), "关闭预览后未准备队友恢复选角占位");
+    Check(!LobbyCharacterGeometry.ShouldShowPortrait(true, false, false, true), "空位或未选角色不生成预览画像");
+    Check(!LobbyCharacterGeometry.ShouldShowPortrait(false, true, true, true), "退出总览时隐藏全部竖框画像");
     Check(LobbyCharacterGeometry.UseReadyHoverSkin(true, true, false), "鼠标悬停应用确认按钮悬停贴图");
     Check(LobbyCharacterGeometry.UseReadyHoverSkin(true, false, true), "手柄焦点应用确认按钮悬停贴图");
     Check(!LobbyCharacterGeometry.UseReadyHoverSkin(false, true, false), "禁用确认按钮不显示悬停状态");

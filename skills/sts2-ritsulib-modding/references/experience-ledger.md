@@ -234,6 +234,12 @@
 - 下次自检：1) 前序线程是否已有明确确认、图标来源、用户更正或安装授权；2) 把用户编号要求逐条映射到节点、屏幕坐标和点击矩形；3) 对照原截图核验素材、底部形状和位置，并验证相邻控件实际鼠标命中；4) 用户指定原图后复用已经提取并有哈希记录的原始字节，不重开无关资产检索、不滤镜重编码；5) 遇到催促或“别测”时不启动新场景测试，先完成已授权生产修复与安装；6) 旧变体使 bundle 阻塞时保护它们，隔离打包当前目标并走完整校验；7) 失败测试若早于目标断言，只报告为前置夹具失败，不当作目标 UI 通过或阻止授权安装的理由。
 - 验证边界：`skill-creator` 的 quick_validate、`git diff --check` 与两个安装镜像校验通过。本次只改 skill／经验文档，没有构建或重装产品。此前产品层构建／资源导出通过、当前版本文件安装哈希通过；隔离场景检查未通过且未重跑，图标并排、底边半圆和真实游戏点击尚无新鲜运行证据，不得称为场景验收完成。
 
+### ReAstralParty 双版本构建：2026-12-05 人格主动技能分支与结束诊断
+
+- 修改位置：`Online/PersonSkillActivationAction.Execute`。风险：直接使用 0.114 的三参数 `BranchingPlayerChoiceContext`，在真实 0.111.1 依赖下缺少 `GameActionType` 参数而无法编译；不能为兼容绕过分支选择或丢弃现有 `PlayerChoiceContext`。依据：`_build_verify/stable111/bin/sts2.dll` 的四参数重载为 `(AbstractModel, ulong, GameActionType, PlayerChoiceContext)`，当前 0.114 DLL 为三参数；仓库及 RitsuLib 已用 `STS2_AT_LEAST_0_113_0` 区分该轮 API。修正：仅在旧版分支显式传入与技能描述符一致的 `CombatPlayPhaseOnly`，保留卡牌来源、所有者、上下文、完整异步等待和原技能结算。下次修改前自检：逐个对照实际两版重载和描述符阶段；不得改请求权威、序号消费、目标、冷却、临时牌或跨玩家选择生命周期。
+- 修改位置：`Scripts/RestRoomChecksumDiagnostics.Register` 的 `RunEndedEvent` 观察器。风险：旧 `RunManager` 无 `HasRunEnded`；直接删除保护可能使旧结束事件解除当前新局的观察。依据：真实旧 DLL 提供 `IsGameOver`、`IsAbandoned`；RitsuLib 的结束 Hook 同样按 `STS2_AT_LEAST_0_113_0` 分流 `HasRunEnded`。修正：新版条件保持原样；旧版仅在当前局已结束或放弃时解绑，不生成 checksum 或玩法命令。下次修改前自检：核对实际版本属性、原生结束事件及新局初始化复位，不把诊断清理改成玩法状态修改。
+- 验证边界：本项完成真实 DLL 签名对照、局部差异和空白检查；不另起完整构建，由当前双版本 bundle 构建验证两种编译分支。没有本轮真实双人主动技能选择或 checksum 日志，仍需主客机各发动一次带跨玩家选择的技能并核对正常收尾。
+
 ## Verification gate
 
 完成前必须回答：

@@ -8,6 +8,7 @@ internal static class LobbyCharacterTheme
 {
     private const string Root = "res://ReAstralPartyMod/images/ui/lobby_character/";
     internal static Font PartyFont => ResourceLoader.Load<Font>("res://ReAstralPartyMod/fonts/荆南波波黑-Bold.ttf");
+    internal static Font NumberFont => ResourceLoader.Load<Font>("res://ReAstralPartyMod/fonts/ShowcardGothic.ttf");
     internal static readonly Color[] PlayerColors = [new("be393f"), new("71bd36"), new("3d68b4"), new("bf8c38")];
 
     internal static Texture2D Texture(string stem) => ResourceLoader.Load<Texture2D>(Root + stem + ".png")

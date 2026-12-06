@@ -143,8 +143,14 @@ internal static class PersonSkillActivationAction
         if (PersonSkillCatalog.GetCanonicalSkill(relic) is not { } canonical) return;
         var card = (AstralPartyCardModel)combat.CreateCard(canonical, context.Player);
         target ??= PersonSkillCatalog.GetTargetType(relic) == TargetType.Self ? context.Player.Creature : null;
+#if STS2_AT_LEAST_0_113_0
         var branching = new BranchingPlayerChoiceContext(card, RunManager.Instance.NetService.NetId,
             context.PlayerChoiceContext);
+#else
+        // 旧版分支选择要求显式动作阶段，沿用技能描述符的出牌阶段限制及原选择上下文。
+        var branching = new BranchingPlayerChoiceContext(card, RunManager.Instance.NetService.NetId,
+            GameActionType.CombatPlayPhaseOnly, context.PlayerChoiceContext);
+#endif
         // 跨玩家选择产生分支动作；完整效果任务自行持有临时牌及收尾，暂停时不会提前释放。
         await branching.AssignTaskAndWaitForPauseOrCompletion(ResolveSkill(relic, card, branching, target, request));
     }

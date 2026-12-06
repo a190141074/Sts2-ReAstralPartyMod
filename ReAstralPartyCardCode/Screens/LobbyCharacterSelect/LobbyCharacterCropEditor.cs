@@ -169,8 +169,7 @@ internal sealed partial class LobbyCharacterCropEditor : Control
 
     private bool CanInteract() => GodotObject.IsInstanceValid(_screen) && IsVisibleInTree() &&
         ActiveScreenContext.Instance.IsCurrent(_screen) && NModalContainer.Instance?.OpenModal == null &&
-        NHotkeyManager.Instance?.BlockingScreens.Any(node => GodotObject.IsInstanceValid(node) && node.IsInsideTree() &&
-            (node is not CanvasItem canvas || canvas.IsVisibleInTree())) != true;
+        !LobbyCharacterInput.HasVisibleBlockingScreen();
 
     /// <summary>沿用本体 getlogs 的用户数据目录及文件定位方式，导出本机当前角色的最终取景。</summary>
     private void ExportProfile()

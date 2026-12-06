@@ -46,7 +46,13 @@ internal static class RestRoomChecksumDiagnostics
             }, false));
             Subscriptions.Add(RitsuLibFramework.SubscribeLifecycle<RunEndedEvent>(_ =>
             {
+#if STS2_AT_LEAST_0_113_0
                 if (RunManager.Instance?.HasRunEnded == true) _binding?.Detach();
+#else
+                // 旧版没有 HasRunEnded，只在当前局原生结束或放弃时解除诊断观察。
+                if (RunManager.Instance?.IsGameOver == true || RunManager.Instance?.IsAbandoned == true)
+                    _binding?.Detach();
+#endif
             }, false));
             Subscriptions.Add(RitsuLibFramework.SubscribeLifecycle<MainMenuReadyEvent>(_ =>
             {

@@ -25,6 +25,10 @@ internal static class LobbyCharacterGeometry
     internal static bool ShouldShowOverview(bool isReady, bool previewMode, bool previewAllowed) =>
         isReady || (previewAllowed && previewMode);
 
+    /// <summary>预览时显示所有已选角色的取景；只决定画像可见性，不改变玩家准备状态。</summary>
+    internal static bool ShouldShowPortrait(bool showOverview, bool hasCharacter, bool isReady, bool previewMode) =>
+        showOverview && hasCharacter && (isReady || previewMode);
+
     internal static bool UseReadyHoverSkin(bool enabled, bool hovered, bool focused) =>
         enabled && (hovered || focused);
 

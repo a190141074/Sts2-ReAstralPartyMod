@@ -4,5 +4,8 @@
 <Compile Include="../../../ReAstralPartyCardCode/Settings/LobbyPortraitCrop.cs" Link="LobbyPortraitCrop.cs" />
 <Compile Include="../../../ReAstralPartyCardCode/Settings/LobbyPortraitCropPreferences.cs" Link="LobbyPortraitCropPreferences.cs" />
 <Compile Include="../../../ReAstralPartyCardCode/Online/LobbyPortraitCropMessage.cs" Link="LobbyPortraitCropMessage.cs" />
+<Compile Include="../../../ReAstralPartyCardCode/Online/LobbyPortraitCropTransport.cs" Link="LobbyPortraitCropTransport.cs" />
+<Compile Include="../../../ReAstralPartyCardCode/Online/LobbyPortraitCropChannel.cs" Link="LobbyPortraitCropChannel.cs" />
+<Compile Include="../../../ReAstralPartyCardCode/Online/LobbyPortraitCropRitsuChannel.cs" Link="LobbyPortraitCropRitsuChannel.cs" />
 <Compile Include="../../../ReAstralPartyCardCode/Online/LobbyPortraitCropSync.cs" Link="LobbyPortraitCropSync.cs" />
 </ItemGroup></Project>

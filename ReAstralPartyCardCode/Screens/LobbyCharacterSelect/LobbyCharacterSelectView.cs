@@ -64,7 +64,7 @@ internal sealed partial class LobbyCharacterSelectView : Control
     /// <summary>挂到普通选角页，保持原生背景、信息、难度和按钮的节点路径与行为。</summary>
     internal void Attach(NCharacterSelectScreen screen)
     {
-        if (_attached) return;
+        if (_attached || !LobbyCharacterRuntime.ShouldAttach) return;
         _screen = screen;
         _nativeBackground = screen.GetNode<Control>("AnimatedBg");
         _backgroundWasVisible = _nativeBackground.Visible;
@@ -105,7 +105,7 @@ internal sealed partial class LobbyCharacterSelectView : Control
     /// <summary>在原生回调完成后读取一次最新房间快照，槽位始终按 slotId 绑定玩家。</summary>
     internal void Refresh()
     {
-        if (!_attached || !GodotObject.IsInstanceValid(_screen)) return;
+        if (!_attached || !LobbyCharacterRuntime.ShouldAttach || !GodotObject.IsInstanceValid(_screen)) return;
         var lobby = _screen!.Lobby;
         if (!ReferenceEquals(lobby, _lobby))
         {
@@ -113,6 +113,7 @@ internal sealed partial class LobbyCharacterSelectView : Control
             _lobby = lobby;
             if (lobby != null)
             {
+                LobbyPortraitCropPreferences.Reload();
                 var session = new LobbyPortraitCropSync(lobby);
                 _cropSync = session;
                 session.Changed += () => Callable.From(() =>
@@ -123,12 +124,14 @@ internal sealed partial class LobbyCharacterSelectView : Control
         }
         _roster?.RefreshLayout();
         if (lobby == null) return;
+        LobbyCharacterDifficultySkin.Attach(_screen);
         var players = lobby.Players.ToArray();
         var slotsChanged = EnsureSlots(players);
         var redirectTransition = slotsChanged && _transition != null;
         ArrangeSlots(_showOverview && !redirectTransition, slotsChanged);
         var local = players.FirstOrDefault(player => player.id == lobby.NetService.NetId);
-        var previewAllowed = lobby.NetService.Type is NetGameType.Singleplayer or NetGameType.Host;
+        // 预览只切换本机展示，不修改准备状态；客机和房主使用相同入口。
+        var previewAllowed = lobby.NetService.Type is NetGameType.Singleplayer or NetGameType.Host or NetGameType.Client;
         var previewMode = previewAllowed && LobbyPortraitCropPreferences.ReadPreviewPrepareLayout();
         var isReady = players.Any(player => player.id == lobby.NetService.NetId && player.isReady);
         var show = LobbyCharacterGeometry.ShouldShowOverview(isReady, previewMode, previewAllowed);
@@ -143,7 +146,8 @@ internal sealed partial class LobbyCharacterSelectView : Control
                 _localPortrait.Visible = true;
             }
         }
-        var hostId = LobbyGameplayNetRoleHelper.GetHostNetId(lobby);
+        var hostId = lobby.NetService.Type == NetGameType.Host ? lobby.NetService.NetId
+            : (lobby.NetService as INetClientGameService)?.NetClient?.HostNetId ?? 0;
         for (var index = 0; index < _slots.Count; index++)
         {
             StartRunLobbyPlayer? player = null;
@@ -221,11 +225,12 @@ internal sealed partial class LobbyCharacterSelectView : Control
         return true;
     }
 
-    private void OpenInfo(CharacterModel character)
+    private void OpenInfo(CharacterModel character, LobbyCharacterSlot anchor)
     {
         if (!_showOverview || NModalContainer.Instance == null || NModalContainer.Instance.OpenModal != null) return;
-        _infoPopup = new LobbyCharacterInfo(character, _nativeInfo);
-        NModalContainer.Instance.Add(_infoPopup);
+        _infoPopup = new LobbyCharacterInfo(character, _nativeInfo, anchor);
+        // 资料层自行控制透明度；原生容器仍负责输入阻断，避免再叠加85%的全屏黑幕。
+        NModalContainer.Instance.Add(_infoPopup, showBackstop: false);
     }
 
     private void Transition(bool show, StartRunLobbyPlayer local)
@@ -487,6 +492,7 @@ internal sealed partial class LobbyCharacterSelectView : Control
     /// <summary>房间关闭时同步结束显示任务；节点已经释放时不再进入原生节点查询。</summary>
     internal void EndLobby()
     {
+        if (GodotObject.IsInstanceValid(_screen)) LobbyCharacterDifficultySkin.Restore(_screen!);
         _cropEditor.EndLobby();
         _cropSync?.Dispose();
         _cropSync = null;

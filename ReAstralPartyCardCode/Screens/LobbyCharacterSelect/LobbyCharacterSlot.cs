@@ -32,7 +32,7 @@ internal sealed partial class LobbyCharacterSlot : Control
     internal int SlotId { get; }
     internal float InfoButtonSize => _info.Size.X;
     internal ulong? PlayerId { get; private set; }
-    internal Action<CharacterModel>? InfoRequested { get; set; }
+    internal Action<CharacterModel, LobbyCharacterSlot>? InfoRequested { get; set; }
     internal LobbyCharacterPortrait Portrait => _portrait;
     internal void SetCrop(LobbyPortraitCrop crop) => _portrait.Crop = crop;
     private float FooterHeight => Math.Min(93, Size.Y * 0.24f);
@@ -64,7 +64,7 @@ internal sealed partial class LobbyCharacterSlot : Control
         _info.TextureNormal = LobbyCharacterTheme.Texture("info");
         _info.TextureHover = LobbyCharacterTheme.Texture("info_hover");
         _info.TooltipText = Localize("info");
-        _info.Pressed += () => { if (_character != null) InfoRequested?.Invoke(_character); };
+        _info.Pressed += () => { if (_character != null) InfoRequested?.Invoke(_character, this); };
         AddChild(_info);
         Resized += LayoutSlot;
         LayoutSlot();
@@ -72,20 +72,22 @@ internal sealed partial class LobbyCharacterSlot : Control
 
     /// <summary>按原生玩家快照更新外观；不调用准备、换角或换位命令。</summary>
     internal void Present(StartRunLobbyPlayer? player, StartRunLobby lobby, bool isLocal, bool isHost,
-        bool showOverview, bool previewLocalReady, Control backgroundTemplate, Vector2 referenceSize)
+        bool showOverview, bool previewMode, Control backgroundTemplate, Vector2 referenceSize)
     {
         PlayerId = player?.id;
         _character = player?.character;
-        // 仅在本机预览时补出本人的取景框，不写入原生玩家状态或同步链。
-        var ready = player?.isReady == true || (isLocal && previewLocalReady);
+        // 本机预览保留本人的准备示意，不改写原生玩家状态或同步链。
+        var ready = player?.isReady == true || (isLocal && previewMode);
+        // 队友未准备时也可预览已同步取景，但不补出队友的准备标记。
+        var showPortrait = LobbyCharacterGeometry.ShouldShowPortrait(showOverview, _character != null, ready, previewMode);
         _status.Text = player == null ? Localize("empty") : isLocal ? Localize("choose") : Localize("selecting");
         _status.Visible = !ready;
-        _number.Visible = !ready;
+        _number.Visible = !ready && !showPortrait;
         _you.Visible = isLocal;
         _ready.Visible = ready;
         _info.Disabled = _character == null;
         _info.Modulate = _info.Disabled ? new Color(1, 1, 1, 0.35f) : Colors.White;
-        _portrait.Visible = showOverview && ready;
+        _portrait.Visible = showPortrait;
         if (_portrait.Visible && _character != null) _portrait.Present(_character, backgroundTemplate, referenceSize);
         else _portrait.Clear();
         if (showOverview && player.HasValue)

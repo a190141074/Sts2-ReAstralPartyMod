@@ -13,7 +13,7 @@ internal sealed partial class LobbyCharacterReadySkin : Control
 {
     internal const float Width = 272;
     private const float Height = 306;
-    private const string SkinName = "AstralLobbyReadySkin";
+    private const string SkinName = "ReAstralPartyMod_LobbyReadySkin";
     private readonly List<(CanvasItem Node, bool Visible)> _originalVisibility = [];
     private readonly Texture2D _normal;
     private readonly Texture2D _hover;

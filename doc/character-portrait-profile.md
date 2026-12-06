@@ -58,3 +58,28 @@
 ```
 
 解析顺序为角色通用值、角色默认预设、当前背景通用值、当前背景默认预设；后者只覆盖自己声明的分量。省略 `default_preset` 时尝试名为 `default` 的预设，没有则沿用通用值。内部解析及导出入口已接受可选的背景和预设 ID，便于以后接入切换界面；当前默认选择不会产生第二份网络权威状态。
+
+## AstralUI 共存与玩家点位
+
+AstralUI（星引擎风格UI）独立提供选角与准备界面；原星引擎模组完整保留同样的界面。准备房间实际进入及刷新时，若 `ReAstralPartyMod` 已成功加载，AstralUI 让位，不挂载另一套界面、不建立取景同步会话，也不访问玩家偏好；禁用、重复和加载失败的宿主条目不算成功加载。星辉、人格和拓展等玩法设置仍归原模组所有。
+
+两边共用当前账号的 `mod_data/ReAstralPartyMod/lobby-portrait-crops.json`。星引擎通过 `ProfileManager.GetFilePath` 的全局范围及固定存储标识 `ReAstralPartyMod` 解析；AstralUI 通过同一个原生账号存储根目录追加相同路径，无需 RitsuLib。不在 `mod_data/AstralUI/` 创建第二份。`Characters` 按角色 ID 保存玩家位置与缩放，`PreviewPrepareLayout` 保存本机预览开关。它与供作者分发的 `astral_character.json` 是两份不同用途的文件。
+
+玩家已保存的点位优先于作者默认值。只有本机编辑会写入本机文件；远端取景只用于当前房间展示。进入新大厅或账号变化时重新读取；保存前合并磁盘最新内容，只更新编辑项并保留其他角色和未知字段，再原子替换文件。损坏文件保留并告警，安装包不会覆盖玩家点位。
+
+AstralUI 的基础界面、裁切、预览、导出及本地点位保存均可在未安装 RitsuLib 时使用。检测到 RitsuLib 成功加载时才按需载入 `AstralUI.RitsuLib.dll` 通信适配器，通过可选 Sidecar 通道 `AstralUI/lobby_portrait_crop_v1` 交换取景。核心程序集不静态引用 RitsuLib，不要求队友安装 AstralUI；双方及房主支持时沿用玩家提交、房主确认转发的同步链，缺少通道时保留本地 UI 和取景，不阻止准备或开局。原星引擎玩法模组继续依赖 RitsuLib，其安装及联机要求保持。
+
+## 两项目同步维护
+
+原项目的 `tools/astral-ui-sync.json` 列明受管文件：选角与准备界面代码、裁切模型和存储、取景同步、对应补丁、原始 PNG 和中文字体，以及简中、英文、日文 `lobby_character` 文案。独立项目位于 `B:\Documents\AstralModPack\astral-ui`，拥有独立构建、命名空间、资源根与 Godot UID。同步不复制 `.uid`、`.import`、Godot 缓存和构建产物，也不同步两个项目各自的启动、打包配置及 `Scripts`、`Compat` 平台适配。受管代码使用 `ASTRAL_UI_STANDALONE` 条件分支隔离独立模组的无前置路径，通信适配器单独编译共享的 `LobbyPortraitCropRitsuChannel.cs`。
+
+在任一项目根目录运行同步工具；以下从原项目同步到独立项目，再执行只读差异检查：
+
+```powershell
+./tools/SyncAstralUI.ps1 -Source Host
+./tools/SyncAstralUI.ps1 -Source Host -Check
+```
+
+从独立项目向原项目同步时使用 `-Source AstralUI`。可通过 `-HostRoot` 和 `-AstralUiRoot` 指定实际位置。修改准备界面功能后必须同步并通过检查；工具执行命名映射，固定共享存储及宿主检测标识 `ReAstralPartyMod` 保持不变。未提交的人工目标差异或已暂存差异会在写入前整批拒绝；源中已删除而目标仍存在的受管文件只报告，不自动删除。上次由工具生成且未再编辑的内容可继续同步，本机摘要记录位于被忽略的 `_build_out/astral-ui-sync/state.json`。
+
+两个项目都保留 `0.111.1` 与 `0.114.0` 双目标，使用匹配的真实游戏和 RitsuLib 依赖分别构建。不得用旧 DLL/PCK 复制替代新功能构建，也不得因本次只验证一个目标而删除另一个变体。构建导出、完整 bundle 安装哈希和真实游戏表现分别验收，静态检查不能证明双人联机实测通过。

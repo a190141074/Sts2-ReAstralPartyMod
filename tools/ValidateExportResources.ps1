@@ -24,6 +24,8 @@ $requiredResources = @(
     'ReAstralPartyMod/images/ui/lobby_character/confirm_hover.png',
     'ReAstralPartyMod/images/ui/lobby_character/info.png',
     'ReAstralPartyMod/images/ui/lobby_character/info_hover.png',
+    'ReAstralPartyMod/images/ui/lobby_character/health.png',
+    'ReAstralPartyMod/images/ui/lobby_character/gold.png',
     'ReAstralPartyMod/images/ui/lobby_character/rank.png',
     'ReAstralPartyMod/images/ui/lobby_character/you.png',
     'ReAstralPartyMod/images/ui/lobby_character/nameplate_default.png',

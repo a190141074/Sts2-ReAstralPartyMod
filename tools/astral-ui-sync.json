@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "code": [
+    { "host": "ReAstralPartyCardCode/Screens/LobbyCharacterSelect", "astralUI": "AstralUICode/Screens/LobbyCharacterSelect", "filter": "*.cs" },
+    { "host": "ReAstralPartyCardCode/Settings", "astralUI": "AstralUICode/Settings", "filter": "LobbyPortraitCrop*.cs" },
+    { "host": "ReAstralPartyCardCode/Online", "astralUI": "AstralUICode/Online", "filter": "LobbyPortraitCrop*.cs" },
+    { "host": "ReAstralPartyCardCode/Patches", "astralUI": "AstralUICode/Patches", "filter": "LobbyCharacterSelectPatch.cs" }
+  ],
+  "binary": [
+    { "host": "ReAstralPartyMod/images/ui/lobby_character", "astralUI": "AstralUI/images/ui/lobby_character", "filter": "*.png" }
+  ],
+  "files": [
+    { "host": "ReAstralPartyMod/fonts/荆南波波黑-Bold.ttf", "astralUI": "AstralUI/fonts/荆南波波黑-Bold.ttf" },
+    { "host": "ReAstralPartyMod/fonts/ShowcardGothic.ttf", "astralUI": "AstralUI/fonts/ShowcardGothic.ttf" },
+    { "host": "tools/SyncAstralUI.ps1", "astralUI": "tools/SyncAstralUI.ps1" },
+    { "host": "tools/astral-ui-sync.json", "astralUI": "tools/astral-ui-sync.json" }
+  ],
+  "transforms": [
+    { "host": "ReAstralPartyMod.ReAstralPartyCardCode", "astralUI": "AstralUI.AstralUICode" },
+    { "host": "res://ReAstralPartyMod/", "astralUI": "res://AstralUI/" },
+    { "host": "ReAstralPartyMod_", "astralUI": "AstralUI_" },
+    { "host": "RE_ASTRAL_PARTY_MOD_SETTINGS.lobby_character.", "astralUI": "ASTRAL_UI_SETTINGS.lobby_character." }
+  ],
+  "localization": {
+    "host": "ReAstralPartyMod/localization",
+    "astralUI": "AstralUI/localization",
+    "file": "settings_ui.json",
+    "languages": ["zhs", "eng", "jpn"],
+    "hostPrefix": "RE_ASTRAL_PARTY_MOD_SETTINGS.lobby_character.",
+    "astralUIPrefix": "ASTRAL_UI_SETTINGS.lobby_character."
+  }
+}

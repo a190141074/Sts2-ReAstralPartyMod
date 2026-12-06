@@ -11,6 +11,10 @@ param(
     [string]$RitsuLibCompatTarget,
     [string]$RitsuLibDir,
     [string]$RitsuLibSharedDir = 'D:\Steam\steamapps\workshop\content\2868840\3747602295\shared',
+    [switch]$BuildStable111,
+    [string]$StableSts2DataDir,
+    [string]$StableSts2ReleaseInfoPath,
+    [switch]$SkipVersionIncrement,
     [switch]$ValidateOnly,
     [switch]$ValidateBuildTargetOnly
 )
@@ -28,7 +32,10 @@ $loaderDll = Join-Path $repoRoot 'ReAstralPartyMod.Loader\bin\Debug\net9.0\ReAst
 $logRoot = Join-Path $repoRoot '_build_out\bundle-logs'
 
 function Get-Sha256([string]$Path) {
-    return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
+    $algorithm = [Security.Cryptography.SHA256]::Create()
+    $stream = [IO.File]::OpenRead($Path)
+    try { return [BitConverter]::ToString($algorithm.ComputeHash($stream)).Replace('-', '').ToLowerInvariant() }
+    finally { $stream.Dispose(); $algorithm.Dispose() }
 }
 
 # 只接受完整三段数字目标，目录名须与该目标完全一致。
@@ -69,6 +76,12 @@ function Assert-BuildTarget {
     $dllCommit = if ($productVersion -match '\+([0-9a-fA-F]{8,40})$') { $Matches[1] } else { '' }
     if ($releaseCommit -notmatch '^[0-9a-fA-F]{8,40}$' -or -not $dllCommit.StartsWith($releaseCommit, [StringComparison]::OrdinalIgnoreCase)) {
         throw "Game DLL commit ($productVersion) does not match release metadata commit ($releaseCommit)."
+    }
+    if ($release.recovered -eq $true) {
+        if (-not $release.evidence -or -not $release.dllSha256 -or
+            (Get-Sha256 (Join-Path $Sts2DataDir 'sts2.dll')) -cne $release.dllSha256) {
+            throw 'Recovered version evidence must identify its source and match the actual game DLL hash.'
+        }
     }
     if ($ritsuVersion.Major -ne $targetVersion.Major -or $ritsuVersion.Minor -ne $targetVersion.Minor -or $ritsuVersion -gt $targetVersion) {
         throw "RitsuLib target $RitsuLibCompatTarget does not match the game API family $GameCompatTarget."
@@ -140,13 +153,19 @@ if ($currentVersion -lt $minimumVersion) { throw 'The default project target is 
 
 $additional = @{}
 $requestedTargets = @{ $currentTarget = $true }
+if ($BuildStable111) {
+    if ($currentTarget -eq '0.111.1' -or -not $StableSts2DataDir -or -not $StableSts2ReleaseInfoPath) {
+        throw 'BuildStable111 requires a different current target and explicit verified stable reference paths.'
+    }
+    $requestedTargets['0.111.1'] = $true
+}
 # 构建和只读验证共用显式目标集合，不从暂存目录推断本次交付范围。
 foreach ($sourceDir in $AdditionalVariantDirs) {
     $resolved = (Resolve-Path -LiteralPath $sourceDir).Path
     $marker = Join-Path $resolved 'compat-target.txt'
     if (-not (Test-Path -LiteralPath $marker -PathType Leaf)) { throw "Missing compatibility marker: $marker" }
     $target = (Get-Content -Raw -LiteralPath $marker).Trim()
-    if ((Read-Target $target) -lt $minimumVersion -or $target -eq $currentTarget -or $additional.ContainsKey($target)) {
+    if ((Read-Target $target) -lt $minimumVersion -or $requestedTargets.ContainsKey($target)) {
         throw "Additional target is obsolete, duplicated or would overwrite the current build: $target"
     }
     foreach ($name in @('ReAstralPartyMod.dll', 'ReAstralPartyMod.pck')) {
@@ -165,9 +184,25 @@ if (Test-Path -LiteralPath $libRoot) {
 
 if (-not $ValidateOnly) {
     Assert-BuildTarget
+    if ($BuildStable111) {
+        # 稳定版也先核对真实引用，再统一升版；不能在新版本索引里混入旧 DLL。
+        $currentReferences = @($GameCompatTarget, $Sts2DataDir, $Sts2ReleaseInfoPath, $RitsuLibCompatTarget, $RitsuLibDir)
+        try {
+            $GameCompatTarget = '0.111.1'
+            $Sts2DataDir = $StableSts2DataDir
+            $Sts2ReleaseInfoPath = $StableSts2ReleaseInfoPath
+            $RitsuLibCompatTarget = '0.111.0'
+            $RitsuLibDir = ''
+            Assert-BuildTarget
+            $stableRitsuLibDir = $RitsuLibDir
+        } finally {
+            $GameCompatTarget, $Sts2DataDir, $Sts2ReleaseInfoPath, $RitsuLibCompatTarget, $RitsuLibDir = $currentReferences
+        }
+    }
 
     $modVersion = Read-Target $sourceManifest.version
-    $nextVersion = '{0}.{1}.{2}' -f $modVersion.Major, $modVersion.Minor, ($modVersion.Build + 1)
+    $nextVersion = if ($SkipVersionIncrement) { $sourceManifest.version }
+        else { '{0}.{1}.{2}' -f $modVersion.Major, $modVersion.Minor, ($modVersion.Build + 1) }
     $versionMatch = [regex]::Match($manifestText, '"version"\s*:\s*"' + [regex]::Escape($sourceManifest.version) + '"')
     if (-not $versionMatch.Success) { throw 'Could not locate the source manifest version.' }
     $updatedText = $manifestText.Substring(0, $versionMatch.Index) +
@@ -186,6 +221,19 @@ if (-not $ValidateOnly) {
     $businessExitCode = $LASTEXITCODE
     Get-Content -LiteralPath $businessLog -Tail 18
     if ($businessExitCode -ne 0) { throw "Business build/export failed ($businessExitCode); see $businessLog" }
+    if ($BuildStable111) {
+        $stableLog = Join-Path $logRoot "business-$nextVersion-0.111.1.log"
+        $stableProperties = @("-p:Sts2Dir=$Sts2Dir", "-p:Sts2DataDir=$StableSts2DataDir",
+            "-p:Sts2ReleaseInfoPath=$StableSts2ReleaseInfoPath", '-p:GameCompatTarget=0.111.1',
+            '-p:RitsuLibCompatTarget=0.111.0', "-p:RitsuLibDir=$stableRitsuLibDir",
+            "-p:RitsuLibSharedDir=$RitsuLibSharedDir", "-p:ModOutputDir=$buildOutputDir",
+            "-p:OutputPath=$repoRoot/_build_out/stable111-build/bin/",
+            "-p:BaseIntermediateOutputPath=$repoRoot/_build_out/test-artifacts/astral-ui/host-stable111-obj/")
+        & dotnet build (Join-Path $repoRoot 'ReAstralPartyMod.csproj') @stableProperties -p:RunPckExport=true *> $stableLog
+        $stableExitCode = $LASTEXITCODE
+        Get-Content -LiteralPath $stableLog -Tail 18
+        if ($stableExitCode -ne 0) { throw "Stable build/export failed ($stableExitCode); see $stableLog" }
+    }
     $loaderLog = Join-Path $logRoot "loader-$nextVersion.log"
     & dotnet build $loaderProject "-p:Sts2Dir=$Sts2Dir" "-p:Sts2DataDir=$Sts2DataDir" *> $loaderLog
     $loaderExitCode = $LASTEXITCODE

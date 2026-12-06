@@ -1,7 +1,5 @@
-// 用途：可靠传输准备房间的显示取景；会话、请求轮次与所有者序号共同隔离旧消息。
-using MegaCrit.Sts2.Core.Logging;
-using MegaCrit.Sts2.Core.Multiplayer.Serialization;
-using MegaCrit.Sts2.Core.Multiplayer.Transport;
+// 用途：定义两款 UI 共用的可选取景消息，不参与本体消息编号或玩法状态。
+using System.Text.Json;
 using ReAstralPartyMod.ReAstralPartyCardCode.Settings;
 
 namespace ReAstralPartyMod.ReAstralPartyCardCode.Online;
@@ -11,62 +9,34 @@ internal enum LobbyPortraitCropOperation { Request, Proposal, Snapshot }
 internal readonly record struct LobbyPortraitCropEntry(
     ulong PlayerId, string CharacterId, LobbyPortraitCrop Crop, int Revision);
 
-internal struct LobbyPortraitCropMessage : INetMessage, IPacketSerializable
+internal struct LobbyPortraitCropMessage
 {
     internal const int Schema = 1;
-    internal LobbyPortraitCropOperation Operation;
-    internal string RoomSession;
-    internal string PeerSession;
-    internal int RequestRevision;
-    internal int Revision;
-    internal LobbyPortraitCropEntry[] Entries;
-    public bool ShouldBroadcast => false;
-    public NetTransferMode Mode => NetTransferMode.Reliable;
-    public LogLevel LogLevel => LogLevel.Debug;
-    public bool ShouldBuffer => false;
+    public int Version { get; set; } = Schema;
+    public LobbyPortraitCropOperation Operation { get; set; }
+    public string RoomSession { get; set; } = "";
+    public string PeerSession { get; set; } = "";
+    public int RequestRevision { get; set; }
+    public int Revision { get; set; }
+    public LobbyPortraitCropEntry[] Entries { get; set; } = [];
 
-    public void Serialize(PacketWriter writer)
-    {
-        writer.WriteInt(Schema);
-        writer.WriteInt((int)Operation);
-        writer.WriteString(RoomSession ?? "");
-        writer.WriteString(PeerSession ?? "");
-        writer.WriteInt(RequestRevision);
-        writer.WriteInt(Revision);
-        writer.WriteInt(Entries?.Length ?? 0);
-        foreach (var entry in Entries ?? [])
-        {
-            writer.WriteULong(entry.PlayerId);
-            writer.WriteString(entry.CharacterId);
-            writer.WriteInt(entry.Crop.X);
-            writer.WriteInt(entry.Crop.Y);
-            writer.WriteInt(entry.Crop.Zoom);
-            writer.WriteInt(entry.Revision);
-        }
-    }
+    public LobbyPortraitCropMessage() { }
 
-    public void Deserialize(PacketReader reader)
+    internal readonly byte[] Serialize() => JsonSerializer.SerializeToUtf8Bytes(this);
+
+    /// <summary>按稳定 JSON 协议解码，并在进入房间状态机前检查版本、数量及整型范围。</summary>
+    internal static LobbyPortraitCropMessage Deserialize(ReadOnlySpan<byte> payload)
     {
-        if (reader.ReadInt() != Schema) throw new InvalidOperationException("取景同步协议版本不一致。");
-        Operation = (LobbyPortraitCropOperation)reader.ReadInt();
-        RoomSession = reader.ReadString();
-        PeerSession = reader.ReadString();
-        RequestRevision = reader.ReadInt();
-        Revision = reader.ReadInt();
-        var count = reader.ReadInt();
-        if (!Enum.IsDefined(Operation) || RoomSession.Length > 32 || PeerSession.Length != 32 ||
-            RequestRevision <= 0 || Revision < 0 || count is < 0 or > 256)
-            throw new InvalidOperationException("取景同步消息头无效。");
-        Entries = new LobbyPortraitCropEntry[count];
-        for (var index = 0; index < count; index++)
-        {
-            var id = reader.ReadULong();
-            var character = reader.ReadString();
-            var crop = new LobbyPortraitCrop(reader.ReadInt(), reader.ReadInt(), reader.ReadInt());
-            var revision = reader.ReadInt();
-            if (string.IsNullOrWhiteSpace(character) || character.Length > 256 || crop != crop.Normalize() || revision < 0)
-                throw new InvalidOperationException("取景同步条目无效。");
-            Entries[index] = new(id, character, crop, revision);
-        }
+        if (payload.Length > 131072) throw new InvalidDataException("取景同步消息过长。");
+        var message = JsonSerializer.Deserialize<LobbyPortraitCropMessage>(payload);
+        if (message.Version != Schema || !Enum.IsDefined(message.Operation) ||
+            message.RoomSession == null || message.RoomSession.Length > 32 || message.PeerSession?.Length != 32 ||
+            message.RequestRevision <= 0 || message.Revision < 0 || message.Entries == null || message.Entries.Length > 256)
+            throw new InvalidDataException("取景同步消息头无效。");
+        foreach (var entry in message.Entries)
+            if (string.IsNullOrWhiteSpace(entry.CharacterId) || entry.CharacterId.Length > 256 ||
+                entry.Crop != entry.Crop.Normalize() || entry.Revision < 0)
+                throw new InvalidDataException("取景同步条目无效。");
+        return message;
     }
 }
