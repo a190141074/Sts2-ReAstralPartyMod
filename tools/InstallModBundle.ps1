@@ -3,7 +3,8 @@ param(
     [string]$BundleDir,
     [string]$TargetDir='D:/Steam/steamapps/common/Slay the Spire 2/mods/ReAstralPartyMod',
     [string]$BackupRoot,
-    [string]$ReceiptPath
+    [string]$ReceiptPath,
+    [switch]$CurrentTargetOnly
 )
 $ErrorActionPreference='Stop'
 function Hash([string]$Path) {
@@ -35,12 +36,17 @@ foreach($entry in $index.variants){
     if((Get-Content -LiteralPath (Join-Path $bundle "lib/$label/compat-target.txt") -Raw).Trim()-cne$label){throw '兼容标记不一致。'}
     $expected+="lib/$label/compat-target.txt"
 }
-if($targets.Count-ne2-or-not$targets.ContainsKey('0.111.1')-or-not$targets.ContainsKey('0.114.0')){throw '安装必须同时包含两个已支持目标。'}
+if($CurrentTargetOnly){
+    # 当前目标模式只接受项目声明的目标，既有其他变体作为未选安装文件保留并校验。
+    [xml]$project=Get-Content -LiteralPath (Join-Path $repo 'ReAstralPartyMod.csproj') -Raw
+    $currentTarget=$project.SelectSingleNode('/Project/PropertyGroup/GameCompatTarget').InnerText
+    if($targets.Count-ne1-or-not$targets.ContainsKey($currentTarget)){throw '当前目标安装包必须且只能包含项目声明的兼容目标。'}
+}elseif($targets.Count-ne2-or-not$targets.ContainsKey('0.111.1')-or-not$targets.ContainsKey('0.114.0')){throw '安装必须同时包含两个已支持目标。'}
 $files=@(Get-ChildItem -LiteralPath $bundle -File -Recurse)
 $actual=@($files|ForEach-Object{[IO.Path]::GetRelativePath($bundle,$_.FullName).Replace([char]92,[char]47)})
 if(@(Compare-Object ($expected|Sort-Object) ($actual|Sort-Object)).Count-ne0){throw '安装包文件集合不完整。'}
 if(Test-Path -LiteralPath (Join-Path $target 'lib')){
-    foreach($dir in Get-ChildItem -LiteralPath (Join-Path $target 'lib') -Directory){if(-not$targets.ContainsKey($dir.Name)){throw "安装目录含未指定的旧变体，保留不动：$($dir.Name)"}}
+    foreach($dir in Get-ChildItem -LiteralPath (Join-Path $target 'lib') -Directory){if(-not$targets.ContainsKey($dir.Name)-and-not$CurrentTargetOnly){throw "安装目录含未指定的旧变体，保留不动：$($dir.Name)"}}
 }
 $backup=$null
 $preserved=@()
@@ -73,4 +79,4 @@ foreach($file in $preserved){
 }
 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $ReceiptPath)|Out-Null
 [ordered]@{version=$rootManifest.version;target=$target;backup=$backup;installed=$true;preservedFiles=$preserved.Count;files=$receipt}|ConvertTo-Json -Depth 6|Set-Content -LiteralPath $ReceiptPath -Encoding utf8
-Write-Host "INSTALL_OK version=$($rootManifest.version) targets=0.111.1,0.114.0 files=$($receipt.Count) target=$target backup=$backup"
+Write-Host "INSTALL_OK version=$($rootManifest.version) targets=$(($targets.Keys|Sort-Object)-join ',') files=$($receipt.Count) target=$target backup=$backup"
