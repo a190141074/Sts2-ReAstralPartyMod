@@ -38,7 +38,7 @@ internal static class StartingPersonNeowReadyFlow
 
     private static readonly object SyncLock = new();
     private static readonly Dictionary<AncientEventModel, ReadyPageState> ReadyPages = [];
-    private static readonly Dictionary<string, Task<bool>> SelectionTasksByRun = [];
+    private static readonly Dictionary<string, SelectionTaskState> SelectionTasksByRun = [];
     private static readonly Dictionary<string, List<string>> LaunchPayloadsByRun = [];
     private static readonly HashSet<string> LaunchingRunKeys = [];
     private static readonly HashSet<string> ReadyPageInjectedRunKeys = [];
@@ -67,6 +67,8 @@ internal static class StartingPersonNeowReadyFlow
         AccessTools.Method(typeof(Control), "UpdateMinimumSize");
 
     private static readonly AsyncLocal<int> InternalNeowRefreshDepth = new();
+
+    private sealed record SelectionTaskState(RunState RunState, TaskCompletionSource<bool> Completion);
 
     private sealed record ReadyPageState(
         string RunKey,
@@ -356,30 +358,68 @@ internal static class StartingPersonNeowReadyFlow
             outline.Texture = texture;
     }
 
-    internal static Task HandleReadyLaunchAsync(
+    internal static Task<bool> HandleReadyLaunchAsync(
         string runKey,
         string sourceTag,
-        IReadOnlyList<string>? serializedRelicOptionIds = null)
+        IReadOnlyList<string>? serializedRelicOptionIds = null,
+        RunState? expectedRunState = null)
     {
         var effectivePayload = GetEffectiveLaunchPayload(runKey, sourceTag, serializedRelicOptionIds);
         MainFile.Logger.Info(
             $"[StartingPersonNeowReadyFlow] Ready launch received | runKey={runKey} source={sourceTag} optionPayloadCount={effectivePayload?.Count ?? 0}.");
         lock (SyncLock)
         {
-            if (SelectionTasksByRun.TryGetValue(runKey, out var existingTask))
-                return existingTask;
-
-            if (!TryResolveReadyRunState(runKey, out var runState))
+            var runState = expectedRunState;
+            if (runState != null && (StartingPersonRelicSelectionPatch.GetRunKey(runState) != runKey ||
+                                    !ReferenceEquals(RunManager.Instance?.DebugOnlyGetState(), runState)))
+                return Task.FromResult(false);
+            if (runState == null && !TryResolveReadyRunState(runKey, out runState))
             {
                 MainFile.Logger.Warn(
                     $"[StartingPersonNeowReadyFlow] Ready launch ignored because no run state was available | runKey={runKey} source={sourceTag}.");
-                return Task.CompletedTask;
+                return Task.FromResult(false);
             }
 
+            if (SelectionTasksByRun.TryGetValue(runKey, out var existingTask) &&
+                ReferenceEquals(existingTask.RunState, runState) && !existingTask.Completion.Task.IsCompleted)
+                return existingTask.Completion.Task;
+            if (StartingPersonRelicSelectionPatch.HasCompletedSelection(runKey)) return Task.FromResult(false);
+
             LaunchingRunKeys.Add(runKey);
-            var createdTask = RunSelectionTaskAsync(runState, runKey, sourceTag, effectivePayload);
-            SelectionTasksByRun[runKey] = createdTask;
-            return createdTask;
+            // 先登记任务再调用异步链，同步失败或完成时也能正确释放去重标记。
+            var state = new SelectionTaskState(runState!,
+                new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously));
+            SelectionTasksByRun[runKey] = state;
+            _ = CompleteSelectionTaskAsync(state, runKey, sourceTag, effectivePayload);
+            return state.Completion.Task;
+        }
+    }
+
+    private static async Task CompleteSelectionTaskAsync(SelectionTaskState state, string runKey,
+        string sourceTag, IReadOnlyList<string>? serializedRelicOptionIds)
+    {
+        try
+        {
+            state.Completion.TrySetResult(await RunSelectionTaskAsync(state.RunState, runKey, sourceTag,
+                serializedRelicOptionIds));
+        }
+        catch (Exception error)
+        {
+            state.Completion.TrySetException(error);
+        }
+        finally
+        {
+            lock (SyncLock)
+            {
+                // 同种子重开可能已登记新 RunState，旧任务只能清理自己的任务槽。
+                if (SelectionTasksByRun.TryGetValue(runKey, out var current) && ReferenceEquals(current, state))
+                {
+                    LaunchingRunKeys.Remove(runKey);
+                    SelectionTasksByRun.Remove(runKey);
+                    LaunchPayloadsByRun.Remove(runKey);
+                    ReadyPageInjectedRunKeys.Remove(runKey);
+                }
+            }
         }
     }
 
@@ -407,49 +447,38 @@ internal static class StartingPersonNeowReadyFlow
         string sourceTag,
         IReadOnlyList<string>? serializedRelicOptionIds)
     {
-        try
+        var overrideRelicOptions =
+            StartingPersonRelicSelectionPatch.ResolveRelicOptionsFromSerializedIds(serializedRelicOptionIds,
+                sourceTag);
+        if (serializedRelicOptionIds != null && serializedRelicOptionIds.Count > 0 &&
+            overrideRelicOptions.Count == 0)
+            MainFile.Logger.Warn(
+                $"[StartingPersonNeowReadyFlow] Host persona option payload resolved to 0 options; falling back to local generation | runKey={runKey} source={sourceTag} payloadCount={serializedRelicOptionIds.Count}.");
+        else if (serializedRelicOptionIds != null)
+            MainFile.Logger.Info(
+                $"[StartingPersonNeowReadyFlow] Starting persona payload resolved | runKey={runKey} source={sourceTag} payloadCount={serializedRelicOptionIds.Count} resolvedCount={overrideRelicOptions.Count}.");
+
+        var opened = await StartingPersonRelicSelectionPatch.OpenSelectionOverlayAsync(
+            runState,
+            $"neow_ready_launch:{sourceTag}",
+            overrideRelicOptions.Count > 0 ? overrideRelicOptions : null);
+        if (opened)
         {
-            var overrideRelicOptions =
-                StartingPersonRelicSelectionPatch.ResolveRelicOptionsFromSerializedIds(serializedRelicOptionIds,
-                    sourceTag);
-            if (serializedRelicOptionIds != null && serializedRelicOptionIds.Count > 0 &&
-                overrideRelicOptions.Count == 0)
-                MainFile.Logger.Warn(
-                    $"[StartingPersonNeowReadyFlow] Host persona option payload resolved to 0 options; falling back to local generation | runKey={runKey} source={sourceTag} payloadCount={serializedRelicOptionIds.Count}.");
-            else if (serializedRelicOptionIds != null)
-                MainFile.Logger.Info(
-                    $"[StartingPersonNeowReadyFlow] Starting persona payload resolved | runKey={runKey} source={sourceTag} payloadCount={serializedRelicOptionIds.Count} resolvedCount={overrideRelicOptions.Count}.");
+            RestoreOriginalOptionsForRun(runKey, "post_selection_restore", runState);
+            MainFile.Logger.Info(
+                $"[StartingPersonNeowReadyFlow] Closed persona overlay and restored cached Ancient option pages | runKey={runKey} source={sourceTag} restoreStrategy=cached_options.");
+        }
+        else
+        {
+            RestoreOriginalOptionsForRun(runKey, "ready_launch_overlay_not_opened", runState);
+            MainFile.Logger.Info(
+                $"[StartingPersonNeowReadyFlow] Restored cached Neow options because persona overlay did not open | runKey={runKey} source={sourceTag}.");
+        }
 
-            var opened = await StartingPersonRelicSelectionPatch.OpenSelectionOverlayAsync(
-                runState,
-                $"neow_ready_launch:{sourceTag}",
-                overrideRelicOptions.Count > 0 ? overrideRelicOptions : null);
-            if (opened)
-            {
-                RestoreOriginalOptionsForRun(runKey, "post_selection_restore");
-                MainFile.Logger.Info(
-                    $"[StartingPersonNeowReadyFlow] Closed persona overlay and restored cached Ancient option pages | runKey={runKey} source={sourceTag} restoreStrategy=cached_options.");
-            }
-            else
-            {
-                RestoreOriginalOptionsForRun(runKey, "ready_launch_overlay_not_opened");
-                MainFile.Logger.Info(
-                    $"[StartingPersonNeowReadyFlow] Restored cached Neow options because persona overlay did not open | runKey={runKey} source={sourceTag}.");
-            }
-
+        // 原生发放与保存仍完整等待；旧局返回后不得刷新新局正在显示的事件页。
+        if (ReferenceEquals(RunManager.Instance?.DebugOnlyGetState(), runState))
             await RefreshRestoredNeowUiAfterOverlayClosedAsync(runState, runKey, "post_overlay_verify");
-            return opened;
-        }
-        finally
-        {
-            lock (SyncLock)
-            {
-                LaunchingRunKeys.Remove(runKey);
-                SelectionTasksByRun.Remove(runKey);
-                LaunchPayloadsByRun.Remove(runKey);
-                ReadyPageInjectedRunKeys.Remove(runKey);
-            }
-        }
+        return opened;
     }
 
     private static List<string> CreateSerializedLaunchPayload(RunState runState)
@@ -506,6 +535,13 @@ internal static class StartingPersonNeowReadyFlow
     private static bool TryResolveReadyRunState(string runKey,
         [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out RunState? runState)
     {
+        // 优先采用本体当前局，避免相同 runKey 的旧准备页抢走新局投递。
+        var debugRunState = RunManager.Instance?.DebugOnlyGetState() as RunState;
+        if (debugRunState != null && StartingPersonRelicSelectionPatch.GetRunKey(debugRunState) == runKey)
+        {
+            runState = debugRunState;
+            return true;
+        }
         lock (SyncLock)
         {
             foreach (var state in ReadyPages.Values)
@@ -518,24 +554,17 @@ internal static class StartingPersonNeowReadyFlow
             }
         }
 
-        var debugRunState = RunManager.Instance?.DebugOnlyGetState() as RunState;
-        if (debugRunState != null && StartingPersonRelicSelectionPatch.GetRunKey(debugRunState) == runKey)
-        {
-            runState = debugRunState;
-            return true;
-        }
-
         runState = null;
         return false;
     }
 
-    private static void RestoreOriginalOptionsForRun(string runKey, string reason)
+    private static void RestoreOriginalOptionsForRun(string runKey, string reason, RunState runState)
     {
         List<AncientEventModel> neowsToRestore;
         lock (SyncLock)
         {
             neowsToRestore = ReadyPages
-                .Where(pair => pair.Value.RunKey == runKey)
+                .Where(pair => pair.Value.RunKey == runKey && ReferenceEquals(pair.Value.RunState, runState))
                 .Select(static pair => pair.Key)
                 .ToList();
         }
@@ -578,10 +607,12 @@ internal static class StartingPersonNeowReadyFlow
 
     private static async Task RefreshRestoredNeowUiAsync(RunState runState, string runKey, string stage)
     {
-        if (NGame.Instance?.IsInsideTree() != true)
+        if (!ReferenceEquals(RunManager.Instance?.DebugOnlyGetState(), runState) ||
+            NGame.Instance?.IsInsideTree() != true)
             return;
 
         await AwaitProcessFrameAsync();
+        if (!ReferenceEquals(RunManager.Instance?.DebugOnlyGetState(), runState)) return;
 
         var eventRoom = FindCurrentEventRoom();
         var layoutNode = FindCurrentAncientLayout(eventRoom);
@@ -593,6 +624,7 @@ internal static class StartingPersonNeowReadyFlow
             {
                 if (EventRoomSetupLayoutMethod?.Invoke(eventRoom, null) is Task setupTask)
                     await setupTask;
+                if (!ReferenceEquals(RunManager.Instance?.DebugOnlyGetState(), runState)) return;
 
                 using var _ = BeginInternalNeowRefreshScope(runKey, stage);
                 EventRoomRefreshEventStateMethod?.Invoke(eventRoom, [eventModel]);
@@ -608,6 +640,7 @@ internal static class StartingPersonNeowReadyFlow
             ForceLayoutRefresh(layoutNode);
 
         await AwaitProcessFrameAsync();
+        if (!ReferenceEquals(RunManager.Instance?.DebugOnlyGetState(), runState)) return;
         layoutNode = FindCurrentAncientLayout(eventRoom);
         AstralNeowDiagnosticHelper.ReportReadyRestoreUiSnapshot(runState, layoutNode, $"{stage}:after_refresh");
     }
@@ -618,9 +651,13 @@ internal static class StartingPersonNeowReadyFlow
         MainFile.Logger.Info(
             $"[StartingPersonNeowReadyFlow] Neow restore frame barrier begin | runKey={runKey} stage={stage}.");
         await AwaitFramesAsync(2);
+        if (!ReferenceEquals(RunManager.Instance?.DebugOnlyGetState(), runState)) return;
         await RefreshRestoredNeowUiAsync(runState, runKey, $"{stage}:post_close_before_refresh");
+        if (!ReferenceEquals(RunManager.Instance?.DebugOnlyGetState(), runState)) return;
         await AwaitFramesAsync(1);
+        if (!ReferenceEquals(RunManager.Instance?.DebugOnlyGetState(), runState)) return;
         await RefreshRestoredNeowUiAsync(runState, runKey, $"{stage}:post_close_after_refresh");
+        if (!ReferenceEquals(RunManager.Instance?.DebugOnlyGetState(), runState)) return;
         MainFile.Logger.Info(
             $"[StartingPersonNeowReadyFlow] Neow restore frame barrier end | runKey={runKey} stage={stage}.");
     }

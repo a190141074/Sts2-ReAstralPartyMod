@@ -4,6 +4,15 @@
 并且不能用一次新案例覆盖旧条目。若新代码与账本冲突，先停下来取证，再更新实现或
 明确记录一个局部例外。
 
+## 2026-12-10 人格广播早到与开局身份隔离
+
+- 修改位置：`Patches/CharacterSelectGameplayPreviewPatch` 的普通／恐惧准备页 `AfterInitialized`、读档 `_Process` 收包入口与 `CleanUpLobby` 收尾。原风险：人格 handler 到 `StartRun` 完成后才注册，客机转场期间可能先收到房主广播；无条件跟随设置清理会在成功转场撤销人格注册。依据：当前 0.114 原生准备页真实挂点及既有房间设置同步链，原生 `NetMessageBus` 对尚未注册且不可缓冲的消息直接丢弃。修正：提前按实际房间及连接注册，清理前捕获房间，`disconnectSession=false` 保留人格注册；取消只清理捕获房间，页面释放后的全局收尾仍在 `finally`。下次自检覆盖普通／恐惧、读档入口、成功转场、取消、已释放页面与旧房间晚清理，不能把设置页解绑语义直接套给局内人格收包。
+- 修改位置：`Online/StartingPersonHostLaunchSync` 的消息、注册、暂存、bootstrap 及投递。原错误：`ShouldBuffer=false`，原生转场缓冲期间早到广播也会丢弃；只记录连接或 `runKey` 不能隔离换房及同种子新局。依据：195 生产 DLL 的原生总线红色复现为 `SetBufferMessages(true)` → 早到广播 → 注册 → 关闭缓冲，`received=0`，且报无 handler；当前房间设置链使用捕获连接和房间身份。修正：保持 Schema 2 及 Reliable，允许原生缓冲；本地 session 捕获连接及实际房间，bootstrap 捕获本次 RunState；收包立即复制候选列表，设置同步及初始点命令完成后投递匹配 runKey。审查发现状态就绪门用于收包和取消会再次丢早包，已将会话所有权与当前 RunState 就绪分开；异常和晚断线只清理自身身份，全部投递任务观察异常。下次自检覆盖注册前早包、bootstrap 前／中／后到包、状态暂未可读、失败清空状态、非房主、旧连接／旧房间／旧 bootstrap、候选副本和重复投递，不能使用旧 ReadyPages 重新寻找广播的 RunState。
+- 修改位置：`Online/StartingPersonRelicSelectionPatch.RunAfterStartRun`、`HasCompletedSelection` 与打开覆盖层入口。原风险：等原生 StartRun 完成才注册；旧异步任务完成同步或等待覆盖层时，本体可能已进入其他局。依据：当前原生启动时序、既有 `EnsureSyncedAsync` 和初始点命令完整等待，以及审查中的跨 await 身份检查。修正：等待前捕获 bootstrap，等待、设置同步和初始点命令完成后核对身份，完成 bootstrap 才投递缓存；等待覆盖层后再次核对当前 RunState，旧局释放 processing 并返回 false。失败取消捕获的 bootstrap；新增只读完成查询，不更改完成集合生命周期。下次自检不能重引入 `MarkRunStarting` 重锁，不能用无参数解绑影响新连接；原生 Obtain／SaveRun 仍完整等待，候选排序、选择上下文、10 分钟超时及 RNG 来源保持。
+- 修改位置：`Online/StartingPersonNeowReadyFlow.HandleReadyLaunchAsync`、任务登记和先古恢复。原风险：先执行异步链再登记任务，同步完成时会留下错误去重记录；按 runKey 扫旧准备页可投递到旧 RunState，旧局晚恢复又能覆盖同 runKey 新页面。依据：原有运行任务／完成门与缓存恢复链，独立审查确认同种子重开身份和跨帧刷新风险。修正：传入捕获 RunState，先登记任务再执行；同 RunState 的运行中重复调用优先复用任务，失败或关闭释放自身槽位，成功沿用既有 CompletedRunKeys；先古缓存按 runKey 与 RunState 引用恢复，等待帧后再次确认当前局再刷新 UI。下次自检覆盖立即返回、运行中重复、完成后重复、失败重试、旧任务晚收尾与同种子新页面；不能改成 `SetInitialEventState(false)` 重建选项，不清空既有全局完成状态来扩大本次范围。
+- 修改位置：`StartingPersonHostLaunchSync.BeginBootstrap` 的同连接重开边界。审查发现旧 bootstrap 的未投递广播在相同 runKey 下可能被新 bootstrap 继承，旧界面等待任务也会阻挡新局投递。修正：已有 bootstrap 时取消其身份并清理其 pending；只有尚未绑定 bootstrap 的真实早包才按 runKey 保留，新 bootstrap 脱离旧任务引用但不取消旧任务。下次自检覆盖同连接、同房间、同种子且旧任务未结束的重开，旧 finally 不能清理新任务；不把“runKey 相同”当作同一局身份。
+- 验证边界：原生消息总线的红色复现及对应绿色检查、静态审查、完整构建导出、安装文件哈希和真实 Steam 联机行为分别记录在 `doc/tasks/persona-entry-2026-12-10/implementation.md`。运输观测夹具若拦截最终 UI，必须明确不代表真实选择、发放、读档及 checksum 已通过；没有新主客机实机日志时不宣称反馈彻底解决。源码备份放 B 盘并使用不参与默认 Compile 的扩展名或已排除目录；Git ignore 不等于 MSBuild 排除，本次 `.cs` 备份误入编译后改为 `.cs.snapshot`，内容哈希保持。
+
 ## 2026-11-26 特殊主动技能与人格移除边界
 
 - 修改位置：Relics/PersonSkills/PersonSkillSpecialEffects、PersonSkillCatalog、Online/PersonSkillActivationAction，以及凛、风水、玲玲的冷却入口。原错误是把保留的技能牌当作主动技能本身，并把玲玲的逐敌易伤错误分给风水。依据为用户逐项确认：凛主动发动调查发现；风水祝福所选玩家，自己获得福祸相依；只有玲玲为每名敌人独立随机0或1层易伤。修正为按钮专属效果委托，实体牌源码保持不变；玲玲按稳定敌人快照逐敌抽取CombatTargets随机数，选择继续使用真实PlayerChoiceContext。下次自检逐个人格对照目标、资源归属、主动效果、保留卡牌及冷却，不能把相邻句子的主体合并；随机数必须每敌各取一次。三种效果的边界与逐端顺序隔离检查通过，实机联机尚待确认。

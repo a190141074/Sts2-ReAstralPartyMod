@@ -50,26 +50,40 @@ public sealed class StartingPersonRelicSelectionPatch : IPatchMethod
 
     private static async Task RunAfterStartRun(Task originalTask, RunState runState)
     {
-        await originalTask;
-        StartingPersonHostLaunchSync.Register();
-        DevConsoleCommandNotificationSync.Register();
-        LogInfo("P002",
-            $"Starting persona relic selection patch entered: seed={runState.Rng.StringSeed} players={runState.Players.Count}.");
-        if (!AstralNetPhaseGuard.Guard(AstralNetPhase.StartRunBootstrap, "starting persona selection bootstrap"))
+        // 本体 StartRun 尚在等待时就可能收到广播，注册及身份捕获必须先于该等待。
+        var bootstrap = StartingPersonHostLaunchSync.BeginBootstrap(runState);
+        try
         {
-            LogWarn("P003",
-                "Starting persona relic selection bootstrap was not ready yet; waiting briefly instead of skipping.");
-            await WaitForBootstrapReadinessAsync();
-        }
+            await originalTask;
+            if (!StartingPersonHostLaunchSync.IsCurrentBootstrap(bootstrap)) return;
+            DevConsoleCommandNotificationSync.Register();
+            LogInfo("P002",
+                $"Starting persona relic selection patch entered: seed={runState.Rng.StringSeed} players={runState.Players.Count}.");
+            if (!AstralNetPhaseGuard.Guard(AstralNetPhase.StartRunBootstrap, "starting persona selection bootstrap"))
+            {
+                LogWarn("P003",
+                    "Starting persona relic selection bootstrap was not ready yet; waiting briefly instead of skipping.");
+                await WaitForBootstrapReadinessAsync();
+                if (!StartingPersonHostLaunchSync.IsCurrentBootstrap(bootstrap)) return;
+            }
 
-        LogInfo("P004", "Starting persona relic selection patch resumed after StartRun task completed.");
-        LogInfo("P005", "Starting persona relic selection waiting for run settings sync.");
-        await ReAstralPartyRunSettingsSync.EnsureSyncedAsync(runState);
-        LogInfo("P006", "Starting persona relic selection finished run settings sync.");
-        await GrantStartingInitialPointIfEnabledAsync(runState);
-        LogInfo("P007",
-            "Starting persona relic selection run bootstrap completed; Neow ready-page flow will handle the actual persona selection entry.");
-        await TryTriggerHonkaiFlameChasersFallbackAsync(runState);
+            LogInfo("P004", "Starting persona relic selection patch resumed after StartRun task completed.");
+            LogInfo("P005", "Starting persona relic selection waiting for run settings sync.");
+            await ReAstralPartyRunSettingsSync.EnsureSyncedAsync(runState);
+            if (!StartingPersonHostLaunchSync.IsCurrentBootstrap(bootstrap)) return;
+            LogInfo("P006", "Starting persona relic selection finished run settings sync.");
+            await GrantStartingInitialPointIfEnabledAsync(runState);
+            if (!StartingPersonHostLaunchSync.IsCurrentBootstrap(bootstrap)) return;
+            StartingPersonHostLaunchSync.MarkBootstrapReady(bootstrap);
+            LogInfo("P007",
+                "Starting persona relic selection run bootstrap completed; Neow ready-page flow will handle the actual persona selection entry.");
+            await TryTriggerHonkaiFlameChasersFallbackAsync(runState);
+        }
+        catch
+        {
+            StartingPersonHostLaunchSync.CancelBootstrap(bootstrap);
+            throw;
+        }
     }
 
     internal static async Task<bool> OpenSelectionOverlayAsync(
@@ -96,6 +110,11 @@ public sealed class StartingPersonRelicSelectionPatch : IPatchMethod
 
         LogInfo("P010", "Starting persona relic selection waiting for overlay stack.");
         var overlayStack = await WaitForOverlayStackAsync();
+        if (!ReferenceEquals(RunManager.Instance?.DebugOnlyGetState(), runState))
+        {
+            EndSelection(runKey, false);
+            return false;
+        }
         if (overlayStack == null)
         {
             EndSelection(runKey, false);
@@ -754,6 +773,11 @@ public sealed class StartingPersonRelicSelectionPatch : IPatchMethod
             .Select(player => player.NetId.ToString())
             .OrderBy(static netId => netId, StringComparer.Ordinal);
         return $"{runState.Rng.StringSeed}|{string.Join(",", orderedPlayers)}";
+    }
+
+    internal static bool HasCompletedSelection(string runKey)
+    {
+        lock (SelectionLifecycleLock) return CompletedRunKeys.Contains(runKey);
     }
 
     private static bool TryBeginSelection(string runKey)

@@ -41,6 +41,8 @@ diff，不能用一句笼统结论代替。
 
 人格选择关闭不能当作超时。沿用屏幕既有关闭源唤醒打开、选择、动画及远端观察，在 await 后检查关闭再执行后续副作用；原生遗物及保存命令完整等待，不提前取消完成任务。全部发放和保存成功后的显示延迟仍保留成功。按经验账本同日关闭条目覆盖直接退出、晚回包及调用方未完成收尾，不能跳过测试关闭来掩盖 `P104`／`P199`。
 
+人格开局广播必须在准备页真实 `AfterInitialized`、读档收包入口及 `StartRun` 原任务等待前注册。转场消息保留 `Schema 2`、`Reliable` 和原生缓冲；本地待处理消息绑定实际连接、实际 `StartRunLobby` 和捕获的 bootstrap `RunState`，设置同步及初始点命令完成后才投递。会话所有权与本体状态就绪分开判断：状态尚未可读时仍暂存匹配广播，失败清空状态后仍可取消自己的 bootstrap。成功 `CleanUpLobby(false)` 保留注册，取消、断线和新房间只清理对应旧身份。运行中的重复广播复用任务，关闭或失败允许重试，真正完成沿用既有完成门；不清空全局 `CompletedRunKeys`。先古缓存恢复按捕获 `RunState` 过滤，跨帧等待后再次核对当前局，旧局不能打开或刷新新局界面。按经验账本“2026-12-10 人格广播早到与开局身份隔离”逐项自检。
+
 米米β使用 `PersonMascotGirlMimiDoppelganger` 的 `PersonalityDerivativeSolidStateTime` 链；回放必须沿当前版本 `CardCmd.AutoPlay` 和真实 `PlayerChoiceContext`，不能反射调用私有 `OnPlay` 或手动结束执行。`AnyAlly` 必须从存活的其他队友中稳定选目标，无合法队友时跳过。第一幕非 Neow 入口按实际 `ActFloor` 边界允许 0/1，不能用 `ActFloor > 0` 误挡首层；改动后仍需分别核对 Neow 缓存恢复、Host 广播和真实双人回放。
 
 ## 玩家可见描述

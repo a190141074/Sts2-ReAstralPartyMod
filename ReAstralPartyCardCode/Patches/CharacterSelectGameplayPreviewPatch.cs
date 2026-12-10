@@ -7,6 +7,7 @@ using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Multiplayer.Game.Lobby;
 using MegaCrit.Sts2.Core.Runs;
 using ReAstralPartyMod.ReAstralPartyCardCode.Settings;
+using ReAstralPartyMod.ReAstralPartyCardCode.Online;
 using ReAstralPartyMod.ReAstralPartyCardCode.Screens.LobbySettings;
 using STS2RitsuLib.Patching.Builders;
 
@@ -105,6 +106,7 @@ internal static class CharacterSelectGameplayPreviewInitializedPatch
     {
         var lobby = GetLobby(__instance);
         if (lobby == null) return;
+        StartingPersonHostLaunchSync.Register(lobby.NetService, lobby);
         LobbyGameplaySettingsSync.BeginLobby(lobby);
         __instance.GetNodeOrNull<CharacterSelectGameplayPreviewPanel>(CharacterSelectGameplayPreviewReadyPatch.PreviewNodeName)
             ?.BeginLobby(lobby);
@@ -123,7 +125,7 @@ internal static class CharacterSelectGameplayPreviewExitPatch
         __state = CharacterSelectGameplayPreviewInitializedPatch.GetLobby(__instance);
     }
 
-    public static void Postfix(Control __instance, StartRunLobby? __state)
+    public static void Postfix(Control __instance, StartRunLobby? __state, bool disconnectSession)
     {
         try
         {
@@ -137,6 +139,7 @@ internal static class CharacterSelectGameplayPreviewExitPatch
         {
             // 页面存活与房间订阅是独立生命周期，始终按捕获身份清理，且不能影响新房间。
             LobbyGameplaySettingsSync.EndLobby(__state);
+            StartingPersonHostLaunchSync.EndLobby(__state, disconnectSession);
         }
     }
 }
@@ -148,6 +151,9 @@ internal static class CharacterSelectGameplayPreviewLoadGameRegistrationPatch
         // 读档加入可能在准备页观察到网络就绪前收到房主快照，因此尽早在界面帧回调注册收包。
         var netService = RunManager.Instance?.NetService;
         if (netService != null)
+        {
+            StartingPersonHostLaunchSync.Register(netService);
             LobbyGameplaySettingsSync.Register(netService);
+        }
     }
 }
