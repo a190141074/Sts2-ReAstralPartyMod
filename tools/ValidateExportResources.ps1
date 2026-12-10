@@ -71,6 +71,7 @@ $requiredResources += @(
 )
 $requiredResources += @(0..9 | ForEach-Object { "ReAstralPartyMod/vfx/random_number_clash/digits/digit_$_.tres" })
 $requiredResources += @(0..5 | ForEach-Object { 'ReAstralPartyMod/vfx/random_number_clash/textures/Common_Internal/bczmcf-{0:000}.png' -f $_ })
+$requiredResources += @(1..150 | ForEach-Object { 'ReAstralPartyMod/vfx/gawu_cut_high_damage/frames/{0:000000}.webp.bytes' -f $_ })
 
 if (-not (Test-Path -LiteralPath $PckPath -PathType Leaf)) {
     throw "PCK was not produced: $PckPath"
@@ -96,6 +97,18 @@ foreach ($relativePath in $requiredResources) {
     $resourcePath = Join-Path $ProjectDir $relativePath
     if (-not (Test-Path -LiteralPath $resourcePath -PathType Leaf)) {
         throw "Required resource is missing: $relativePath"
+    }
+
+    # 高伤害影片直接加载无损WebP字节，必须完整打入150帧，不能只检查首尾或源目录。
+    if ($relativePath.EndsWith('.webp.bytes', [StringComparison]::Ordinal)) {
+        $frameBytes = [IO.File]::ReadAllBytes($resourcePath)
+        if ($frameBytes.Length -lt 12 -or
+            [Text.Encoding]::ASCII.GetString($frameBytes, 0, 4) -cne 'RIFF' -or
+            [Text.Encoding]::ASCII.GetString($frameBytes, 8, 4) -cne 'WEBP' -or
+            -not (Test-PckIndexPath $relativePath)) {
+            throw "Exported PCK is missing a valid lossless movie frame: $relativePath"
+        }
+        continue
     }
 
     # 拼点同时依赖原生场景、动画库和数字材质；非纹理资源也必须真实进入 PCK。

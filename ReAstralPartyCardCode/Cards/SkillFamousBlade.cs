@@ -111,6 +111,7 @@ public class SkillFamousBladeDoppelganger : AstralPartyCardModel
 
         var bonusDamage = RollGawuCutterBonusDamage(originalTargetKey, playSequence);
         await RandomNumberClashPresentation.Show(bonusDamage);
+        await GawuCutHighDamagePresentation.Show(bonusDamage);
         await CreatureCmd.Damage(
             choiceContext,
             originalTarget,

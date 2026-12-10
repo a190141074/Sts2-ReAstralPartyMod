@@ -40,6 +40,7 @@ public sealed class SkillTokenLegendarySwordGawuCut : AstralPartyCardModel
             Owner.RunState.TotalFloor, playSequence);
 
         await RandomNumberClashPresentation.Show(damage);
+        await GawuCutHighDamagePresentation.Show(damage);
 
         await DamageCmd.Attack(damage)
             .FromCard(this, cardPlay)
