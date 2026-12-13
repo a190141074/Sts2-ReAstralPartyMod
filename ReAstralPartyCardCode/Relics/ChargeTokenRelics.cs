@@ -15,6 +15,7 @@ using MegaCrit.Sts2.Core.Models.RelicPools;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.ValueProps;
 using MegaCrit.Sts2.Core.Saves.Runs;
+using ReAstralPartyMod.ReAstralPartyCardCode.Compat.Core;
 using ReAstralPartyMod.ReAstralPartyCardCode.Powers;
 using ReAstralPartyMod.ReAstralPartyCardCode.Utils;
 
@@ -133,18 +134,23 @@ public sealed class TokenPurpleAirBag : ChargeTokenRelicBase
     public override RelicRarity Rarity => RelicRarity.Uncommon;
 
     public override decimal ModifyHpLostBeforeOstyLate(Creature target, decimal amount, ValueProp props,
+#if STS2_AT_LEAST_0_115_0
+        Creature? dealer, CardModel? source, DamagePreviewTiming timing)
+#else
         Creature? dealer, CardModel? source)
+#endif
     {
         if (Owner?.Creature != target || amount < target.CurrentHp || !EnergyChargeHelper.Has(target, 6))
             return amount;
-        _preventing = true;
+        HpLossEffects.OnApply(() => _preventing = true);
         return 0m;
     }
 
     public override async Task AfterDamageReceived(PlayerChoiceContext context, Creature target, DamageResult result,
         ValueProp props, Creature? dealer, CardModel? source)
     {
-        if (Owner?.Creature != target || result.UnblockedDamage <= 0m) return;
+        if (Owner?.Creature != target) return;
+        // 气囊生效时本次伤害已经归零，必须先结清这次免伤的消耗。
         if (_preventing)
         {
             _preventing = false;
@@ -152,7 +158,8 @@ public sealed class TokenPurpleAirBag : ChargeTokenRelicBase
             return;
         }
 
-        await Add(context, 1, source);
+        if (result.UnblockedDamage > 0m)
+            await Add(context, 1, source);
     }
 }
 

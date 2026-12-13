@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
+using ReAstralPartyMod.ReAstralPartyCardCode.Compat.Core;
 
 namespace ReAstralPartyMod.ReAstralPartyCardCode.Powers;
 
@@ -28,7 +29,11 @@ public class ConcealingPower : AstralPartyPowerModel
         decimal amount,
         ValueProp props,
         Creature? dealer,
+#if STS2_AT_LEAST_0_115_0
+        CardModel? cardSource, DamagePreviewTiming timing)
+#else
         CardModel? cardSource)
+#endif
     {
         if (Owner == null || target != Owner)
             return amount;
@@ -37,7 +42,7 @@ public class ConcealingPower : AstralPartyPowerModel
         if (!IsHostileSource(dealer, cardSource))
             return amount;
 
-        Flash();
+        HpLossEffects.OnApply(() => Flash());
         return 0m;
     }
 

@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
+using ReAstralPartyMod.ReAstralPartyCardCode.Compat.Core;
 using ReAstralPartyMod.ReAstralPartyCardCode.Relics;
 using ReAstralPartyMod.ReAstralPartyCardCode.Utils;
 
@@ -51,7 +52,11 @@ public class DodgeStancePower : AstralPartyPowerModel
         decimal amount,
         ValueProp props,
         Creature? dealer,
+#if STS2_AT_LEAST_0_115_0
+        CardModel? cardSource, DamagePreviewTiming timing)
+#else
         CardModel? cardSource)
+#endif
     {
         if (Owner?.Player == null || target != Owner)
             return amount;
@@ -65,13 +70,16 @@ public class DodgeStancePower : AstralPartyPowerModel
         if (nodeValue < exposedFlaw)
             return amount;
 
-        var data = GetInternalData<Data>();
-        data.PendingWeaknessInsightGain = true;
-        data.HadCounterBeforeDodge = Owner.GetPowerAmount<CounterPower>() > 0m;
-        data.PendingCounterDamage = amount;
-        data.PendingDodgeBlockGain = Math.Ceiling(amount * 0.5m);
-        data.PendingCounterDealer = dealer;
-        Flash();
+        HpLossEffects.OnApply(() =>
+        {
+            var data = GetInternalData<Data>();
+            data.PendingWeaknessInsightGain = true;
+            data.HadCounterBeforeDodge = Owner.GetPowerAmount<CounterPower>() > 0m;
+            data.PendingCounterDamage = amount;
+            data.PendingDodgeBlockGain = Math.Ceiling(amount * 0.5m);
+            data.PendingCounterDealer = dealer;
+            Flash();
+        });
         return 0m;
     }
 

@@ -516,6 +516,9 @@ internal static class GameplayStaticPatchCatalog
                 "Gameplay patch: keep hidden runtime modifiers out of run-history modifier displays",
                 [
                     typeof(SerializableRun), typeof(bool), typeof(bool),
+#if STS2_AT_LEAST_0_115_0
+                    typeof(int),
+#endif
                     typeof(MegaCrit.Sts2.Core.Platform.PlatformType)
                 ]),
             new ModPatchInfo(
@@ -529,6 +532,10 @@ internal static class GameplayStaticPatchCatalog
 
         patcher.RegisterPatch<PersonSkillNaturalObtainFilterPatch>();
         patcher.RegisterPatch<CollectorsCardRewardFilterPatch>();
+#if STS2_AT_LEAST_0_115_0
+        patcher.RegisterPatch<HpLossCalculationPatch>();
+        patcher.RegisterPatch<HpLossApplicationPatch>();
+#endif
         patcher.RegisterPatch<CreatureHealBaiZeBlessingPatch>();
         patcher.RegisterPatch<CreatureHealDorothyWarmPatch>();
         patcher.RegisterPatch<UniversalAmplificationDisplayApplyPowerPatch>();
@@ -546,6 +553,9 @@ internal static class GameplayStaticPatchCatalog
         patcher.RegisterPatch<MousyBetaHandSelectionRecoveryPatch>();
         patcher.RegisterPatch<ExtremeModeTurnLimitPatch>();
         patcher.RegisterPatch<AstralRelicStoreTransitionSyncPatch>();
+#if STS2_AT_LEAST_0_115_0
+        patcher.RegisterPatch<NodePlatformBuildQueuePatch>();
+#endif
         patcher.RegisterPatch<NodePlatformMapRestorePatch>();
         patcher.RegisterPatch<NodePlatformTravelBeginPatch>();
         patcher.RegisterPatch<NodePlatformMapReleasePatch>();

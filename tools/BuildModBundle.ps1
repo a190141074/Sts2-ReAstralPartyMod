@@ -44,6 +44,31 @@ function Read-Target([string]$Label) {
     return [version]$Label
 }
 
+# 游戏 0.115.0 沿用前置 0.114.0 时，按 RitsuLib 的 BundleLayout.Read 规则核对实际选包。
+# 若前置已发布更近的目标，拒绝继续引用旧分包，避免编译与加载使用不同接口。
+function Assert-RitsuLib115Fallback {
+    $root = Split-Path -Parent (Split-Path -Parent $RitsuLibDir)
+    $index = Get-Content -LiteralPath (Join-Path $root 'ritsulib-variants.manifest') -Raw | ConvertFrom-Json
+    $matching = @($index.variants | Where-Object { (Read-Target $_.compatTarget) -le [version]$GameCompatTarget } |
+        Sort-Object { [version]$_.compatTarget } -Descending)
+    if ($index.schema -ne 2 -or $matching.Count -eq 0 -or $matching[0].compatTarget -cne $RitsuLibCompatTarget) {
+        throw "RitsuLib loader selection differs from $RitsuLibCompatTarget for game $GameCompatTarget. Check RitsuLibCompatTarget."
+    }
+    foreach ($name in @('STS2-RitsuLib', 'STS2-RitsuLib.Runtime', 'STS2-RitsuLib.Shared', 'STS2-RitsuLib.Ui', 'STS2-RitsuLib.Settings')) {
+        if ($name -in @('STS2-RitsuLib', 'STS2-RitsuLib.Runtime')) {
+            $files = $matching[0].files
+            $path = Join-Path $RitsuLibDir "$name.dll"
+        } else {
+            $files = $index.shared
+            $path = Join-Path $RitsuLibSharedDir "$name.dll"
+        }
+        $entry = @($files | Where-Object { $_.assembly -ceq $name })
+        if ($entry.Count -ne 1 -or (Get-Sha256 $path) -ne $entry[0].sha256) {
+            throw "RitsuLib reference does not match its variant manifest: $path"
+        }
+    }
+}
+
 # 使用真实发布元数据和 DLL 内的提交标识校验引用，不接受根据目录名猜测的游戏版本。
 function Assert-BuildTarget {
     $targetVersion = Read-Target $GameCompatTarget
@@ -83,7 +108,8 @@ function Assert-BuildTarget {
             throw 'Recovered version evidence must identify its source and match the actual game DLL hash.'
         }
     }
-    if ($ritsuVersion.Major -ne $targetVersion.Major -or $ritsuVersion.Minor -ne $targetVersion.Minor -or $ritsuVersion -gt $targetVersion) {
+    $use115Fallback = $GameCompatTarget -ceq '0.115.0' -and $RitsuLibCompatTarget -ceq '0.114.0'
+    if (-not $use115Fallback -and ($ritsuVersion.Major -ne $targetVersion.Major -or $ritsuVersion.Minor -ne $targetVersion.Minor -or $ritsuVersion -gt $targetVersion)) {
         throw "RitsuLib target $RitsuLibCompatTarget does not match the game API family $GameCompatTarget."
     }
     if ([string]::IsNullOrWhiteSpace($RitsuLibDir)) { throw "No RitsuLib reference directory was found for $RitsuLibCompatTarget." }
@@ -95,6 +121,7 @@ function Assert-BuildTarget {
         (Join-Path $RitsuLibSharedDir 'STS2-RitsuLib.Shared.dll'), (Join-Path $RitsuLibSharedDir 'STS2-RitsuLib.Ui.dll'), (Join-Path $RitsuLibSharedDir 'STS2-RitsuLib.Settings.dll'))) {
         if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing RitsuLib reference: $path" }
     }
+    if ($use115Fallback) { Assert-RitsuLib115Fallback }
     Write-Host "Build references validated: game=$GameCompatTarget commit=$releaseCommit ritsulib=$RitsuLibCompatTarget data=$Sts2DataDir"
 }
 

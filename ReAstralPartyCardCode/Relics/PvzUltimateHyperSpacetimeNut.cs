@@ -11,6 +11,7 @@ using MegaCrit.Sts2.Core.Models.RelicPools;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Saves.Runs;
 using MegaCrit.Sts2.Core.ValueProps;
+using ReAstralPartyMod.ReAstralPartyCardCode.Compat.Core;
 using ReAstralPartyMod.ReAstralPartyCardCode.Powers;
 using ReAstralPartyMod.ReAstralPartyCardCode.Utils;
 
@@ -105,7 +106,11 @@ public class PvzUltimateHyperSpacetimeNut : AstralPartyRelicModel
     }
 
     public override decimal ModifyHpLostAfterOsty(Creature target, decimal amount, ValueProp props, Creature? dealer,
+#if STS2_AT_LEAST_0_115_0
+        CardModel? cardSource, DamagePreviewTiming timing)
+#else
         CardModel? cardSource)
+#endif
     {
         var ownerCreature = Owner?.Creature;
         if (ownerCreature == null || !PvzNutRelicHelper.IsOwnedByTarget(target, ownerCreature))
@@ -113,15 +118,20 @@ public class PvzUltimateHyperSpacetimeNut : AstralPartyRelicModel
 
         if (PvzNutRelicHelper.IsEnemyAttackSource(ownerCreature, dealer, cardSource))
         {
-            AstralParty_PvzUltimateHyperSpacetimeNutDamageEventOrdinal++;
-            if (PvzNutRelicHelper.ShouldNegateEnemyAttack(Owner!,
-                    AstralParty_PvzUltimateHyperSpacetimeNutDamageEventOrdinal))
+            var ordinal = HpLossEffects.NextOrdinal(this, AstralParty_PvzUltimateHyperSpacetimeNutDamageEventOrdinal);
+            var negate = PvzNutRelicHelper.ShouldNegateEnemyAttack(Owner!, ordinal);
+            HpLossEffects.OnApply(() =>
             {
+                AstralParty_PvzUltimateHyperSpacetimeNutDamageEventOrdinal = ordinal;
+                if (!negate)
+                    return;
+
                 AstralParty_PvzUltimateHyperSpacetimeNutPendingImmunityRewardCount++;
                 MainFile.Logger.Info(
-                    $"[PvzUltimateNut] Deterministic immunity triggered | owner={Owner?.NetId} | hit={AstralParty_PvzUltimateHyperSpacetimeNutDamageEventOrdinal}");
+                    $"[PvzUltimateNut] Deterministic immunity triggered | owner={Owner?.NetId} | hit={ordinal}");
+            });
+            if (negate)
                 return 0m;
-            }
         }
 
         var cap = PvzNutRelicHelper.GetTwentyPercentOfMaxHp(ownerCreature);

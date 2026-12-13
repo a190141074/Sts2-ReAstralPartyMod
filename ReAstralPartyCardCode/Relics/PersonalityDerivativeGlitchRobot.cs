@@ -13,6 +13,7 @@ using MegaCrit.Sts2.Core.Models.RelicPools;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Saves.Runs;
 using MegaCrit.Sts2.Core.ValueProps;
+using ReAstralPartyMod.ReAstralPartyCardCode.Compat.Core;
 using ReAstralPartyMod.ReAstralPartyCardCode.Powers;
 using ReAstralPartyMod.ReAstralPartyCardCode.Utils;
 
@@ -81,16 +82,23 @@ public class PersonalityDerivativeGlitchRobot : AstralPartyRelicModel
         decimal amount,
         ValueProp props,
         Creature? dealer,
+#if STS2_AT_LEAST_0_115_0
+        CardModel? cardSource, DamagePreviewTiming timing)
+#else
         CardModel? cardSource)
+#endif
     {
         if (Owner?.Creature == null || target != Owner.Creature)
             return amount;
         if (amount < AstralParty_PersonalityDerivativeGlitchRobotDamageThresholdThisCombat)
             return amount;
 
-        AstralParty_PersonalityDerivativeGlitchRobotDamageThresholdThisCombat =
-            AstralNoaHelper.GetNextThreshold(AstralParty_PersonalityDerivativeGlitchRobotDamageThresholdThisCombat);
-        Flash();
+        HpLossEffects.OnApply(() =>
+        {
+            AstralParty_PersonalityDerivativeGlitchRobotDamageThresholdThisCombat =
+                AstralNoaHelper.GetNextThreshold(AstralParty_PersonalityDerivativeGlitchRobotDamageThresholdThisCombat);
+            Flash();
+        });
         return 0m;
     }
 

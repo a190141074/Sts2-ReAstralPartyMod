@@ -6,6 +6,10 @@ using MegaCrit.Sts2.Core.Runs;
 using ReAstralPartyMod.ReAstralPartyCardCode.MapPlatforms;
 using ReAstralPartyMod.ReAstralPartyCardCode.Relics;
 using STS2RitsuLib.Networking.ManagedActions;
+#if STS2_AT_LEAST_0_115_0
+using MegaCrit.Sts2.Core.GameActions;
+using STS2RitsuLib.Networking.Sidecar;
+#endif
 
 namespace ReAstralPartyMod.ReAstralPartyCardCode.Online;
 
@@ -20,7 +24,17 @@ internal static class NodePlatformBuildAction
             ?? throw new FormatException("建筑请求载荷为空。"), Execute, GameActionType.Any);
 
     public static event Action<string, bool>? Completed;
+
     internal static void Register() => RitsuLibManagedNetActions.Register(Descriptor);
+
+#if STS2_AT_LEAST_0_115_0
+    private static readonly ulong BuildOpcode = RitsuLibSidecarOpcodes.For(Descriptor.ModuleId, Descriptor.ActionKey);
+
+    /// <summary>仅识别本模组的地块建造托管动作，不读取载荷或改变队列状态。</summary>
+    internal static bool IsBuildAction(GameAction action) =>
+        action is RitsuLibManagedGameAction { ActionType: GameActionType.Any } managed
+        && managed.DescriptorOpcode == BuildOpcode;
+#endif
 
     internal static NodePlatformBuildRequest Create(RunState run, BuildingTokenRelicBase token, MapCoord coord) =>
         new(Guid.NewGuid().ToString("N"), NodePlatformState.Address(run, coord), token.Id.ToString(),

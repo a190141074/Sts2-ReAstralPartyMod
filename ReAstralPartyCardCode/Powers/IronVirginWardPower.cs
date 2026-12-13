@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
+using ReAstralPartyMod.ReAstralPartyCardCode.Compat.Core;
 
 namespace ReAstralPartyMod.ReAstralPartyCardCode.Powers;
 
@@ -20,14 +21,18 @@ public class IronVirginWardPower : AstralPartyPowerModel
         decimal amount,
         ValueProp props,
         Creature? dealer,
+#if STS2_AT_LEAST_0_115_0
+        CardModel? cardSource, DamagePreviewTiming timing)
+#else
         CardModel? cardSource)
+#endif
     {
         if (Owner == null || target != Owner)
             return amount;
         if (amount <= 0m)
             return amount;
 
-        Flash();
+        HpLossEffects.OnApply(() => Flash());
         return 0m;
     }
 

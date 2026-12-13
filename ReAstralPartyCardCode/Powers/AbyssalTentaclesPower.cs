@@ -19,7 +19,11 @@ public sealed class AbyssalTentaclesPower : AstralPartyPowerModel
         decimal amount,
         ValueProp props,
         Creature? dealer,
+#if STS2_AT_LEAST_0_115_0
+        CardModel? cardSource, DamagePreviewTiming timing)
+#else
         CardModel? cardSource)
+#endif
     {
         return IsTentacleEntity && target == Owner && amount > 0m ? 0m : amount;
     }

@@ -12,8 +12,12 @@ $repo = Split-Path -Parent $PSScriptRoot
 if (-not $BundleDir -and (-not $ModAssemblyPath -or -not $ModPckPath)) {
     throw '请显式指定 BundleDir，或同时指定待测 ModAssemblyPath 和 ModPckPath。'
 }
-if (-not $ModAssemblyPath) { $ModAssemblyPath = Join-Path $BundleDir 'lib/0.114.0/ReAstralPartyMod.dll' }
-if (-not $ModPckPath) { $ModPckPath = Join-Path $BundleDir 'lib/0.114.0/ReAstralPartyMod.pck' }
+if (-not $ModAssemblyPath -or -not $ModPckPath) {
+    [xml]$projectConfig = Get-Content -LiteralPath (Join-Path $repo 'ReAstralPartyMod.csproj') -Raw
+    $currentTarget = $projectConfig.SelectSingleNode('/Project/PropertyGroup/GameCompatTarget').InnerText
+    if (-not $ModAssemblyPath) { $ModAssemblyPath = Join-Path $BundleDir "lib/$currentTarget/ReAstralPartyMod.dll" }
+    if (-not $ModPckPath) { $ModPckPath = Join-Path $BundleDir "lib/$currentTarget/ReAstralPartyMod.pck" }
+}
 foreach ($path in @($ModAssemblyPath, $ModPckPath, $GodotEditor)) {
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "缺少测试依赖：$path" }
 }
@@ -26,6 +30,18 @@ New-Item -ItemType Directory -Force -Path $harness | Out-Null
 $utf8 = [Text.UTF8Encoding]::new($false)
 Get-ChildItem -LiteralPath (Join-Path $repo 'doc/tests/PersonaEntryGodot') -Filter '*.cs' |
     ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $harness }
+# 0.115 的游戏包不附带 C# 源文件。编辑器先打开脚本路径，再用 sts2.dll 中的已注册类型实例化节点。
+# 只在隔离项目内补足路径，保留真实场景加载、类型断言和引擎错误检查。
+foreach ($scriptName in @(
+    'Screens/MainMenu/NSubmenu',
+    'Screens/CharacterSelect/NCharacterSelectScreen',
+    'Screens/Dread/NDreadScreen'
+)) {
+    $scriptFile = Join-Path $harness "src/Core/Nodes/$scriptName.cs"
+    if (-not (Test-Path -LiteralPath $scriptFile)) {
+        New-Item -ItemType File -Path $scriptFile -Force | Out-Null
+    }
+}
 $assemblyRoot = Join-Path $repo '.godot/mono/temp/bin/Debug'
 $references = Get-ChildItem -LiteralPath $assemblyRoot -Filter '*.dll' |
     Where-Object Name -notin 'GodotSharp.dll', 'GodotSharpEditor.dll', 'ReAstralPartyMod.dll', 'System.IO.Hashing.dll' |

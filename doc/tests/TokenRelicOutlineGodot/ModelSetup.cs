@@ -1,4 +1,4 @@
-// 用途：为描边场景准备真实模型和资源，只使用当前统一模型缓存。
+// 用途：为描边、筹码和伤害测试准备真实模型和资源，只使用当前统一模型缓存。
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -16,7 +16,7 @@ using STS2RitsuLib;
 using STS2RitsuLib.Content;
 using STS2RitsuLib.Interop.AutoRegistration;
 
-/// <summary>隔离进程只加载描边所需注册，不触发游戏开局、设置写入或联机。</summary>
+/// <summary>隔离进程只加载测试所需注册，不触发游戏开局、设置写入或联机。</summary>
 internal static class ModelSetup
 {
     private const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
@@ -29,7 +29,7 @@ internal static class ModelSetup
         RitsuLibFramework.EnsureGodotScriptsRegistered(typeof(TokenBlueDie4).Assembly);
     }
 
-    internal static void Initialize(string root, string gamePck, string modPck)
+    internal static void Initialize(string root, string gamePck, string modPck, params Type[] additionalPowers)
     {
         var manifest = JsonSerializer.Deserialize<ModManifest>(
             System.IO.File.ReadAllText(System.IO.Path.Combine(root, "ReAstralPartyMod.json")),
@@ -60,6 +60,11 @@ internal static class ModelSetup
                 else registry.RegisterRelic(attribute.PoolType, type);
                 ModelDb.Inject(type);
             }
+        }
+        foreach (var type in additionalPowers)
+        {
+            registry.RegisterPower(type);
+            ModelDb.Inject(type);
         }
         ModelDb.Init();
         // 模型先经现有显式注入链初始化，再建立缓存排序所需归属，避免原生扫描重复构造。

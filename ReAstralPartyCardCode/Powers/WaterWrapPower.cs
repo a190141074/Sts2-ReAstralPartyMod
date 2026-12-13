@@ -5,6 +5,7 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
+using ReAstralPartyMod.ReAstralPartyCardCode.Compat.Core;
 using ReAstralPartyMod.ReAstralPartyCardCode.Utils;
 
 namespace ReAstralPartyMod.ReAstralPartyCardCode.Powers;
@@ -35,7 +36,11 @@ public class WaterWrapPower : AstralPartyPowerModel
         decimal amount,
         ValueProp props,
         Creature? dealer,
+#if STS2_AT_LEAST_0_115_0
+        CardModel? cardSource, DamagePreviewTiming timing)
+#else
         CardModel? cardSource)
+#endif
     {
         if (Owner == null || target != Owner)
             return amount;
@@ -46,10 +51,13 @@ public class WaterWrapPower : AstralPartyPowerModel
         if (consumedAmount <= 0m)
             return amount;
 
-        var data = GetInternalData<Data>();
-        data.PendingConsumedAmount += consumedAmount;
-        data.PendingHeal = true;
-        Flash();
+        HpLossEffects.OnApply(() =>
+        {
+            var data = GetInternalData<Data>();
+            data.PendingConsumedAmount += consumedAmount;
+            data.PendingHeal = true;
+            Flash();
+        });
         return amount - consumedAmount;
     }
 

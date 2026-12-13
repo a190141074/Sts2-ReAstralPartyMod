@@ -14,10 +14,12 @@
 		<Sts2Dir Condition="'$(Sts2Dir)' == ''">D:\Steam\steamapps\common\Slay the Spire 2</Sts2Dir>
 		<Sts2DataDir Condition="'$(Sts2DataDir)' == ''">$(Sts2Dir)\data_sts2_windows_x86_64</Sts2DataDir>
 		<Sts2ReleaseInfoPath Condition="'$(Sts2ReleaseInfoPath)' == ''">$(Sts2DataDir)\..\release_info.json</Sts2ReleaseInfoPath>
-		<GameCompatTarget Condition="'$(GameCompatTarget)' == ''">0.114.0</GameCompatTarget>
+		<GameCompatTarget Condition="'$(GameCompatTarget)' == ''">0.115.0</GameCompatTarget>
+		<!-- RitsuLib 0.6.21 在游戏 0.115.0 上选择 0.114.0 前置分包，构建时另查其索引和哈希。 -->
 		<RitsuLibCompatTarget Condition="'$(RitsuLibCompatTarget)' == ''">0.114.0</RitsuLibCompatTarget>
 		<DefineConstants Condition="$([System.Version]::Parse('$(GameCompatTarget)').CompareTo($([System.Version]::Parse('0.113.0')))) &gt;= 0">$(DefineConstants);STS2_AT_LEAST_0_113_0</DefineConstants>
 		<DefineConstants Condition="$([System.Version]::Parse('$(GameCompatTarget)').CompareTo($([System.Version]::Parse('0.114.0')))) &gt;= 0">$(DefineConstants);STS2_AT_LEAST_0_114_0</DefineConstants>
+		<DefineConstants Condition="$([System.Version]::Parse('$(GameCompatTarget)').CompareTo($([System.Version]::Parse('0.115.0')))) &gt;= 0">$(DefineConstants);STS2_AT_LEAST_0_115_0</DefineConstants>
 		<GodotExportPreset>Windows Desktop</GodotExportPreset>
 		<ModOutputDir>$(MSBuildProjectDirectory)\_build_out\ReAstralPartyMod\</ModOutputDir>
 		<PckOutputPath>$(ModOutputDir)lib\$(GameCompatTarget)\$(MSBuildProjectName).pck</PckOutputPath>
@@ -25,6 +27,8 @@
 		<RitsuLibDir Condition="'$(RitsuLibDir)' == '' and Exists('D:\Steam\steamapps\workshop\content\2868840\3747602295\lib\$(RitsuLibCompatTarget)\STS2-RitsuLib.dll')">D:\Steam\steamapps\workshop\content\2868840\3747602295\lib\$(RitsuLibCompatTarget)</RitsuLibDir>
 		<RitsuLibDir Condition="'$(RitsuLibDir)' == '' and Exists('D:\Steam\steamapps\workshop\content\2868840\3747602295\compat\$(RitsuLibCompatTarget)\STS2-RitsuLib.dll')">D:\Steam\steamapps\workshop\content\2868840\3747602295\compat\$(RitsuLibCompatTarget)</RitsuLibDir>
 		<RitsuLibSharedDir Condition="'$(RitsuLibSharedDir)' == ''">D:\Steam\steamapps\workshop\content\2868840\3747602295\shared</RitsuLibSharedDir>
+		<!-- 优先使用控制台程序，让 Windows PowerShell 等待打包结束并取得实际退出码。 -->
+		<GodotEditorPath Condition="'$(GodotEditorPath)' == '' and Exists('D:\MOD\杀戮尖塔2mod制作\megadot-4.5.1-m.8-windows-x86_64-llvm-editor-csharp\MegaDot_v4.5.1-stable_mono_win64_console.exe')">D:\MOD\杀戮尖塔2mod制作\megadot-4.5.1-m.8-windows-x86_64-llvm-editor-csharp\MegaDot_v4.5.1-stable_mono_win64_console.exe</GodotEditorPath>
 		<GodotEditorPath Condition="'$(GodotEditorPath)' == '' and Exists('D:\MOD\杀戮尖塔2mod制作\megadot-4.5.1-m.8-windows-x86_64-llvm-editor-csharp\MegaDot_v4.5.1-stable_mono_win64.exe')">D:\MOD\杀戮尖塔2mod制作\megadot-4.5.1-m.8-windows-x86_64-llvm-editor-csharp\MegaDot_v4.5.1-stable_mono_win64.exe</GodotEditorPath>
 	</PropertyGroup>
 

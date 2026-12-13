@@ -4,6 +4,7 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
+using ReAstralPartyMod.ReAstralPartyCardCode.Compat.Core;
 
 namespace ReAstralPartyMod.ReAstralPartyCardCode.Powers;
 
@@ -40,12 +41,16 @@ public class MouseShieldPower : AstralPartyPowerModel
     }
 
     public override decimal ModifyHpLostBeforeOstyLate(Creature target, decimal amount, ValueProp props,
+#if STS2_AT_LEAST_0_115_0
+        Creature? dealer, CardModel? cardSource, DamagePreviewTiming timing)
+#else
         Creature? dealer, CardModel? cardSource)
+#endif
     {
         if (target != Owner) return amount;
         if (amount <= 0m) return amount;
 
-        GetInternalData<Data>().ShouldRemove = true;
+        HpLossEffects.OnApply(() => GetInternalData<Data>().ShouldRemove = true);
         return Math.Max(amount - DamageReduction, 0m);
     }
 

@@ -12,6 +12,7 @@ using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Saves.Runs;
 using MegaCrit.Sts2.Core.ValueProps;
+using ReAstralPartyMod.ReAstralPartyCardCode.Compat.Core;
 using ReAstralPartyMod.ReAstralPartyCardCode.Utils;
 
 namespace ReAstralPartyMod.ReAstralPartyCardCode.Powers;
@@ -39,7 +40,11 @@ public sealed class TreasureBucketPower : AstralPartyPowerModel
         decimal amount,
         ValueProp props,
         Creature? dealer,
+#if STS2_AT_LEAST_0_115_0
+        CardModel? cardSource, DamagePreviewTiming timing)
+#else
         CardModel? cardSource)
+#endif
     {
         if (Owner == null || target != Owner || amount <= 0m || AstralParty_TreasureBucketConsumed)
             return amount;
@@ -47,11 +52,14 @@ public sealed class TreasureBucketPower : AstralPartyPowerModel
         if (amount < Owner.CurrentHp)
             return amount;
 
-        _pendingRescue = true;
-        AstralParty_TreasureBucketConsumed = true;
-        AstralParty_TreasureBucketBlockLocked = true;
-        if (dealer?.Player != null)
-            AstralParty_TreasureBucketLastHostileDealerNetId = dealer.Player.NetId;
+        HpLossEffects.OnApply(() =>
+        {
+            _pendingRescue = true;
+            AstralParty_TreasureBucketConsumed = true;
+            AstralParty_TreasureBucketBlockLocked = true;
+            if (dealer?.Player != null)
+                AstralParty_TreasureBucketLastHostileDealerNetId = dealer.Player.NetId;
+        });
 
         return Math.Max(0m, Owner.CurrentHp - 1m);
     }

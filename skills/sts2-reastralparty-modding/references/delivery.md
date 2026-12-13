@@ -30,7 +30,7 @@ $target = Join-Path $gameMods 'ReAstralPartyMod'
 .\tools\InstallModBundle.ps1 -CurrentTargetOnly -BundleDir $bundle -TargetDir $target
 ```
 
-- 单目标安装必须显式使用 `-CurrentTargetOnly`，只接受项目声明的当前游戏目标。旧安装目录中未选变体保持原字节，不会被写入本次单目标索引。当前安装脚本省略此开关时要求同时包含 `0.111.1` 和 `0.114.0`。先检查当前脚本的实际限制，不因安装要求自行扩大目标范围。
+- 单目标安装必须显式使用 `-CurrentTargetOnly`，只接受项目声明的当前游戏目标。旧安装目录中未选变体保持原字节，不会被写入本次单目标索引。省略此开关时要求同时包含 `0.111.1` 和项目声明的 `GameCompatTarget`。仅在明确要求用 `0.115.0` 替换 `0.114.0` 时，双目标安装可指定 `-Replace114`，先校验旧索引、标记和备份。RitsuLib 的前置分包由其自身索引选择，不能跟随本 Mod 的退役目标清理。先检查当前脚本的实际限制，不因安装要求自行扩大目标范围。
 - 安装前备份整个现有目录并验证原文件，保留 `.sts2-workshop-uploader` 和其他用户文件。检查 `_build_out/install-backups/` 和 `_build_out/install-receipts/` 或显式指定的输出位置。逐项比对暂存包、索引与实际游戏目录的版本、目标、文件集合和 SHA256。报告路径、备份、版本和校验结果。
 - 安装哈希只证明部署。实际加载需要对应版本的新日志。单机画面、双人开局、保存恢复和 checksum 各自使用对应证据。缺少证据时说明最小待测场景。参见 [漏安装与交付复盘](../../sts2-ritsulib-modding/references/cases-delivery.md)。
 

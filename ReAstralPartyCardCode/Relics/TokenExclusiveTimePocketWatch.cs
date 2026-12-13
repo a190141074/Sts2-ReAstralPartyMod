@@ -14,6 +14,7 @@ using MegaCrit.Sts2.Core.Models.RelicPools;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Saves.Runs;
 using MegaCrit.Sts2.Core.ValueProps;
+using ReAstralPartyMod.ReAstralPartyCardCode.Compat.Core;
 using ReAstralPartyMod.ReAstralPartyCardCode.Keywords;
 using ReAstralPartyMod.ReAstralPartyCardCode.Utils;
 
@@ -55,7 +56,11 @@ public sealed class TokenExclusiveTimePocketWatch : AstralPartyRelicModel
         decimal amount,
         ValueProp props,
         Creature? dealer,
+#if STS2_AT_LEAST_0_115_0
+        CardModel? cardSource, DamagePreviewTiming timing)
+#else
         CardModel? cardSource)
+#endif
     {
         if (Owner?.Creature == null || target != Owner.Creature || amount <= 0m)
             return amount;
@@ -68,10 +73,13 @@ public sealed class TokenExclusiveTimePocketWatch : AstralPartyRelicModel
         if (amount < Owner.Creature.CurrentHp)
             return amount;
 
-        AstralParty_TokenExclusiveTimePocketWatchUsedThisRun = true;
-        AstralParty_TokenExclusiveTimePocketWatchImmuneThisEnemyTurn = true;
-        AstralParty_TokenExclusiveTimePocketWatchPendingNextOwnerTurnResolution = true;
-        Flash();
+        HpLossEffects.OnApply(() =>
+        {
+            AstralParty_TokenExclusiveTimePocketWatchUsedThisRun = true;
+            AstralParty_TokenExclusiveTimePocketWatchImmuneThisEnemyTurn = true;
+            AstralParty_TokenExclusiveTimePocketWatchPendingNextOwnerTurnResolution = true;
+            Flash();
+        });
         return 0m;
     }
 
