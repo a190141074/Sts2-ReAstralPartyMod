@@ -22,7 +22,6 @@ public sealed class WithPower : AstralPartyPowerModel
     protected override IEnumerable<string> GetCandidateIconPaths()
     {
         yield return "res://ReAstralPartyMod/images/powers/with_power.png";
-        yield return "res://ReAstralPartyMod/images/powers/withpower.png";
 
         foreach (var path in base.GetCandidateIconPaths())
             yield return path;

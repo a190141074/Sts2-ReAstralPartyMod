@@ -51,6 +51,8 @@ $requiredResources = @(
     'ReAstralPartyMod/images/ui/global_switching_settings.png',
     'ReAstralPartyMod/images/ui/ui_setting.png',
     'ReAstralPartyMod/images/ui/person_choose.png',
+    'ReAstralPartyMod/images/potion/person_chest_choose.png',
+    'ReAstralPartyMod/images/ui/variant_person_relic_pool.png',
     'ReAstralPartyMod/images/background/starting_person_pelic_selection_screen.png',
     'ReAstralPartyMod/images/enchantments/mini_lulu_enchantment.png',
     'ReAstralPartyMod/images/enchantments/astral_cooldown_enchantment.png',
@@ -61,7 +63,9 @@ $requiredResources = @(
     'ReAstralPartyMod/images/relic/person_midnight_flash.png',
     'ReAstralPartyMod/images/card_portraits/skill_unstoppable.png',
     'ReAstralPartyMod/images/card_portraits/skill_mud_truck_crash.png',
-    'ReAstralPartyMod/images/powers/ready_to_strike_power.png'
+    'ReAstralPartyMod/images/powers/ready_to_strike_power.png',
+    'ReAstralPartyMod/images/powers/with_power.png',
+    'ReAstralPartyMod/images/ui/rest_site/initial_point.png'
 )
 
 $requiredResources += @(
@@ -242,6 +246,41 @@ function Test-PckResourcePath([string]$RelativePath) {
     return $false
 }
 
+# Godot 不会把手写 C# 中的 res:// 字符串当作场景依赖；将仓库内静态路径纳入 PCK 验收。
+$literalResourceReferences = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+$resourceReferencePattern = 'res://(ReAstralPartyMod/[^"''\s,;\)\]\}]+)'
+$sourceRoots = @('ReAstralPartyCardCode', 'Scripts', 'ReAstralPartyMod')
+$sourceExtensions = @('.cs', '.tscn', '.tres', '.gd')
+foreach ($sourceRoot in $sourceRoots) {
+    $sourceRootPath = Join-Path $ProjectDir $sourceRoot
+    if (-not (Test-Path -LiteralPath $sourceRootPath -PathType Container)) {
+        continue
+    }
+
+    foreach ($sourceFile in Get-ChildItem -LiteralPath $sourceRootPath -Recurse -File | Where-Object { $_.Extension -in $sourceExtensions }) {
+        $sourceText = [System.IO.File]::ReadAllText($sourceFile.FullName)
+        foreach ($match in [regex]::Matches($sourceText, $resourceReferencePattern)) {
+            $relativePath = $match.Groups[1].Value.TrimEnd([char[]]@('.', ',', ';', ')', ']', '}'))
+            if ($relativePath.IndexOfAny([char[]]@('{', '}', '$')) -ge 0 -or
+                [string]::IsNullOrWhiteSpace([System.IO.Path]::GetExtension($relativePath))) {
+                continue
+            }
+            [void]$literalResourceReferences.Add($relativePath)
+        }
+    }
+}
+
+$knownRequiredResources = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+foreach ($resource in $requiredResources) {
+    [void]$knownRequiredResources.Add($resource)
+}
+foreach ($resource in $literalResourceReferences | Sort-Object) {
+    if ($knownRequiredResources.Add($resource)) {
+        $requiredResources += $resource
+    }
+}
+$literalResourceReferenceCount = $literalResourceReferences.Count
+
 Read-PckDirectoryIndex
 $actionTextureHashes = @{}
 foreach ($relativePath in $requiredResources) {
@@ -270,9 +309,11 @@ foreach ($relativePath in $requiredResources) {
         }
         if ([System.IO.Path]::GetExtension($resourcePath) -eq '.wav') {
             $metadata = Get-Content -LiteralPath ($resourcePath + '.import') -Raw
-            $sample = [regex]::Match($metadata, 'res://(\.godot/imported/[^"\]]+\.sample)')
-            if (-not $sample.Success -or -not (Test-PckIndexPath $sample.Groups[1].Value)) {
-                throw "Exported PCK does not contain imported audio data: $relativePath"
+            if ($metadata -notmatch '(?m)^importer="keep"$') {
+                $sample = [regex]::Match($metadata, 'res://(\.godot/imported/[^"\]]+\.sample)')
+                if (-not $sample.Success -or -not (Test-PckIndexPath $sample.Groups[1].Value)) {
+                    throw "Exported PCK does not contain imported audio data: $relativePath"
+                }
             }
         }
         continue
@@ -322,4 +363,4 @@ if ($actionTextureHashes.Count -ne 2 -or @($actionTextureHashes.Values)[0] -eq @
     throw 'Crop and preview imported textures must be different.'
 }
 
-Write-Host "Validated $($requiredResources.Count) required exported Godot resources."
+Write-Host "Validated $($requiredResources.Count) required exported Godot resources, including $literalResourceReferenceCount static res:// references."

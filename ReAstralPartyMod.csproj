@@ -168,14 +168,6 @@
 		<Content Include="ReAstralPartyMod\images\card_portraits\event_thunder_approaches.png"/>
 		<Content Include="ReAstralPartyMod\images\card_portraits\event_thunder_strike.png"/>
 		<Content Include="ReAstralPartyMod\images\card_portraits\event_thunder_strike.png.import"/>
-		<Content Include="ReAstralPartyMod\images\card_portraits\famous_blade_extra_large.png"/>
-		<Content Include="ReAstralPartyMod\images\card_portraits\famous_blade_extra_large.png.import"/>
-		<Content Include="ReAstralPartyMod\images\card_portraits\famous_blade_gawu_cutter.png"/>
-		<Content Include="ReAstralPartyMod\images\card_portraits\famous_blade_gawu_cutter.png.import"/>
-		<Content Include="ReAstralPartyMod\images\card_portraits\famous_blade_large.png"/>
-		<Content Include="ReAstralPartyMod\images\card_portraits\famous_blade_large.png.import"/>
-		<Content Include="ReAstralPartyMod\images\card_portraits\famous_blade_medium.png"/>
-		<Content Include="ReAstralPartyMod\images\card_portraits\famous_blade_medium.png.import"/>
 		<Content Include="ReAstralPartyMod\images\card_portraits\skill_anomaly_maker.png"/>
 		<Content Include="ReAstralPartyMod\images\card_portraits\skill_big_eater.png"/>
 		<Content Include="ReAstralPartyMod\images\card_portraits\skill_bite.png"/>
@@ -212,7 +204,7 @@
 		<Content Include="ReAstralPartyMod\images\card_portraits\skill_mixed_cocktails.png"/>
 		<Content Include="ReAstralPartyMod\images\card_portraits\skill_mixed_cocktails.png.import"/>
 		<Content Include="ReAstralPartyMod\images\card_portraits\skill_mud_truck_crash.png"/>
-		<Content Include="ReAstralPartyMod\images\card_portraits\skill_mud_truck_crash.png.png"/>
+		<Content Include="ReAstralPartyMod\images\card_portraits\skill_mud_truck_crash.png.import"/>
 		<Content Include="ReAstralPartyMod\images\card_portraits\skill_ninjutsu_combo.png"/>
 		<Content Include="ReAstralPartyMod\images\card_portraits\skill_powerful_pity.png"/>
 		<Content Include="ReAstralPartyMod\images\card_portraits\skill_powerful_pity.png.import"/>
@@ -380,7 +372,6 @@
 		<Content Include="ReAstralPartyMod\images\relic\pack_random_token_gold.png"/>
 		<Content Include="ReAstralPartyMod\images\relic\pack_random_token_purple.png"/>
 		<Content Include="ReAstralPartyMod\images\relic\personality_derivative_mascot_girl_mimi_token_memory.png"/>
-		<Content Include="ReAstralPartyMod\images\relic\personality_derivative_masters_chips.png.import"/>
 		<Content Include="ReAstralPartyMod\images\relic\personality_derivative_ninja_garrote.png"/>
 		<Content Include="ReAstralPartyMod\images\relic\personality_derivative_ninja_real_garrote.png"/>
 		<Content Include="ReAstralPartyMod\images\relic\personality_derivative_panda_meng.png"/>
@@ -492,8 +483,6 @@
 		<Content Include="ReAstralPartyMod\images\relic\token_blue_speed_roller_general.png.import"/>
 		<Content Include="ReAstralPartyMod\images\relic\token_blue_target_board.png"/>
 		<Content Include="ReAstralPartyMod\images\relic\token_blue_target_board.png.import"/>
-		<Content Include="ReAstralPartyMod\images\relic\token_blue_trident.png"/>
-		<Content Include="ReAstralPartyMod\images\relic\token_blue_trident.png.import"/>
 		<Content Include="ReAstralPartyMod\images\relic\token_Eternal_Starlight.png"/>
 		<Content Include="ReAstralPartyMod\images\relic\token_Eternal_Starlight.png.import"/>
 		<Content Include="ReAstralPartyMod\images\relic\token_exclusive_ancient_wand.png"/>
@@ -638,14 +627,10 @@
 		<Content Include="ReAstralPartyMod\images\relic\variant_person_defect_baby.png.import"/>
 		<Content Include="ReAstralPartyMod\images\distortion\*.png"/>
 		<Content Include="ReAstralPartyMod\fonts\荆南波波黑-Bold.ttf"/>
-		<Content Include="ReAstralPartyMod\images\ui\persona_relic_pool.png"/>
-		<Content Include="ReAstralPartyMod\images\ui\persona_relic_pool.png.import"/>
-		<Content Include="ReAstralPartyMod\images\ui\persona_relic_pool_energy_big.png"/>
-		<Content Include="ReAstralPartyMod\images\ui\persona_relic_pool_energy_big.png.import"/>
-		<Content Include="ReAstralPartyMod\images\ui\persona_relic_pool_energy_text.png"/>
-		<Content Include="ReAstralPartyMod\images\ui\persona_relic_pool_energy_text.png.import"/>
-		<Content Include="ReAstralPartyMod\images\ui\rest_site\option_re_astral_party_mod_option_initial_point.png"/>
-		<Content Include="ReAstralPartyMod\images\ui\rest_site\option_re_astral_party_mod_option_initial_point.png.import"/>
+		<Content Include="ReAstralPartyMod\images\ui\rest_site\initial_point.png"/>
+		<Content Include="ReAstralPartyMod\images\ui\rest_site\initial_point.png.import"/>
+		<Content Include="ReAstralPartyMod\images\ui\variant_person_relic_pool.png"/>
+		<Content Include="ReAstralPartyMod\images\ui\variant_person_relic_pool.png.import"/>
 		<Content Include="ReAstralPartyMod\localization\eng\ancients.json"/>
 		<Content Include="ReAstralPartyMod\localization\eng\cards.json"/>
 		<Content Include="ReAstralPartyMod\localization\eng\card_keywords.json"/>
@@ -715,8 +700,13 @@
 		<Folder Include="ReAstralPartyCardCode\Server\"/>
 	</ItemGroup>
 
-	<Target Name="ExportModPck" AfterTargets="Build" Condition="'$(RunPckExport)' == 'true' and '$(STS2_SKIP_PCK_EXPORT)' != '1' and Exists('$(GodotEditorPath)')">
+	<Target Name="ValidateResourceManifest" BeforeTargets="BeforeBuild" Condition="'$(DesignTimeBuild)' != 'true'">
+		<Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\tools\ValidateResourceManifest.ps1&quot; -ProjectPath &quot;$(MSBuildProjectFullPath)&quot;"/>
+	</Target>
+
+	<Target Name="ExportModPck" AfterTargets="Build" Condition="'$(RunPckExport)' == 'true' and '$(STS2_SKIP_PCK_EXPORT)' != '1'">
 		<Message Text="Exporting mod pck to $(PckOutputPath)..." Importance="high"/>
+		<Error Condition="!Exists('$(GodotEditorPath)')" Text="Godot editor executable not found at $(GodotEditorPath); PCK export cannot be skipped."/>
 		<MakeDir Directories="$(ModOutputDir);$(ModOutputDir)lib\$(GameCompatTarget)"/>
 		<Exec
 				WorkingDirectory="$(MSBuildProjectDirectory)"
@@ -726,14 +716,9 @@
 				IgnoreStandardErrorWarningFormat="true"/>
 		<Exec
 				WorkingDirectory="$(MSBuildProjectDirectory)"
-				Command="&quot;$(GodotEditorPath)&quot; --headless --path &quot;$(MSBuildProjectDirectory)&quot; --export-pack &quot;$(GodotExportPreset)&quot; &quot;$(PckOutputPath)&quot;"
+				Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\tools\ExportModPck.ps1&quot; -GodotEditorPath &quot;$(GodotEditorPath)&quot; -ProjectDir &quot;$(MSBuildProjectDirectory)&quot; -Preset &quot;$(GodotExportPreset)&quot; -PckPath &quot;$(PckOutputPath)&quot;"
 				EnvironmentVariables="STS2_SKIP_PCK_EXPORT=1;Sts2Dir=$(Sts2Dir);Sts2DataDir=$(Sts2DataDir);Sts2ReleaseInfoPath=$(Sts2ReleaseInfoPath);GameCompatTarget=$(GameCompatTarget);RitsuLibCompatTarget=$(RitsuLibCompatTarget);RitsuLibDir=$(RitsuLibDir);RitsuLibSharedDir=$(RitsuLibSharedDir)"
-				IgnoreExitCode="true"
-				IgnoreStandardErrorWarningFormat="true"/>
-		<Error Condition="!Exists('$(PckOutputPath)')" Text="Godot export did not produce $(PckOutputPath)."/>
-		<Exec
-				WorkingDirectory="$(MSBuildProjectDirectory)"
-				Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\tools\ValidateExportResources.ps1&quot; -ProjectDir &quot;$(MSBuildProjectDirectory)&quot; -PckPath &quot;$(PckOutputPath)&quot;"
+				IgnoreExitCode="false"
 				IgnoreStandardErrorWarningFormat="true"/>
 	</Target>
 
@@ -744,8 +729,5 @@
 		<Copy SourceFiles="$(MSBuildProjectDirectory)\ReAstralPartyMod.json" DestinationFolder="$(ModOutputDir)"/>
 	</Target>
 
-	<Target Name="WarnMissingGodot" AfterTargets="Build" Condition="'$(RunPckExport)' == 'true' and '$(STS2_SKIP_PCK_EXPORT)' != '1' and !Exists('$(GodotEditorPath)')">
-		<Warning Text="Godot executable not found at $(GodotEditorPath). Skipped PCK export."/>
-	</Target>
 
 </Project>
