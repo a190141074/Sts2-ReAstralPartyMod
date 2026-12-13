@@ -1,4 +1,4 @@
 interface:
   display_name: "STS2 ReAstralParty Modding"
-  short_description: "re-astral-party-mod 的仓库专属 overlay"
-  default_prompt: "Use $sts2-ritsulib-modding and $sts2-reastralparty-modding together when working in B:\\Documents\\re-astral-party-mod."
+  short_description: "星引擎 MOD 的多人联机、玩法内容、三语校验与构建交付"
+  default_prompt: "请配合 $sts2-ritsulib-modding 和 $sts2-reastralparty-modding，在当前检出中追踪星引擎 MOD 的联机处理链并给出验证方法。"

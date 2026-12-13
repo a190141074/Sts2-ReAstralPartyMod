@@ -1,178 +1,26 @@
-# ReAstralParty Timing Map
+# ReAstralParty 时机与冷却
 
-这份索引按三层组织：
+通用模型 Hook、生命周期事件、伤害乘区、失血、费用和奖励的区别见 [RitsuLib 时机表](../../sts2-ritsulib-modding/references/timing-map.md)。以下只列项目落点。先判定对象、参与者、结算阶段、是否改变集合或随机流，再查当前类的 override、基类与观察者。
 
-1. 游戏本体 Hook / 模型能力面
-2. RitsuLib lifecycle 事件层
-3. 本仓库默认优先入口
+## 冷却人格
 
-## 游戏本体时机
+从 `Relics/CooldownPersonRelicBase.cs`、`LegacyCooldownPersonRelicBase.cs` 和 `Relics/PersonSkills/PersonSkillCatalog.cs` 开始。`HasButtonSkill` 根据 `GetCanonicalSkill` 决定分支，不能仅凭类名、`GrantCooldownCard` 存在或界面数字判断。
 
-### `BeforeCombatStart()`
+| 路径 | 对照与时序 |
+| --- | --- |
+| 实体技能牌 | 对照 `PersonGunsmithMoses`。`AfterObtained` 设 `CounterValue = 1`、`PendingCombatStartCard = true`。首次战斗第 1 个自身回合由 `BeforeSideTurnStart` 的 pending 分支发牌。随后到上限发牌并回到 1。无其他修正时，“每 3 回合”的 `BaseMaxCounter` 为 4，发牌点为 1、4、7、10……。 |
+| 主动按钮 | 对照 `PersonHannaTono` 和 `PersonSkillActivationAction`。回合开始先走 `BeforeCooldownCardCheck`，按钮分支重置本回合使用标记并刷新，跳过普通发牌。`BeginButtonSkillActivation` 先建立冷却基线，失败按原 checkpoint 恢复。核对当回合限制、请求序号、战斗序号和目标选择。 |
+| 跨战斗和外部加速 | 保留 `AfterTurnEnd`、`AfterCombatEnd` 与 pending 进度。检查 `GetMaxCounter`、`ExtraBatteryRelicHelper`、`AdvanceCooldownProgressFromExternalEffect` 以及具体子类对前后阶段的覆写。`BeforeCombatStart` 只重置战斗内标记。旧存档对照 legacy 别名和 canonical 值优先级。 |
 
-- 适合：开场一次性状态注入、开场 buff、开场生成物。
-- 本仓库常见用途：人格开场状态、开场护甲/召唤、战斗起始标记。
-- 风险：如果后面还会额外插入怪物/对象，要检查这些新增对象是否需要补吃开场 hook。
+计数按持有者自身回合核验。基类用 `side` 过滤，按钮还通过 `ParticipatesInButtonSkillTurn` 核对额外回合参与者。实体牌分支不能直接假设也有该过滤。逐项测持有者、队友额外回合、敌方、跨战斗和读档，不按全局回合推进。自定义时序需要明确需求，例外记录在对应实现旁。
 
-### `BeforeCombatStartLate()`
+## 事件和模型入口
 
-- 适合：明确需要晚于普通开场初始化的补跑场景。
-- 当前仓库已验证用途：`MoonPropBeadsOfFealty` 给额外插入的精英怪补跑 `BeforeCombatStartLate()`。
-- 默认策略：不是首选入口，只在确实需要“比普通开场更晚”的语义时用。
+| 场景 | 仓库入口与自检 |
+| --- | --- |
+| 常规持有者回合开始 | 优先查 `AfterPlayerTurnStart`。阵营共通处理用 `BeforeSideTurnStart` 或 `AfterSideTurnStart`，不要绕开已有冷却基类。 |
+| 战斗开场 | 一次性状态先查 `BeforeCombatStart`。战中加入单位可对照 `Utils/CommandCompat.cs` 中 `CreatureCmdCompat.Add` 的加入、开场与 `BeforeCombatStartLate` 顺序，防止重复触发。 |
+| 牌堆变化 | `Cards/AstralPartyCardModel.AfterCardChangedPiles` 按 `card == this`、`oldPileType` 与 `Pile?.Type` 收窄，处理临时、冷却附魔与唯一。覆写可对照 `UltimateSkillCardModel`，保留基类调用。全局观察才查 `CardMovedBetweenPilesEvent` 等事件。 |
+| token 遗物与受击对象 | 对照 `Utils/TokenRelicBridgeHelper`、`Powers/TokenRelicBridgePower` 允许转发的 override 和触发次数，再决定是否还缺挂点。 |
 
-### `BeforeSideTurnStart(...)`
-
-- 适合：整个 side 的开始阶段，例如人格冷却牌准备、side 级预处理。
-- 比 `AfterPlayerTurnStart(...)` 更合适的条件：效果目标是 side，不是某个玩家自己。
-
-### `AfterSideTurnStart(...)`
-
-- 适合：side turn 已开始，但仍属于该 side 早期阶段的统一处理。
-- 风险：同样偏宽，默认比玩家级入口更容易误伤。
-
-### `AfterPlayerTurnStart(...)`
-
-- 适合：文案明确写“你的回合开始时”“持有者自己的回合开始时”。
-- 本仓库默认：只要不是 side 级共通效果，先考虑这里。
-- 风险：如果会遍历并伤害多个单位，优先快照集合。
-
-### `AfterTurnEnd(...)`
-
-- 适合：回合结束收尾、衰减、计数推进、清理状态。
-- 默认先分清这是玩家自己的结束，还是整个 side 的结束。
-- 如果是直接 patch `Hook.AfterTurnEnd`，当前新版分支不要默认按旧双参 target 写；先对照运行时 `sts2.xml` 或 RitsuLib
-  lifecycle patch 已验证的 target 形状。
-
-### `AfterCardChangedPiles(...)`
-
-- 适合：某张具体卡进入某个牌堆后触发。
-- 本仓库已验证：Enigmatic 那组诅咒进 Exhaust 后挂 Omen，优先走这个窄 hook。
-- 默认写法：先用 `card == this`、`oldPileType`、`Pile?.Type` 把条件收窄。
-
-### `ModifyDamageAdditive(...)`
-
-- 适合：基础伤害加减。
-- 默认问法：这条效果改的是基础值，还是最终伤害。
-
-### `ModifyDamageMultiplicative(...)`
-
-- 适合：最终伤害乘区。
-- 只有文案明确写“最终伤害”时，才优先考虑这层。
-
-### `ModifyHpLostBeforeOsty*`
-
-- 适合：受伤前拦截、承伤转移、召唤承伤、受伤倍率。
-- 风险：先分清要改的是受伤前数值，还是后置结果。
-
-### `TryModifyEnergyCostInCombat(...)`
-
-- 适合：战斗内费用变化。
-- 默认优先于直接改卡牌费用字段。
-
-### `TryModifyRestSiteOptions(...)`
-
-- 适合：休息点选项增删改、额外锻造次数等。
-
-### `TryModifyRewardsLate(...)`
-
-- 适合：奖励栏尾段增删 reward。
-- 典型用途：移除 `GoldReward`、追加额外奖励。
-
-## RitsuLib 生命周期层
-
-### 默认原则
-
-- 只要目标是某个具体模型自己的窄行为，优先模型 override。
-- 只要目标是横切观察 / 订阅，而不是模型自持逻辑，再考虑 lifecycle event。
-
-### 常用事件
-
-#### `CombatStartingEvent`
-
-- 对应底层 `Hook.BeforeCombatStart`
-- 适合：战斗开始的框架级监听
-
-#### `SideTurnStartingEvent`
-
-- 对应底层 `Hook.BeforeSideTurnStart`
-- 适合：side turn 开始前的观察
-
-#### `SideTurnStartedEvent`
-
-- 对应底层 `Hook.AfterSideTurnStart`
-- 适合：side turn 已经开始后的观察
-
-#### `CardMovedBetweenPilesEvent`
-
-- 对应底层 `Hook.AfterCardChangedPiles`
-- 适合：全局观察牌堆迁移
-- 如果只是单张卡自己的效果，优先 `AfterCardChangedPiles(...)`
-
-#### `CardExhaustedEvent`
-
-- 适合：只关心“有卡被消耗了”的全局观察
-
-#### `BeforeFlushEvent`
-
-- 适合：flush 前观察
-
-#### `CardsFlushedEvent`
-
-- 适合：同时观察 flushed / retained 结果
-- 比旧 `CardRetainedEvent` 更符合当前版本兼容口径
-
-## 本仓库默认优先入口
-
-### 卡牌入特定牌堆
-
-- 默认先看：`AstralPartyCardModel.AfterCardChangedPiles(...)`
-- 适合：某张卡进 Hand / Discard / Exhaust 后触发
-- 对照：
-	- `EnigmaticTheAcknowledgment`
-	- `EnigmaticTheTwist`
-	- `EnigmaticTheInfinitum`
-
-### 人格 / token 遗物桥接
-
-- 默认先看：
-	- `TokenRelicBridgeHelper`
-	- `TokenRelicBridgePower`
-- 适合：把 token relic 的战斗时机桥接到 power / 受击对象上
-- 比直接再补一套 patch 更稳的原因：仓库已经限定了允许转发的 override 面。
-
-### 冷却人格发牌
-
-- 默认先看：`CooldownPersonaRelicBase`
-- 关键入口：
-	- `BeforeSideTurnStart(...)`
-	- `AfterTurnEnd(...)`
-- 适合：按回合推进计数、在满足冷却时机时发牌
-- 统一语义：首次战斗第1个自身回合单独发放1张；“每3回合”之后在第4、7、10……个持有者自身回合开始时发放1张。计数只推进持有者自身回合，不按全局回合、其他玩家回合或敌方回合计数。
-
-### 常规“玩家自己回合开始”
-
-- 默认先看：`AfterPlayerTurnStart(...)`
-- 适合：持有者自己的 turn-start 触发
-- 风险：遍历并伤害多个单位时先快照
-
-### 常规“整 side turn 开始”
-
-- 默认先看：
-	- `BeforeSideTurnStart(...)`
-	- `AfterSideTurnStart(...)`
-- 适合：side 级预处理或 side 级开场状态
-
-### 战斗开始一次性状态注入
-
-- 默认先看：`BeforeCombatStart()`
-- 适合：开场 buff、开场生成、开场资源注入
-- 如果是后插入单位需要补吃开场状态，再额外考虑补跑 `BeforeCombatStartLate()`
-
-## 默认决策 checklist
-
-1. 这是玩家自己的时机，还是 side 级时机
-2. 这是单模型窄行为，还是横切观察
-3. 这是基础伤害，还是最终乘区
-4. 是否会影响多人局同步、RNG、集合遍历
-5. 当前仓库是否已有更窄的 base/helper
-6. 当前仓库是否已有已工作的同类成品可直接对照
+涉及主动按钮的特殊效果、米米β回放或开局身份时继续读 [人格与开局](personas.md)。

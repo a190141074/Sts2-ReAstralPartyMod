@@ -1,4 +1,4 @@
 interface:
   display_name: "STS2 RitsuLib Modding"
-  short_description: "RitsuLib 前置的 STS2 Mod 开发与排错"
-  default_prompt: "Use $sts2-ritsulib-modding to build or debug a RitsuLib-based Slay the Spire 2 mod."
+  short_description: "核对 STS2 RitsuLib 模组的注册、运行时接口和联机状态"
+  default_prompt: "请用 $sts2-ritsulib-modding 对照当前项目和运行时，定位模组内容未注册的原因。"

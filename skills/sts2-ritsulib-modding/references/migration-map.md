@@ -1,6 +1,6 @@
 # Migration Map
 
-本文件提炼自 `B:\Documents\re-astral-party-mod\doc\从BaseLib 到 RitsuLib.md`，用于快速把 BaseLib 写法迁到 RitsuLib。
+本表源于 ReAstralParty 的 `doc/从BaseLib 到 RitsuLib.md`。它提供历史迁移线索，具体替换以当前项目基类、实际引用和同类实现为准。
 
 ## 1. 初始化与内容发现
 
@@ -63,10 +63,10 @@
 | 关键词声明        | `[CustomEnum("UNIQUE")]`           | `[RegisterOwnedCardKeyword("Unique", IconPath = "...")]` |
 | 动态变量 Tooltip | `.WithTooltip`                     | `.WithSharedTooltip`                                     |
 
-关键词相关迁移时，优先再看：
+迁移前确认项目基类是否仍支持 `CanonicalKeywords` 和 `ExtraHoverTips`。ReAstralParty 使用这两个入口，不能按表机械替换。检查以下资料。
 
-- `RitsuLib-code\Docs\zh\LocalizationAndKeywords.md`
-- `RitsuLib-code\Keywords\ModKeywordRegistry.cs`
+- `RitsuLib-code/docs/pages/guide/localization-and-keywords.md`
+- `RitsuLib-code/src/Keywords/ModKeywordRegistry.cs`
 
 ## 6. 角色、卡池、starter 内容
 

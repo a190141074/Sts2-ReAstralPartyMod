@@ -1,5 +1,7 @@
 # 中英文名词对照表 / Bilingual Terminology Glossary
 
+本表用于按名称检索，保留了旧版本和独立模组的术语。查到名称后，用当前 `.cs` 类型声明、注册链和三语本地化核实身份与可用性。仅有 `.uid`、历史术语或资源文件时，仍须查证当前实现。
+
 ## 人格 / Persona
 
 `Person*` 为前缀结构，表内可省略前缀进行简称。
@@ -21,15 +23,17 @@
 | 【人格：超天酱】  | Person Kawaii Angel                | `PersonKawaiiAngel`               |
 | 【人格：玲玲】   | Person Ling Ling                   | `PersonLingLing`                  |
 | 【人格：米米】   | Person Mascot Girl Mimi            | `PersonMascotGirlMimi`            |
+| 【人格：米米β】  | Mimi β                             | `PersonMascotGirlMimiDoppelganger` |
 | 【人格：摩托】 | Person Midnight Flash              | `PersonMidnightFlash`             |
 | 【人格：鼠鼠】   | Person Mousy Lian                  | `PersonMousyLian`                 |
+| 【人格：鼠鼠β】  | Mousy β                            | `PersonMousyLianBeta`             |
 | 【人格：糖糖】   | Person Needy Girl                  | `PersonNeedyGirl`                 |
 | 【人格：忍者】   | Person Ninja                       | `PersonNinja`                     |
 | 【人格：绿洲女王】 | Person Oasis Queen                 | `PersonOasisQueen`                |
 | 【人格：熊猫】   | Person Panda Meng                  | `PersonPandaMeng`                 |
 | 【人格：邦妮】   | Person Poisoned Apple              | `PersonPoisonedApple`             |
 | 【人格：老板娘】  | Person Proprietress                | `PersonProprietress`              |
-| 【人格：太刀虾】  | Person Samurai Prawn               | `PersonSamuraiPrawn`              |
+| 【人格：太刀虾】  | Person Samurai Prawn               | `PersonSamuraiPrawn`（历史条目）   |
 | 【人格：阿尔】   | Person Shadow Scion                | `PersonShadowScion`               |
 | 【人格：史莱姆】  | Person Slime Lulu                  | `PersonSlimeLulu`                 |
 | 【人格：社恐修女】 | Person Social Fear Nun             | `PersonSocialFearNun`             |
@@ -312,7 +316,7 @@
 | 龙之咆哮       | Dragons Roar                       | `SkillDragonsRoar`                   |
 | 情感过量摄入     | Emotional Overdose                 | `SkillEmotionalOverdose`             |
 | 能量过载       | Energy Overload                    | `SkillEnergyOverload`                |
-| 名刀         | Famous Blade                       | `SkillFamousBlade`                   |
+| 名刀         | Famous Blade                       | `SkillFamousBladeDoppelganger`       |
 | 命运的烧火棍     | Fate Firewood Stick                | `SkillFateFirewoodStick`             |
 | 命运的烧火棍·仁   | Fate Firewood Stick Ren            | `SkillFateFirewoodStickRen`          |
 | 命运的烧火棍·义   | Fate Firewood Stick Yi             | `SkillFateFirewoodStickYi`           |
@@ -480,6 +484,7 @@
 | 中文名词       | English Term                       | 代码标识 / ID / Path                   |
 |------------|------------------------------------|------------------------------------|
 | 筹码商店       | Astral Relic Store                 | `AstralRelicStore`                 |
+| 太刀虾什么的，还是算了吧 | Forget the Samurai Prawn | `AstralSamuraiPrawn` |
 | 梦境·无尽毁灭之口  | Dream Endless Mouth Of Destruction | `DreamEndlessMouthOfDestruction`   |
 | 梦境·闪耀与净化之井 | Dream Sparkling And Purifying Well | `DreamSparklingAndPurifyingWell`   |
 | 瓶中事件       | Vial Episode Store                 | `VialEpisodeStore`                 |
@@ -510,7 +515,7 @@
 |------------|---------------------------------------|-------------------------------------|
 | 大厅玩法设置同步   | Lobby Gameplay Settings Sync          | `LobbyGameplaySettingsSync`         |
 | 局内玩法设置同步   | Run Settings Sync                     | `ReAstralPartyRunSettingsSync`      |
-| 起始人格主机启动同步 | Starting Persona Host Launch Sync     | `StartingPersonaHostLaunchSync`     |
+| 起始人格主机启动同步 | Starting Persona Host Launch Sync     | `StartingPersonHostLaunchSync`     |
 | 神秘独特素材奖励同步 | Enigmatic Unique Material Reward Sync | `EnigmaticUniqueMaterialRewardSync` |
 | 藏宝房遗物会话同步  | Treasure Room Relic Session Helper    | `TreasureRoomRelicSessionHelper`    |
 
@@ -520,8 +525,8 @@
 |------------|----------------------|--------------------------------------|
 | 星引擎        | AstralParty          | `ReAstralPartyMod`                   |
 | 整合包        | Modpack              | `AstralContentMode.Modpack`          |
-| 起始人格       | Starting Persona     | `StartingPersonaRelicSelectionPatch` |
-| 准备页        | Ready Page           | `StartingPersonaNeowReadyFlow`       |
+| 起始人格       | Starting Persona     | `StartingPersonRelicSelectionPatch` |
+| 准备页        | Ready Page           | `StartingPersonNeowReadyFlow`       |
 | 额外 Neow 选项 | Extra Neow Option    | `NeowOptionInjectionHelper`          |
 | ban位       | Ban List             | `BannedRelicRegistry`                |
 | 其他遗物       | Other Relics         | `BannedRelicCategory.Other`          |

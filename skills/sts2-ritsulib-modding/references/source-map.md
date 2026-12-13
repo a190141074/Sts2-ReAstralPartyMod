@@ -1,127 +1,53 @@
-# Source Map
+# 从哪里查证
 
-## 路径总表
+## 当前工作树
 
-### 当前仓库
+1. 在用户指定的工作目录执行 `git rev-parse --show-toplevel` 和 `git status --short --branch`。非 Git 模组以用户指定、含项目文件的目录为准。以下项目路径相对该根目录。安装技能的位置、相邻正式版或 beta 目录均不决定本次修改落点。
+2. 先读当前项目的开发指南和 [经验账本](experience-ledger.md)。已有实现先查用户点名的材料和当前仓库同类链。新能力先定位对应 RitsuLib 教程，再对照实际依赖。文档中的旧路径不能证明当前环境。
+3. 本项目可通过 `ReAstralPartyMod.csproj` 和 `ReAstralPartyMod.json` 确认身份。其他 RitsuLib 项目使用自己的 manifest、入口和构建规则。PowerShell 读取含空格、`[]` 的路径时使用 `-LiteralPath`。
 
-- `B:\Documents\re-astral-party-mod`
-	- 当前 RitsuLib 前置 mod 项目。
-	- 用于确认真实入口、依赖声明、目录约定、本地化文件位置、现有实现风格。
+### ReAstralParty 入口
 
-### 当前仓库补充文档
+| 问题 | 相对项目根的文件或目录 |
+| --- | --- |
+| 项目政策、迁移、既有术语 | `doc/AGENT.zh.md`、`doc/AGENT.md`、`doc/从BaseLib 到 RitsuLib.md`、`doc/AstralParty_中英文名词对照.md` |
+| 加载、注册与补丁 | `ReAstralPartyMod.Loader/` → `Scripts/MainFile.cs` → `ReAstralPartyCardCode/Patches/GameplayPatchRegistry.cs`。按 [入口顺序](project-patterns.md#reastralparty) 查实际注册。 |
+| 内容与资源 | `ReAstralPartyCardCode/` 下的 `Cards`、`Relics`、`Powers`、`Events`、`Keywords`、`Enchantments` 等，配套 `ReAstralPartyMod/localization/{zhs,eng,jpn}`、`images`、`audios`、`vfx`。 |
+| 协议、存档、准备房间 | `ReAstralPartyCardCode/` 下的 `Online`、`Settings`、`Screens`、`Patches`。字段类型和编号另查 `Scripts/SavedPropertyGovernance.cs`、`SavedPropertyCacheBootstrap.cs`、`SavedPropertyNetIdTable.cs`。 |
+| 跨 Mod、版本与命令 | `ReAstralPartyCardCode/Compat/`、`ReAstralPartyCardCode/Utils/CommandCompat.cs`、根目录 `GlobalCompatUsings.cs` 和项目编译条件。 |
+| 验证与交付 | `tools/ValidateLocalization.ps1`、`ValidateResourceManifest.ps1`、`ExportModPck.ps1`、`ValidateExportResources.ps1`、`BuildModBundle.ps1`、`InstallModBundle.ps1`。各脚本的输出和副作用不同。 |
 
-- `B:\Documents\re-astral-party-mod\doc\从BaseLib 到 RitsuLib.md`
-	- BaseLib -> RitsuLib 迁移对照补充。
-	- 优先用于替换特性、基类、ID、角色/池、事件和升级映射。
-- `B:\Documents\re-astral-party-mod\doc\AGENT.zh.md`
-	- 最高优先级项目规则（中文）。
-- `B:\Documents\re-astral-party-mod\doc\AGENT.md`
-	- 最高优先级项目规则（英文补充）。
+## 实际依赖
 
-### 旧 BaseLib 教程集合
+- 从项目文件、导入的属性、当前命令覆盖值和 `HintPath` 还原编译路径。运行时另查同批日志、真实加载路径与哈希。目录标签、manifest 最低版本、前置包版本和游戏 API 目标分开判断。
+- 游戏侧核对 `Sts2Dir`、`Sts2DataDir`、`Sts2ReleaseInfoPath`、`GameCompatTarget`。用同一份 `release_info.json` 的版本和 commit 对照 `sts2.dll`，从配套 `sts2.xml` 查 Hook、类型、重载与参数名。
+- 前置侧核对 `RitsuLibDir`、`RitsuLibCompatTarget`、`RitsuLibSharedDir` 及 `compat-target.txt`。检查项目实际选用的 `lib/<目标>` 或 `compat/<目标>`，不要用 Workshop 根 loader 代替引用。分包时同步查 `STS2-RitsuLib.dll/.xml`、`STS2-RitsuLib.Runtime.dll/.xml` 及 `shared` 中的 Shared、Ui、Settings 组件。XML 不全时用实际 DLL 确认。需要定位堆栈时再找同版本 PDB。
 
-- `B:\Documents\astral-party-mod\docs`
-	- 旧项目携带的 BaseLib 教程与示例。
-	- 只在迁移、术语对照、或需要理解旧写法时使用，不作为 RitsuLib 主权威。
+## 本机资料与教程
 
-### RitsuLib 教程文档
+本机候选根为 `D:\MOD\杀戮尖塔2mod制作`，先确认目录存在。换机器或目录调整后按实际位置传 `-Roots`。教程从 `RitsuLib-doc/RitsuLib/` 下对应章节的 `README.md` 开始。
 
-- `D:\MOD\杀戮尖塔2mod制作\RitsuLib-doc`
-	- 任务入口文档。
-	- 优先从 `RitsuLib\01 - 添加基础内容`、`RitsuLib\02 - 玩法基底`、`RitsuLib\03 - 模组工具` 这三组新版章节开始。
-	- 添加卡牌、配置、遗物、能力、药水、先古之民、时间线、怪物、事件、附魔、人物、单例、血条覆盖、额外角标都优先从这里开始。
+| 章节 | 常用主题与编号 |
+| --- | --- |
+| `01 - 添加基础内容` | 01 卡牌、02 配置、03 遗物、04 卡牌属性、05 能力、06 药水、07 先古、08 充能球、09 时间线、10 音频、11 怪物、12 事件、13 附魔、14 人物、15 单例、16 卡池、17 动画、18 组件、19 动态变量。 |
+| `02 - 玩法基底` | 01 血条、03 手牌泛光、05 顶栏、07 [额外角标](workflows.md#额外角标)、09 局内数据、10 奖励、11 目标、12 右键、13 次要资源、14 网络与联机。 |
+| `03 - 模组工具` | 01 保存、02 生命周期、03 补丁、05 热键、06 内容注册、07 节点附加、09 遥测、10 模组联动。 |
 
-### RitsuLib 代码
+- `RitsuLib-code/docs/pages/guide/` 和 `RitsuLib-code/src/` 用于核对教程中的注册、模板与实现，先匹配当前引用版本。
+- `STS2_WineFox-main` 只用作结构案例。`STS2-DevMode` 的 README、docs、manual、scripts 用于受控复现。旧 BaseLib 项目的 `docs` 仅供迁移对照。
+- 本体行为仍有缺口时才查 `Slay-the-Spire-2-gdsdecomp/src/Core`，先确认版本。现有证据能回答问题就停止扩查。
 
-- `D:\MOD\杀戮尖塔2mod制作\RitsuLib-code`
-	- API 与真实符号权威。
-	- 用于确认注册器、AutoRegistration 特性、模板基类、内容包构建器、关键词注册、文档中提到的方法签名。
+## 检索范围
 
-### RitsuLib 运行时安装目录
+从目标仓库调用 [find-ritsulib-symbol.ps1](../scripts/find-ritsulib-symbol.ps1)。下例使用仓库副本，也可将 `$find` 指向安装副本。每个根显示前 20 个匹配行并统计总数。
 
-- `D:\Steam\steamapps\workshop\content\2868840\3747602295\lib\0.107.1`
-	- 旧版运行时目录示例；实际路径必须以当前 `csproj` 为准，新版可能使用同包下的 `compat\0.107.1`。不要把这里的旧路径当作当前版本证明。
-	- 优先用于确认 DLL / PDB / XML 文档是否齐全，以及当前开发参照是否和真实运行版本一致。
-	- 关键文件：
-		- `STS2-RitsuLib.dll`
-			- 当前版本实际内容程序集。
-			- 用于确认 `csproj` 引用目标和游戏内真实 DLL 是否一致。
-		- `STS2-RitsuLib.pdb`
-			- 调试符号。
-			- 用于在需要时补充堆栈与符号定位，但不是日常首查入口。
-		- `STS2-RitsuLib.xml`
-			- C# 程序集 XML 文档索引。
-			- 用于快速确认 public 类型、成员签名、参数名、`summary`、`returns` 与可见接口面。
-			- 适合“概念知道了，但 exact public API 名称和参数还不确定”的场景。
-		- `STS2-RitsuLib.Runtime.dll` / `STS2-RitsuLib.Runtime.xml`（当前分包版本）
-			- 通用玩法接口（包括额外角标）可能位于 Runtime 程序集。若 `STS2-RitsuLib.xml`
-			  只有转发内容或很小，不能据此断言前置没有该功能；继续核对项目实际引用的 Runtime DLL/XML。
+```powershell
+$find = (Resolve-Path -LiteralPath '.\skills\sts2-ritsulib-modding\scripts\find-ritsulib-symbol.ps1').Path
+& $find -Pattern 'class CooldownPersonRelicBase' -ProjectOnly
+& $find -Pattern 'RegisterModAssembly' -Roots @('.\Scripts', '.\ReAstralPartyMod.Loader')
+& $find -Pattern 'IRelicExtraIconAmountLabelSpecsProvider'
+```
 
-- `D:\Steam\steamapps\workshop\content\2868840\3747602295`
-	- Workshop 包根目录。
-	- 其中根部 `STS2-RitsuLib.dll` 是 loader，`ritsulib-variants.json` 是变体索引，不作为日常编译引用目标。
-
-### 游戏运行时程序集目录
-
-- `D:\Steam\steamapps\common\Slay the Spire 2\data_sts2_windows_x86_64`
-	- 当前本机实际加载的游戏本体程序集目录。
-	- 关键文件：
-		- `sts2.dll`
-			- 运行时游戏程序集。
-			- 用于确认 `csproj` 引用目标和游戏内真实 DLL 是否一致。
-		- `sts2.xml`
-			- 游戏本体 C# 程序集 XML 文档索引。
-			- 新版已为不少原生 public 类型、方法和参数补了注释；适合确认 Hook 目标、参数名、summary 与当前分支 public API。
-			- 当 Harmony patch 因 target 签名或形参名失败时，优先和 `STS2-RitsuLib.xml` 一起对照。
-
-### RitsuLib 实战案例
-
-- `D:\MOD\杀戮尖塔2mod制作\STS2_WineFox-main`
-	- 结构参考项目。
-	- 用于确认一个完整 RitsuLib mod 如何组织入口、卡牌目录、角色池、关键词、Power、Events、Relics、Commands、Content 等模块。
-
-### DevMode 调试工具箱
-
-- `D:\MOD\杀戮尖塔2mod制作\STS2-DevMode`
-	- 游戏内测试、作弊、脚本与 mod 调试工具箱。
-	- 用于需要高频实机复现、快速生成测试内容、脚本化验证卡牌/遗物/事件、或排查“代码看起来对但游戏里不好复现”的请求。
-	- 优先看 `README.md`、`README.zh-CN.md`、`docs`、`manual`、`scripts`。
-
-### 游戏反编译代码
-
-- `D:\MOD\杀戮尖塔2mod制作\Slay-the-Spire-2-gdsdecomp`
-	- 原生类型、枚举、场景和行为权威。
-	- 优先看 `src\Core` 下与目标系统对应的源码树。
-	- 当 RitsuLib 文档没有覆盖、或需要确认底层原生行为时再看。
-
-## 章节路由
-
-- `01 - 添加基础内容/01 - 添加卡牌`: 新卡牌与 starter/token 相关请求
-- `01 - 添加基础内容/02 - 自定义配置`: 配置系统与设置项
-- `01 - 添加基础内容/03 - 添加新遗物`: 自定义遗物
-- `01 - 添加基础内容/04 - 添加卡牌属性`: 动态变量或卡牌属性
-- `01 - 添加基础内容/05 - 添加新能力`: Power
-- `01 - 添加基础内容/06 - 添加新药水`: Potion
-- `01 - 添加基础内容/07 - 添加先古之民`: 先古之民
-- `01 - 添加基础内容/08 - 添加充能球`: 充能球/球体
-- `01 - 添加基础内容/09 - 添加时间线`: Timeline
-- `01 - 添加基础内容/11 - 添加新怪物`: Monster
-- `01 - 添加基础内容/12 - 添加新事件`: Event
-- `01 - 添加基础内容/13 - 添加新附魔`: Enchantment
-- `01 - 添加基础内容/14 - 添加新人物`: Character
-- `01 - 添加基础内容/15 - 添加单例`: Singleton
-- `02 - 玩法基底/01 - 血条覆盖`: 血条覆盖/相关 UI
-- `02 - 玩法基底/07 - 额外角标/README.md`:
-  能力、遗物、意图图标上的额外计数；先读教程，再按 [额外角标流程](workflows.md#额外角标--图标第二计数) 核对运行时。
-
-## 使用顺序
-
-1. 先读 `doc/AGENT.zh.md` 与 `doc/AGENT.md`。
-2. 先从 `RitsuLib-doc\RitsuLib` 找新版章节。
-3. 再查运行时 `STS2-RitsuLib.xml`，快速确认 RitsuLib public 接口名、参数名和注释摘要。
-4. 需要确认游戏本体 Hook / 原生方法签名时，再查运行时 `sts2.xml`。
-5. 还需要 deeper source verification 时，再去 `RitsuLib-code\Docs\zh` 与源码核对模板、特性、实现细节。
-6. 再看当前仓库是否已有接近实现。
-7. 需要实机验证/调试工具时看 `STS2-DevMode`。
-8. 需要完整结构样例时看 WineFox。
-9. 仍然不够时再看 `Slay-the-Spire-2-gdsdecomp` 下的 `src\Core`。
+- `-ProjectOnly` 从调用者目录向上找最近的 `.git` 文件或目录。非 Git 项目从含 `*.csproj` 或 `project.godot` 的项目根调用。无法确定项目时会报错。
+- `-Roots` 只查显式路径，覆盖自动发现。省略范围时查可识别的当前项目及可用的教程、前置源码、WineFox 和本体反编译目录。核对输出里的根目录，避免将外部命中当成本仓库实现。
+- 脚本按字面量查 `.cs`、`.md`、`.json`、`.gd`、`.tscn` 和 `.csproj`，跳过构建缓存和日志目录。查定义时可用 `-Roots` 指向具体源码目录，排除技能文档自身。指定的日志、DLL、XML 和其他资源单独核对。
