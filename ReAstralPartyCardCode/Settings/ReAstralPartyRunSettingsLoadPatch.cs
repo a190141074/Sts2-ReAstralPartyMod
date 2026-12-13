@@ -37,6 +37,7 @@ public sealed class ReAstralPartyRunSettingsLoadPatch : IPatchMethod
         AstralRelicStoreMapSync.Register();
         FinalArenaDistortionComponentSync.Register();
         await ReAstralPartyRunSettingsSync.EnsureSyncedAsync(runState);
+        TokenRelicRegistry.RemoveLockedSeriesFromLoadedBags(runState);
         AstralRelicStoreFirstEventModifierInstaller.EnsureInstalledForLoadedRun(runState);
 
         var netRole = LobbyGameplayNetRoleHelper.GetCurrentRole();

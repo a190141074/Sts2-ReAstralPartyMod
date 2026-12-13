@@ -243,6 +243,29 @@ public static class TokenRelicRegistry
                && !BannedRelicRegistry.IsBanned(ReAstralPartyModSettingsManager.GetBannedRelicIds(runState), relic);
     }
 
+    /// <summary>按同一份本局开放结果枚举锁定筹码，设置尚不可用时不永久删改筹码池。</summary>
+    internal static IEnumerable<RelicModel> GetLockedSeriesRelics(IRunState runState)
+    {
+        if (!TokenSeriesAvailabilityHelper.TryGetState(runState, out var state))
+            yield break;
+
+        foreach (var relic in GetCanonicalTokenRelics())
+            if (TokenSeriesAvailabilityHelper.TryGetSeriesForRelic(relic, out var series)
+                && !state.OpenSeries.Contains(series))
+                yield return relic;
+    }
+
+    /// <summary>读档不经过填池，只从已恢复的袋中删除未开放系列，保留剩余顺序、已消耗项和玩家持有的遗物。</summary>
+    internal static void RemoveLockedSeriesFromLoadedBags(RunState runState)
+    {
+        foreach (var relic in GetLockedSeriesRelics(runState))
+        {
+            runState.SharedRelicGrabBag.Remove(relic);
+            foreach (var player in runState.Players)
+                player.RelicGrabBag.Remove(relic);
+        }
+    }
+
     private static IReadOnlyList<RelicModel> GetFallbackCandidates(IRunState? runState, RelicRarity rolledRarity)
     {
         foreach (var rarity in GetRarityFallbackOrder(rolledRarity))

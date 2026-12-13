@@ -499,6 +499,15 @@ internal static class GameplayStaticPatchCatalog
                 "Gameplay patch: remove unopened special token series relics from random relic grab bags at run setup",
                 [typeof(Player), typeof(MegaCrit.Sts2.Core.Random.Rng)]),
             new ModPatchInfo(
+                "relic_grab_bag_populate_shared_series_filter_patch",
+                typeof(RelicGrabBag),
+                nameof(RelicGrabBag.Populate),
+                typeof(RelicGrabBagPopulateSharedSeriesFilterPatch),
+                false,
+                "Gameplay patch: remove locked series from the shared grab bag and its refresh list after shuffling",
+                [typeof(System.Collections.Generic.IEnumerable<MegaCrit.Sts2.Core.Models.RelicModel>),
+                    typeof(MegaCrit.Sts2.Core.Random.Rng)]),
+            new ModPatchInfo(
                 "run_history_modifier_visibility_filter_patch",
                 typeof(RunHistoryUtilities),
                 nameof(RunHistoryUtilities.CreateRunHistoryEntry),

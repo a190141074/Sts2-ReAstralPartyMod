@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Runs;
 using STS2RitsuLib.Scaffolding.Content;
 
 namespace ReAstralPartyMod.ReAstralPartyCardCode.Relics;
@@ -19,6 +20,15 @@ public abstract partial class AstralPartyRelicModel : ModRelicTemplate
     protected new virtual IEnumerable<IHoverTip> ExtraHoverTips => [];
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips => ExtraHoverTips;
+
+    // 原生抽取会在刷新前后检查普通队列和多人候补队列，读档或同步写回的筹码也必须通过本局系列检查。
+#if STS2_AT_LEAST_0_113_0
+    protected override bool IsAllowedInternal(IRunState runState) =>
+        base.IsAllowedInternal(runState) && TokenSeriesAvailabilityHelper.IsRelicAvailableForRun(runState, this);
+#else
+    public override bool IsAllowed(IRunState runState) =>
+        base.IsAllowed(runState) && TokenSeriesAvailabilityHelper.IsRelicAvailableForRun(runState, this);
+#endif
 
     public override RelicAssetProfile AssetProfile => new()
     {
