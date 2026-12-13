@@ -115,7 +115,7 @@ public class MainFile
                 $"{ModId} artifacts | build={buildMarker} | dll={assemblyPath} | dll_sha256={ComputeSha256(assemblyPath)}");
 
             if (File.Exists(pckPath))
-                Logger.Info($"{ModId} artifacts | pck={pckPath} | pck_sha256={ComputeSha256(pckPath)}");
+                Logger.Info($"{ModId} artifacts | pck={pckPath} | pck_load=Loader LoadResourcePack succeeded | pck_sha256=see [ReAstralPartyMod.Loader] selected-variant log");
             else
                 Logger.Warn($"{ModId} artifacts | pck missing at {pckPath}");
 

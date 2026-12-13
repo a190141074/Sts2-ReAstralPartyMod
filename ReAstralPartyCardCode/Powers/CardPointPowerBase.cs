@@ -22,7 +22,7 @@ public abstract class CardPointPowerBase : AstralPartyPowerModel
     private sealed class PendingPointSpend
     {
         public required CardModel Card { get; init; }
-        public required decimal Amount { get; init; }
+        public required decimal Amount { get; set; }
     }
 
     private sealed class Data
@@ -352,9 +352,22 @@ public abstract class CardPointPowerBase : AstralPartyPowerModel
     private void TrackCurrentSpendPreview(CardModel card, decimal amount)
     {
         var previews = GetInternalData<Data>().CurrentSpendPreviews;
-        previews.RemoveAll(entry => ReferenceEquals(entry.Card, card));
         if (amount <= 0m)
+        {
+            previews.RemoveAll(entry => ReferenceEquals(entry.Card, card));
             return;
+        }
+
+        foreach (var preview in previews)
+        {
+            if (!ReferenceEquals(preview.Card, card))
+                continue;
+            if (preview.Amount == amount)
+                return;
+
+            preview.Amount = amount;
+            return;
+        }
 
         previews.Add(new PendingPointSpend
         {

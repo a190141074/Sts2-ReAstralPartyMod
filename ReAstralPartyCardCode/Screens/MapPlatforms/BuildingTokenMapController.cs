@@ -24,6 +24,12 @@ public partial class BuildingTokenMapController : Control
     private readonly List<(NNormalMapPoint Point, Color Original)> _highlights = [];
     private NRelicInventoryHolder? _holder;
     private BuildingTokenRelicBase? _token;
+    private readonly List<NNormalMapPoint> _dragPoints = [];
+    private NMapScreen? _dragPointsScreen;
+    private ActMap? _dragMap;
+    private Control? _dragPointsContainer;
+    private Node? _dragFirstPoint;
+    private int _dragPointsChildCount = -1;
     private double _holdTime;
     private bool _dragging;
     private bool _refreshViews;
@@ -94,7 +100,7 @@ public partial class BuildingTokenMapController : Control
             if (_dragging)
             {
                 _ghost.Position = GetViewport().GetMousePosition() - _ghost.Size * 0.5f;
-                var target = TargetAtMouse();
+                var target = TargetAtMouse(run);
                 _ghost.Modulate = target != null && NodePlatformCompatibility.CanBuild(run, _token, target.Point.coord)
                     ? Colors.White : new Color(1, 0.45f, 0.45f, 0.8f);
                 _hint.Position = GetViewport().GetMousePosition() + new Vector2(44, 30);
@@ -132,7 +138,7 @@ public partial class BuildingTokenMapController : Control
         {
             GetViewport().SetInputAsHandled();
             _suppressThroughFrame = Engine.GetProcessFrames() + 1;
-            var target = _dragging ? TargetAtMouse() : null;
+            var target = _dragging ? TargetAtMouse(run) : null;
             var token = _token;
             ResetDrag();
             if (target == null || !NodePlatformCompatibility.CanBuild(run, token, target.Point.coord)) return;
@@ -157,27 +163,80 @@ public partial class BuildingTokenMapController : Control
     private IEnumerable<NNormalMapPoint> Points() =>
         _screen?.FindChildren("*", "", true, false).OfType<NNormalMapPoint>() ?? [];
 
-    private NNormalMapPoint? TargetAtMouse()
+    private NNormalMapPoint? TargetAtMouse(RunState run)
     {
+        var pointsContainer = _screen?.GetNodeOrNull<Control>("TheMap/Points");
+        var pointCount = pointsContainer?.GetChildCount() ?? -1;
+        var firstPoint = pointCount > 0 ? pointsContainer!.GetChild(0) : null;
+        var rebuild = !ReferenceEquals(_dragPointsScreen, _screen)
+            || !ReferenceEquals(_dragMap, run.Map)
+            || !ReferenceEquals(_dragPointsContainer, pointsContainer)
+            || !ReferenceEquals(_dragFirstPoint, firstPoint)
+            || _dragPointsChildCount != pointCount;
+        if (!rebuild)
+            foreach (var point in _dragPoints)
+                if (!IsDragCandidateValid(point)) { rebuild = true; break; }
+        if (rebuild) RebuildDragCandidates(run);
+
         var mouse = GetGlobalMousePosition();
-        return Points().Where(point => point.IsVisibleInTree() && point.GetGlobalRect().HasPoint(mouse))
-            .OrderBy(point => point.GetGlobalRect().GetCenter().DistanceSquaredTo(mouse)).FirstOrDefault();
+        NNormalMapPoint? closestPoint = null;
+        var closestDistance = float.PositiveInfinity;
+        foreach (var point in _dragPoints)
+        {
+            if (!point.IsVisibleInTree())
+                continue;
+
+            var rect = point.GetGlobalRect();
+            if (!rect.HasPoint(mouse))
+                continue;
+
+            var distance = rect.GetCenter().DistanceSquaredTo(mouse);
+            if (distance.CompareTo(closestDistance) >= 0)
+                continue;
+
+            closestPoint = point;
+            closestDistance = distance;
+        }
+
+        return closestPoint;
     }
 
     private void StartDrag(RunState run)
     {
         _dragging = true;
+        RebuildDragCandidates(run);
         _ghost.Texture = _token!.Icon;
         _ghost.Visible = true;
         _hint.Text = NodePlatformText.Get("drag_hint");
         _hint.Visible = true;
+    }
+
+    /// <summary>按当前地图结构重建本次拖动候选，并更新可建造地块的临时高亮。</summary>
+    private void RebuildDragCandidates(RunState run)
+    {
+        foreach (var (point, color) in _highlights)
+            if (GodotObject.IsInstanceValid(point)) point.Modulate = color;
+        _highlights.Clear();
+        _dragPoints.Clear();
         foreach (var point in Points())
+            if (IsDragCandidateValid(point)) _dragPoints.Add(point);
+
+        _dragPointsScreen = _screen;
+        _dragMap = run.Map;
+        _dragPointsContainer = _screen?.GetNodeOrNull<Control>("TheMap/Points");
+        _dragPointsChildCount = _dragPointsContainer?.GetChildCount() ?? -1;
+        _dragFirstPoint = _dragPointsChildCount > 0 ? _dragPointsContainer!.GetChild(0) : null;
+
+        foreach (var point in _dragPoints)
         {
             if (!NodePlatformCompatibility.CanBuild(run, _token, point.Point.coord)) continue;
             _highlights.Add((point, point.Modulate));
             point.Modulate = new Color(1, 0.92f, 0.48f);
         }
     }
+
+    private static bool IsDragCandidateValid(NNormalMapPoint point) => GodotObject.IsInstanceValid(point)
+        && !point.IsQueuedForDeletion() && point.IsInsideTree();
 
     private void Confirm()
     {
@@ -224,6 +283,12 @@ public partial class BuildingTokenMapController : Control
         _token = null;
         _holdTime = 0;
         _dragging = false;
+        _dragPoints.Clear();
+        _dragPointsScreen = null;
+        _dragMap = null;
+        _dragPointsContainer = null;
+        _dragFirstPoint = null;
+        _dragPointsChildCount = -1;
         _ghost.Visible = false;
         _hint.Visible = false;
     }
